@@ -1,7 +1,7 @@
 //! Help › About DesignWaraq: the icon, the version, project links and the other Waraq apps.
 
 use designcraft_engine::links;
-use egui::{Color32, Rect, Stroke, pos2, vec2};
+use egui::{Color32, Rect, pos2, vec2};
 use serde_json::json;
 
 use crate::DesignApp;

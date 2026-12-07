@@ -991,7 +991,7 @@ mod japanese_font_tests {
         super::add_system_fallbacks(&mut defs, &system, "ar");
         for family in ["arabic", "arabic-semibold"] {
             let stack = &defs.families[&egui::FontFamily::Name(family.into())];
-            assert_eq!(stack[0], "system-Tahoma");
+            assert_eq!(stack[1], "system-Tahoma");
             assert_eq!(stack.iter().filter(|n| *n == "system-Tahoma").count(), 1);
         }
         assert!(std::sync::Arc::ptr_eq(&defs.font_data["system-Tahoma"], &system[0].data));
@@ -999,7 +999,7 @@ mod japanese_font_tests {
         let mut defs = super::font_definitions(craft, "ar");
         super::add_system_fallbacks(&mut defs, &with_craft, "ar");
         for family in ["arabic", "arabic-semibold"] {
-            assert_eq!(defs.families[&egui::FontFamily::Name(family.into())][0], "craft-Craft Arabic-Regular");
+            assert_eq!(defs.families[&egui::FontFamily::Name(family.into())][1], "craft-Craft Arabic-Regular");
         }
     }
 

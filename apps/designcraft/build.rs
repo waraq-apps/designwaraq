@@ -90,8 +90,8 @@ fn main() {
         .set("FileDescription", if nightly { "DesignCraft Nightly page layout" } else { "DesignWaraq page layout" })
         .set("CompanyName", "Waraq")
         .set("LegalCopyright", "MIT OR Apache-2.0. See the licence files.")
-        .set("OriginalFilename", "designcraft.exe")
-        .set("InternalName", "designcraft");
+        .set("OriginalFilename", "DesignWaraq.exe")
+        .set("InternalName", "DesignWaraq");
     if nightly {
         // The Launcher checks the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);

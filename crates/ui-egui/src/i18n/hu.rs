@@ -1301,7 +1301,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Quick Actions", "Gyorsműveletek"),
     ("Quick Apply", "Gyors alkalmazás"),
     ("Quick Apply…", "Gyors alkalmazás…"),
-    ("Quit DesignWaraq", "Kilépés a DesignCraftból"),
+    ("Quit DesignWaraq", "Kilépés a DesignWaraq programból"),
     ("Quotation Marks", "Idézőjelek"),
     ("RGB", "RGB"),
     ("RGB:", "RGB:"),

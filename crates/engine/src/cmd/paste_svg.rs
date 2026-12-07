@@ -18,7 +18,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Paste Vector Art",
         [],
         None,
-        "{svg: markup (what Illustrator, VectorCraft or Figma put on the clipboard), spread?, at?: [x, y] (spread coords of the art's centre; default the first page's centre)} → {ids, warnings} — paths with their fills and strokes, groups as groups, text as outlines",
+        "{svg: markup (what Illustrator or Figma put on the clipboard), spread?, at?: [x, y] (spread coords of the art's centre; default the first page's centre)} → {ids, warnings} — paths with their fills and strokes, groups as groups, text as outlines",
         has_doc,
         paste_svg
     )]

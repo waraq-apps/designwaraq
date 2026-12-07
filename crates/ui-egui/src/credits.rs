@@ -530,5 +530,3 @@ mod tests {
         assert_eq!(day(""), "—");
     }
 }
-
-#[cfg(not(target_arch = "wasm32"))]

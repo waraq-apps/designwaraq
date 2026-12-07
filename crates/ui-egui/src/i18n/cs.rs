@@ -1130,7 +1130,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("User Dictionary (this document)", "Uživatelský slovník (tento dokument)"),
     ("Utilities", "Pomůcky"),
     ("Variable Font", "Proměnné písmo"),
-    ("Welcome to DesignWaraq", "Vítejte v DesignCraftu"),
+    ("Welcome to DesignWaraq", "Vítejte v DesignWaraq"),
     ("When Scaling", "Při změně měřítka"),
     ("[Basic] (working) ▾", "[Základní] (pracovní) ▾"),
     ("[Black] Overprint", "Přetisk [černé]"),
