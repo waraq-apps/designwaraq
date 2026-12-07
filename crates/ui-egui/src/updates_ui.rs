@@ -38,11 +38,32 @@ pub(crate) struct Runtime {
     managed_window_open: bool,
 }
 
+/// Waraq: asks only this fork's GitHub releases.
+#[cfg(not(target_arch = "wasm32"))]
+fn waraq_check(cx: &craft_update::updater::CheckContext) -> Result<Option<craft_update::Release>, craft_update::CheckError> {
+    use craft_update::CheckError;
+    use craft_update::http::Fetched;
+    let url = format!("https://api.github.com/repos/{}/releases?per_page=30", cx.app.repo);
+    let fetched = cx.http().and_then(|http| http.get_api(&url, None)).map_err(CheckError::Failed)?;
+    match fetched {
+        Fetched::Body { text, .. } => {
+            let running = craft_update::parse_version(&cx.version);
+            let latest = craft_update::parse_github_release_list(&text, cx.app.repo, false).map_err(CheckError::Failed)?;
+            Ok(latest.filter(|release| {
+                release.version.as_ref().zip(running.as_ref()).is_some_and(|(new, old)| craft_update::version::offers_update(new, old))
+            }))
+        }
+        Fetched::RateLimited { .. } => Err(CheckError::RateLimited),
+        Fetched::NotFound => Err(CheckError::Failed(format!("GitHub has no repository {}", cx.app.repo))),
+        Fetched::NotModified => Ok(None),
+    }
+}
+
 impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")),
+            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_check(std::sync::Arc::new(waraq_check)),
             #[cfg(not(target_arch = "wasm32"))]
             dialogs: DialogHost::new(),
             #[cfg(not(target_arch = "wasm32"))]

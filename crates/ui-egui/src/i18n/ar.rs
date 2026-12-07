@@ -1,5 +1,7 @@
 //! Original Arabic interface translations, stored in logical Unicode order.
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("AI apps such as Claude can open, edit and save documents in this window while agent control is on. Only programs on this computer can connect.", "يمكن لتطبيقات الذكاء الاصطناعي مثل Claude فتح المستندات وتحريرها وحفظها في هذه النافذة عند تشغيل تحكم الوكلاء. لا يتصل إلا البرامج على هذا الحاسوب."),
+    ("Off: agent control is not on.", "متوقف: تحكم الوكلاء غير مشغّل."),
     ("Fewer Options", "خيارات أقل"),
     ("Tab Character", "محرف جدولة"),
     ("File", "ملف"),

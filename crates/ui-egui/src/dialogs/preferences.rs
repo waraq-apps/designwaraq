@@ -96,7 +96,12 @@ fn agents_section(app: &mut DesignApp, ui: &mut Ui, lang: &str) {
     if draft.replace(&json!({ KEY: &settings })).is_err() {
         return;
     }
-    let out = AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui);
+    let words = crate::framework_host::words(lang);
+    let out = craft_ui::runtime::env::with_env(
+        ui,
+        |env| env.words = Some(craft_ui::runtime::env::WordsOverride::Replace(words)),
+        |ui| AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui),
+    );
     if out.browsing.is_some() {
         // DesignCraft gives the shared page no file service yet: say so rather than do nothing.
         app.status(tr("Browse… isn't available on this page yet: type the folder's path."));

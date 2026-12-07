@@ -1,7 +1,6 @@
 //! Project links (Help menu, About, start screen, CLI, MCP).
 //!
-//! DesignWaraq is a modified version of DesignCraft by storytold (see WARAQ-NOTICE.md). The
-//! upstream community links were removed.
+//! Waraq links only.
 
 use serde_json::{Value, json};
 

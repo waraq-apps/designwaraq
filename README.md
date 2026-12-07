@@ -7,6 +7,4 @@ To switch the interface to Arabic, press the **العربية** button in the ti
 
 Portable: unzip and run `DesignWaraq.exe`. It is not code-signed.
 
-DesignWaraq is a modified version of DesignCraft by storytold, Apache-2.0/MIT.
-See [WARAQ-NOTICE.md](WARAQ-NOTICE.md), [NOTICE](NOTICE), [LICENSE-APACHE](LICENSE-APACHE) and
-[LICENSE-MIT](LICENSE-MIT).
+Licence: see [NOTICE](NOTICE), [LICENSE-APACHE](LICENSE-APACHE) and [LICENSE-MIT](LICENSE-MIT).

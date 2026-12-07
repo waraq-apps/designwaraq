@@ -507,7 +507,7 @@ fn main() -> std::process::ExitCode {
         if launch.nightly { None } else { control_port_from("DESIGNCRAFT_CONTROL_PORT", std::env::var("DESIGNCRAFT_CONTROL_PORT").ok()) }
     });
     let AppCommand { sample, files, skip, .. } = command;
-    // A portable.txt whose DesignCraftData folder cannot be written: the platform folders are used
+    // A portable.txt whose DesignWaraqData folder cannot be written: the platform folders are used
     // instead (see `profile`), and the user is told, in the log and in the status bar.
     let portable_note = profile::unwritable_portable_dir().map(|dir| {
         log::warn!("portable mode is off: {} cannot be written; settings and recovery use the usual folders", dir.display());

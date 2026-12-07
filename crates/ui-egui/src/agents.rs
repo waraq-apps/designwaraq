@@ -58,7 +58,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("DesignCraft"),
+            default_folder: craft_control::agents::default_folder("DesignWaraq"),
         }
     }
 

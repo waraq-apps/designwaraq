@@ -1,6 +1,4 @@
-//! Help › About DesignWaraq: tabs About · Contributors · Models. About shows the DesignWaraq icon,
-//! the version, project links and the other Waraq apps; Contributors and Models are the upstream
-//! compiled-in credits (`crate::credits`).
+//! Help › About DesignWaraq: the icon, the version, project links and the other Waraq apps.
 
 use designcraft_engine::links;
 use egui::{Color32, Rect, Stroke, pos2, vec2};
@@ -49,14 +47,13 @@ pub fn show(app: &mut DesignApp, ctx: &egui::Context) {
     framework::show(app, ctx);
 }
 
-/// Help › About on the framework: a dialog with its three tabs, the same links, commands and credits.
+/// Help › About on the framework: a dialog with the links and the Waraq apps.
 mod framework {
-    use super::{ABOUT_TABS, DesignApp, SIBLINGS, json, links, paint_mark_in};
+    use super::{DesignApp, SIBLINGS, json, links, paint_mark_in};
     use craft_ui_panels::dialog::Dialog as FrameworkDialog;
     use craft_ui_panels::sections::{DialogRole, FooterButton};
     use craft_ui_widgets::buttons::{Button, Link};
-    use craft_ui_widgets::choice::Segmented;
-    use craft_ui_widgets::contract::{Bind, Entry, LeastWidth, Politeness, Props as _, Show as _, ShowContainer as _, Sizing, announce};
+    use craft_ui_widgets::contract::{Bind, LeastWidth, Politeness, Props as _, Show as _, ShowContainer as _, Sizing, announce};
     use craft_ui_widgets::display::{Divider, Picture, PictureSize, Shade, Text};
     use craft_ui_widgets::layout_components::{Row, Stack};
     use craft_ui_widgets::list::{ThumbAspect, ThumbSize};
@@ -71,8 +68,6 @@ mod framework {
         let mut opened = true;
         let mut open: Option<&'static str> = None;
         let mut urls: Vec<String> = Vec::new();
-        let tab = app.ui.about_tab;
-        let mut next_tab = tab;
         let shown = egui::Area::new(egui::Id::unique("about_framework_host")).order(egui::Order::Foreground).show(ctx, |ui| {
             FrameworkDialog::new(tr("About DesignWaraq"))
                 .id_salt("about_dialog")
@@ -81,28 +76,15 @@ mod framework {
                 .closable(false)
                 .outer_gesture(false)
                 .close_on_enter(false)
-                // Only the credit tabs resize: a dragged size stays through a tab change, and one taken from the narrow About
-                // tab would leave the credit tables too narrow.
-                .overlay(move |overlay| overlay.resizable(tab != 0))
-                .least_width(if tab == 0 { LeastWidth::Dialog } else { LeastWidth::WideDialog })
+                .least_width(LeastWidth::Dialog)
                 .buttons(vec![FooterButton::new(tr("  Close  ").trim().to_owned(), DialogRole::Cancel)])
                 .show(ui, |ui, _| {
                     Stack::new().id_salt("about").fill_width().show(ui, |ui, _| {
-                        let entries: Vec<Entry<String>> = ABOUT_TABS.iter().enumerate().map(|(i, l)| Entry::new(i.to_string(), tr(l))).collect();
-                        let out = Segmented::new(tr("About DesignWaraq"), Bind::given(tab.to_string()), &entries).id_salt("about_tabs").show(ui);
-                        if let Some(picked) = out.events.committed().and_then(|v| v.parse::<u8>().ok()) {
-                            next_tab = picked;
-                        }
-                        match tab {
-                            1 => urls.extend(crate::credits::contributors_framework(ui, &lang)),
-                            2 => crate::credits::models_framework(ui, &lang),
-                            _ => about_page(ui, &lang, &mut open, &mut urls),
-                        }
+                        about_page(ui, &lang, &mut open, &mut urls);
                     });
                 })
                 .output
         });
-        app.ui.about_tab = next_tab;
         app.ui.pending_urls.extend(urls);
         if !opened || shown.inner.closed.is_some() || shown.inner.picked.is_some() {
             app.ui.about = false;
@@ -118,7 +100,7 @@ mod framework {
             .id_salt("about_mark")
             .extent(PictureSize::Thumb(ThumbSize::Large))
             .show(ui);
-        // The channel's own name and version: DesignCraft (stable) or DesignCraft Nightly.
+        // The channel's own name and version.
         let channel = crate::channel::current();
         let app_name = match channel {
             crate::channel::Channel::Stable => tr("DesignWaraq"),
@@ -140,11 +122,6 @@ mod framework {
         }
         Text::new(tr("Page layout for print and screen — fast, open and scriptable.")).sizing(Sizing::FillWidth).show(ui);
         Text::new(tr("Part of the Waraq family.")).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
-        Text::new("A modified version of DesignCraft by storytold, Apache-2.0 / MIT.")
-            .role(TypeRole::Caption)
-            .shade(Shade::Muted)
-            .sizing(Sizing::FillWidth)
-            .show(ui);
         Row::new().id_salt("about_links").wrap(true).show(ui, |ui, _| {
             for (text, key) in [("waraqapps.com", "website"), ("GitHub", "github"), ("Report an issue", "issues")]
             {

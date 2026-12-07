@@ -128,18 +128,17 @@ jobs:
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           Copy-Item (Join-Path $Bin 'designcraft.exe') (Join-Path $Dir 'DesignWaraq.exe')
-          Copy-Item (Join-Path $Bin 'designcraft-cli.exe') $Dir
-          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
+          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE') { Copy-Item $f $Dir }
           foreach ($ofl in Get-ChildItem 'craft-fonts\fonts\*\OFL.txt') { Copy-Item $ofl.FullName (Join-Path $Dir "OFL-$($ofl.Directory.Name).txt") }
           Copy-Item assets\fonts\OFL-*.txt $Dir
           # portable.txt beside the exe switches on portable mode (data stays next to the exe).
           Set-Content -Encoding ascii -Path (Join-Path $Dir 'portable.txt') -Value @(
-            'DesignWaraq portable: preferences, logs and crash recovery are kept in the DesignCraftData folder',
-            'next to DesignWaraq.exe. Delete this file to use %APPDATA%\DesignCraft instead.'
+            'DesignWaraq portable: preferences, logs and crash recovery are kept in the DesignWaraqData folder',
+            'next to DesignWaraq.exe. Delete this file to use %APPDATA%\DesignWaraq instead.'
           )
           $Zip = "dist\$Name.zip"
           Compress-Archive -Path $Dir -DestinationPath $Zip
-          & (Join-Path $Dir 'designcraft-cli.exe') --version
+          & (Join-Path $Bin 'designcraft-cli.exe') --version
           if ($LASTEXITCODE -ne 0) { throw 'designcraft-cli --version failed' }
           $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
           $Size = (Get-Item $Zip).Length
@@ -155,7 +154,7 @@ jobs:
           name: ${{ steps.pack.outputs.name }}
           path: ${{ steps.pack.outputs.zip }}
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
       - name: Arabic proofs (page render and PDF export)
         shell: bash
         env:
@@ -192,7 +191,7 @@ jobs:
         with:
           name: arabic-proofs
           path: proofs
-          retention-days: 30
+          retention-days: 1
 
   release:
     name: GitHub release
@@ -224,7 +223,5 @@ jobs:
             echo "- SHA-256: \`$SHA256\`"
             echo "- Commit: $GITHUB_SHA"
             echo "- Not code-signed."
-            echo
-            echo "DesignWaraq is a modified version of DesignCraft by storytold (https://github.com/storytold/designcraft), Apache-2.0/MIT. Changes: name, icons, fonts, Waraq links, Arabic font fallback."
           } > notes.md
           gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DesignWaraq $TAG" --notes-file notes.md

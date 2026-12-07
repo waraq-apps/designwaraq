@@ -89,7 +89,7 @@ fn main() {
         .set("ProductName", if nightly { "DesignCraft Nightly" } else { "DesignWaraq" })
         .set("FileDescription", if nightly { "DesignCraft Nightly page layout" } else { "DesignWaraq page layout" })
         .set("CompanyName", "Waraq")
-        .set("LegalCopyright", "Copyright (c) the DesignCraft authors; modified by Waraq. MIT OR Apache-2.0.")
+        .set("LegalCopyright", "MIT OR Apache-2.0. See the licence files.")
         .set("OriginalFilename", "designcraft.exe")
         .set("InternalName", "designcraft");
     if nightly {
