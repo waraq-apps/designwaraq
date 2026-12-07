@@ -2,6 +2,7 @@
 //! Swedish software vocabulary; no other catalog and no proprietary localisation was used.
 //! AI-drafted with Claude Code; spot-checked by a native Swedish speaker, not every string reviewed.
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Waraq Website…", "Waraqs webbplats…"),
     ("File", "Arkiv"),
     ("Edit", "Redigera"),
     ("Layout", "Layout"),

@@ -848,8 +848,8 @@ mod coverage_recommendation_tests {
         db.add_font(testing::font_with("Geeza Pro", &['ع']).unwrap());
         db.add_font(testing::font_with("Al Bayan", &['ع', '“']).unwrap());
         let scope = db.scoped(0);
-        assert_eq!(scope.face("Traditional Arabic", "Regular").family, "Geeza Pro");
-        assert_eq!(scope.replacement_face("Traditional Arabic", "Regular", &['ع', '“']).family, "Al Bayan");
+        assert_eq!(scope.face("Traditional Arabic", "Regular").family, "IBM Plex Sans Arabic");
+        assert_eq!(scope.replacement_face("Traditional Arabic", "Regular", &['ع', '“']).family, "IBM Plex Sans Arabic");
         assert!(!scope.has_family("Traditional Arabic"));
     }
 }

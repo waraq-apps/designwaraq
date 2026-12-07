@@ -127,6 +127,8 @@ fn hungarian_catalog_glyphs_exist_in_the_bundled_ui_fonts() {
     let definitions = crate::theme::font_definitions(&[], "hu");
     let db = designcraft_fonts::FontDb::with_font_dirs(Vec::new());
     db.set_system_fallback(false);
+    db.add_font(include_bytes!("../../../../assets/fonts/Inter-Regular.ttf").to_vec());
+    db.add_font(include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf").to_vec());
     let letters: std::collections::BTreeSet<_> = hu::TABLE
         .iter()
         .flat_map(|(_, text)| text.chars())
@@ -135,8 +137,8 @@ fn hungarian_catalog_glyphs_exist_in_the_bundled_ui_fonts() {
         .filter(|c| c.is_alphabetic() && *c <= '\u{024f}')
         .collect();
     for (name, family, style, ui_family) in [
-        ("ui", "Source Sans 3", "Regular", egui::FontFamily::Proportional),
-        ("ui-semibold", "Source Sans 3", "Semibold", egui::FontFamily::Name("semibold".into())),
+        ("ui", "Inter", "Regular", egui::FontFamily::Proportional),
+        ("ui-semibold", "Inter", "SemiBold", egui::FontFamily::Name("semibold".into())),
         ("mono", "JetBrains Mono", "Regular", egui::FontFamily::Monospace),
     ] {
         assert_eq!(definitions.families[&ui_family].first().map(String::as_str), Some(name));

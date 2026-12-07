@@ -174,7 +174,7 @@ mod extension_tests {
         assert_eq!(with_document_extension("/a/Brochure"), "/a/Brochure.designcraft");
         assert_eq!(with_document_extension("/a/Brochure.idml"), "/a/Brochure.idml.designcraft");
         assert_eq!(with_document_extension("/a/v1.2 Brochure"), "/a/v1.2 Brochure.designcraft");
-        assert_eq!(with_document_extension("/a/Brochure.DesignWaraq"), "/a/Brochure.DesignWaraq");
+        assert_eq!(with_document_extension("/a/Brochure.DesignCraft"), "/a/Brochure.DesignCraft");
         assert_eq!(with_document_extension("/a/.."), "/a/..");
     }
 

@@ -623,7 +623,7 @@ mod open_bytes_tests {
         let native = s.execute("file.serialize", &json!({})).unwrap();
         for (name, title) in [
             ("Brochure.designcraft", "Brochure"),
-            ("Brochure.DesignWaraq", "Brochure"),
+            ("Brochure.DesignCraft", "Brochure"),
             ("Brochure", "Brochure"),
             ("Brochure.v2", "Brochure.v2"),
             ("Brochure.indd", "Brochure.indd"),

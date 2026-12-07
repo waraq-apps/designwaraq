@@ -296,8 +296,8 @@ fn note_framework_faces(ctx: &egui::Context) {
     use craft_ui_widgets::fonts::{Family, FontRef, I18nScripts, SEMIBOLD, SystemFonts, UiFonts};
     let scripts = I18nScripts;
     UiFonts::new(&scripts)
-        .app_face("ui", FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf")), &[FontRef::proportional()])
-        .app_face("ui-semibold", FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf")), &[FontRef::named(SEMIBOLD)])
+        .app_face("ui", inter(include_bytes!("../../../assets/fonts/Inter-Regular.ttf")), &[FontRef::proportional()])
+        .app_face("ui-semibold", inter(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf")), &[FontRef::named(SEMIBOLD)])
         .app_face("mono", FontData::from_static(include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf")), &[FontRef::monospace()])
         .family(Family::named(SEMIBOLD).weight(600))
         .system_fonts(SystemFonts::Off)
@@ -438,6 +438,11 @@ fn installed_ui_fonts(db: &designcraft_fonts::FontDb, craft: &[designcraft_fonts
 /// The UI face every family starts with (Source Sans 3; the semibold shares its line metrics).
 const UI_FONT: &[u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
 
+/// Waraq: Inter at the width and x-height the interface layout was drawn for.
+fn inter(data: &'static [u8]) -> FontData {
+    FontData { tweak: egui::FontTweak { scale: 0.86, ..Default::default() }, ..FontData::from_static(data) }
+}
+
 /// The tweak that puts a fallback face's baseline on the UI face's. egui centres a fallback's
 /// line height in the primary's instead (`pos.y = ascent + (line height − its line height) / 2`),
 /// so a CJK face with a taller ascent or a larger line gap would sit above or below the Latin
@@ -519,8 +524,8 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
     // the requested face and the script faces (☰, ⚠, 📋) is not tofu. Captured before the
     // interface face is added.
     let last_resort: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    add(&mut fonts, "ui", include_bytes!("../../../assets/fonts/Inter-Regular.ttf"));
-    add(&mut fonts, "ui-semibold", include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"));
+    fonts.font_data.insert("ui".into(), Arc::new(inter(include_bytes!("../../../assets/fonts/Inter-Regular.ttf"))));
+    fonts.font_data.insert("ui-semibold".into(), Arc::new(inter(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"))));
     add(&mut fonts, "mono", include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf"));
     add(&mut fonts, "waraq-arabic", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Regular.ttf"));
     add(&mut fonts, "waraq-arabic-semibold", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Medium.ttf"));
@@ -1031,6 +1036,8 @@ mod ukrainian_font_tests {
         let definitions = super::font_definitions(&[], "uk");
         let db = designcraft_fonts::FontDb::with_font_dirs(Vec::new());
         db.set_system_fallback(false);
+        db.add_font(include_bytes!("../../../assets/fonts/Inter-Regular.ttf").to_vec());
+        db.add_font(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf").to_vec());
         let characters: std::collections::HashSet<_> = crate::i18n::ukrainian_catalog()
             .iter()
             .flat_map(|text| text.chars())
@@ -1038,7 +1045,7 @@ mod ukrainian_font_tests {
             .filter(|c| matches!(*c, '\u{0400}'..='\u{052f}'))
             .collect();
         for (name, family, style) in
-            [("ui", "Source Sans 3", "Regular"), ("ui-semibold", "Source Sans 3", "Semibold"), ("mono", "JetBrains Mono", "Regular")]
+            [("ui", "Inter", "Regular"), ("ui-semibold", "Inter", "SemiBold"), ("mono", "JetBrains Mono", "Regular")]
         {
             let data = definitions.font_data[name].bytes();
             let face = db.face(family, style);
@@ -1058,6 +1065,8 @@ mod russian_font_tests {
         let definitions = super::font_definitions(&[], "ru");
         let db = designcraft_fonts::FontDb::with_font_dirs(Vec::new());
         db.set_system_fallback(false);
+        db.add_font(include_bytes!("../../../assets/fonts/Inter-Regular.ttf").to_vec());
+        db.add_font(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf").to_vec());
         let characters: std::collections::HashSet<_> = crate::i18n::russian_catalog()
             .iter()
             .flat_map(|text| text.chars())
@@ -1065,7 +1074,7 @@ mod russian_font_tests {
             .filter(|c| matches!(*c, '\u{0400}'..='\u{052f}'))
             .collect();
         for (name, family, style) in
-            [("ui", "Source Sans 3", "Regular"), ("ui-semibold", "Source Sans 3", "Semibold"), ("mono", "JetBrains Mono", "Regular")]
+            [("ui", "Inter", "Regular"), ("ui-semibold", "Inter", "SemiBold"), ("mono", "JetBrains Mono", "Regular")]
         {
             let data = definitions.font_data[name].bytes();
             let face = db.face(family, style);
