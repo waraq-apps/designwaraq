@@ -96,7 +96,7 @@ fn tool(name: &str, title: &str, desc: &str, schema: Value, read_only: bool) -> 
 }
 
 const APP_ONLY: &str =
-    " Needs the open DesignCraft window (plain `designcraft-cli mcp` while the ArtCraft Launcher's AI agents switch lets agents in).";
+    " Needs the open DesignWaraq window (plain `designcraft-cli mcp` while the launcher's AI agents switch lets agents in).";
 
 /// All tools, in `tools/list` order.
 pub fn tool_definitions() -> Vec<Value> {
@@ -107,7 +107,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "list_commands",
             "List commands",
-            "List DesignCraft commands: id, label, menu path, shortcut, parameter description and whether it can run right now. \
+            "List DesignWaraq commands: id, label, menu path, shortcut, parameter description and whether it can run right now. \
              Every user-visible action is a command (frame.create, text.insert, type.char, style.paragraph.apply, layout.pages.insert, \
              object.fill, transform.move, edit.undo…); run them with execute or batch.",
             obj(
@@ -122,7 +122,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "execute",
             "Execute command",
-            "Run any DesignCraft command by id with JSON params (ids and params from list_commands). Examples: \
+            "Run any DesignWaraq command by id with JSON params (ids and params from list_commands). Examples: \
              {\"command\":\"frame.create\",\"params\":{\"rect\":[36,36,576,300],\"content\":\"text\",\"text\":\"Hello\"}} → {id, story}; \
              {\"command\":\"type.char\",\"params\":{\"size\":24}}; {\"command\":\"edit.undo\"}. All lengths and coordinates are in points \
              (72 pt = 1 in, 72/25.4 pt = 1 mm) in spread space. In the desktop app the UI-only commands (view.*, window.*, help.*, \

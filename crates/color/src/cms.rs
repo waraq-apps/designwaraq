@@ -35,7 +35,7 @@ pub const PROPHOTO_RGB: &str = "ProPhoto RGB";
 /// CMYK working space.
 pub const COATED_FOGRA39: &str = craft_cms::builtin::COATED_FOGRA39_DESCRIPTION;
 /// Our parametric press model (see [`generic`]). Not an Adobe/ECI profile.
-pub const GENERIC_CMYK: &str = "DesignCraft Generic CMYK (SWOP-like)";
+pub const GENERIC_CMYK: &str = "DesignWaraq Generic CMYK (SWOP-like)";
 /// Profile-free CMYK (`rgb = (1−c)(1−k)` …): uncalibrated, kept for legacy numbers.
 pub const DEVICE_CMYK: &str = "Device CMYK (uncalibrated)";
 
@@ -221,7 +221,8 @@ fn default_cmyk() -> CmykSpace {
 
 fn cmyk_space(name: &str) -> Result<CmykSpace, CmsError> {
     match name {
-        GENERIC_CMYK => Ok(CmykSpace::Generic(generic())),
+        // Documents saved by upstream DesignCraft name the same press model.
+        GENERIC_CMYK | "DesignCraft Generic CMYK (SWOP-like)" => Ok(CmykSpace::Generic(generic())),
         DEVICE_CMYK => Ok(CmykSpace::Device),
         COATED_FOGRA39 => Ok(default_cmyk()),
         _ => match user_profile(name) {

@@ -14,7 +14,7 @@ fn choosing_idml_makes_save_suggest_and_write_idml() {
     // Preferences › File Handling: InDesign Markup.
     app.run("app.preferences", json!({})).unwrap();
     let d = app.ui.dialog.as_mut().unwrap();
-    assert_eq!(d.fields["saveFormat"], "designcraft", "DesignCraft's own format by default");
+    assert_eq!(d.fields["saveFormat"], "designcraft", "DesignWaraq's own format by default");
     d.fields.insert("saveFormat".into(), json!("idml"));
     crate::dialogs::confirm(&mut app).unwrap();
     assert_eq!(app.session.prefs.save_format, designcraft_engine::SaveFormat::Idml);

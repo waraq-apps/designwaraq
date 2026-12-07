@@ -1,0 +1,27 @@
+# DesignWaraq Arabic render test (run by .github/workflows/build-windows.yml).
+# Steps are numbered from 0; "$9.story" is the story of the table's frame.
+file.new {"binding": "rightToLeft"}
+frame.create {"rect": [40, 36, 555, 92], "content": "text", "text": "عرض فني لمشروع تطوير الواجهة البحرية"}
+type.para {"attrs": {"direction": "rightToLeft", "align": "right"}}
+type.char {"attrs": {"fontFamily": "IBM Plex Sans Arabic", "fontStyle": "Bold", "size": 24}}
+frame.create {"rect": [40, 104, 555, 330], "content": "text", "text": "لا إله إلا الله، الأعمال الإلكترونية والإنشاءات الآمنة: اختبار حرف اللام ألف.\nبِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ، مَعَ التَّشْكِيلِ الكَامِلِ.\nمدة التنفيذ 18 شهرًا بقيمة 2,450,000 ريال (شاملة ضريبة القيمة المضافة 15%).\nنستخدم Revit و BIM 360 وفق المعيار ISO 19650، ونسلّم المخططات في 12 مارس 2027.\nتلتزم أفنية بتقديم دراسات المشروع وتصاميمه والإشراف على تنفيذه وفق متطلبات كراسة الشروط والمواصفات، مع إدارة المخاطر وضبط الجودة في جميع المراحل حتى التسليم النهائي للأعمال."}
+type.para {"attrs": {"direction": "rightToLeft", "align": "rightJustified"}}
+type.char {"attrs": {"fontFamily": "IBM Plex Sans Arabic", "size": 13}}
+frame.create {"rect": [40, 342, 555, 420], "content": "text", "text": "خط المستند الافتراضي (بلا خط عربي): السلام عليكم ورحمة الله 1234 — Afniah Engineering."}
+type.para {"attrs": {"direction": "rightToLeft", "align": "right"}}
+frame.create {"rect": [40, 432, 555, 560], "content": "text", "text": ""}
+text.select {"story": "$9.story", "anchor": 0, "focus": 0}
+type.para {"attrs": {"direction": "rightToLeft"}}
+type.char {"attrs": {"fontFamily": "IBM Plex Sans Arabic", "size": 12}}
+table.insert {"rows": 3, "cols": 3}
+table.options {"direction": "rightToLeft"}
+table.setCell {"rows": [0, 0], "cols": [0, 0], "text": "المرحلة"}
+table.setCell {"rows": [0, 0], "cols": [1, 1], "text": "المدة"}
+table.setCell {"rows": [0, 0], "cols": [2, 2], "text": "القيمة"}
+table.setCell {"rows": [1, 1], "cols": [0, 0], "text": "التصميم الأولي"}
+table.setCell {"rows": [1, 1], "cols": [1, 1], "text": "6 أسابيع"}
+table.setCell {"rows": [1, 1], "cols": [2, 2], "text": "350,000"}
+table.setCell {"rows": [2, 2], "cols": [0, 0], "text": "الإشراف"}
+table.setCell {"rows": [2, 2], "cols": [1, 1], "text": "12 شهرًا"}
+table.setCell {"rows": [2, 2], "cols": [2, 2], "text": "1,200,000"}
+frame.create {"rect": [40, 580, 555, 640], "content": "text", "text": "Mixed LTR paragraph: the client وزارة الثقافة (MOC) approved 3 items on 12/03/2027."}

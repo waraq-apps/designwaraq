@@ -26,6 +26,9 @@ pub(super) static BUNDLED: &[&[u8]] = &[
     include_bytes!("../../../../assets/fonts/Inter-Medium.ttf"),
     include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf"),
     include_bytes!("../../../../assets/fonts/JetBrainsMono-Regular.ttf"),
+    // Waraq: the family's Arabic face, so Arabic text frames and PDF export never depend on the PC.
+    include_bytes!("../../../../assets/fonts/IBMPlexSansArabic-Regular.ttf"),
+    include_bytes!("../../../../assets/fonts/IBMPlexSansArabic-Bold.ttf"),
 ];
 
 #[derive(Clone)]

@@ -1,4 +1,4 @@
-//! Agents in the open window: the ArtCraft Launcher's switch lets agents into this window.
+//! Agents in the open window: the launcher's switch lets agents into this window.
 //!
 //! The switch, the control server, its token and the connection file `designcraft-cli mcp` finds
 //! the window by are the framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`).
@@ -175,7 +175,7 @@ mod tests {
     fn agents(dir: &std::path::Path, switch: AgentSwitch) -> Agents {
         let mut settings = AgentSettings::default();
         settings.control_port = 0;
-        Agents::new(Some(dir.to_path_buf()), "DesignCraft test".into(), switch, settings, Box::new(|_| Ok(())), Box::new(scope))
+        Agents::new(Some(dir.to_path_buf()), "DesignWaraq test".into(), switch, settings, Box::new(|_| Ok(())), Box::new(scope))
             .with_default_folder(Some(dir.join("Agents")))
     }
 
@@ -237,7 +237,7 @@ mod tests {
         settings.control_port = 0;
         let agents = Agents::new(
             Some(dir.path().to_path_buf()),
-            "DesignCraft test".into(),
+            "DesignWaraq test".into(),
             AgentSwitch::fixed(true, true),
             settings,
             Box::new(|_| Ok(())),

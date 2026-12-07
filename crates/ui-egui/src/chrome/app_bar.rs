@@ -24,7 +24,7 @@ struct SearchState {
     previous_focus: Option<egui::Id>,
 }
 
-/// Lay out the application bar: the shell's title bar with the menus, the command search and the workspace, Share and Discord controls.
+/// Lay out the application bar: the shell's title bar with the menus, the command search and the workspace, Share and language controls.
 pub fn app_bar(app: &mut DesignApp, ui: &mut egui::Ui) {
     framework::app_bar(app, ui);
 }
@@ -57,7 +57,7 @@ pub(crate) fn resize_borders(app: &mut DesignApp, ui: &mut egui::Ui) {
 }
 
 /// The application bar on the framework: the shell's title bar (the window's move band, caption buttons and the room for the
-/// traffic lights follow the window's frame), the menu bar, and the command search, workspace menu, Share and Discord
+/// traffic lights follow the window's frame), the menu bar, and the command search, workspace menu, Share and language
 /// buttons, with the same commands.
 mod framework {
     use super::{DesignApp, SearchState, json, search_id};
@@ -329,8 +329,8 @@ mod framework {
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
         let title = match app.session.active() {
-            Some(d) => (format!("DesignCraft — {}", crate::rtl::isolate(&d.title())), d.is_dirty()),
-            None => ("DesignCraft".to_string(), false),
+            Some(d) => (format!("DesignWaraq — {}", crate::rtl::isolate(&d.title())), d.is_dirty()),
+            None => ("DesignWaraq".to_string(), false),
         };
         let title = if title.1 { Title::unsaved(title.0) } else { Title::new(title.0) };
         let native_menu = app.native_menu;
@@ -360,9 +360,10 @@ mod framework {
                     }
                 },
                 |ui, _| {
-                    // Always one click away: the ArtCraft community Discord.
-                    if crate::about::discord_framework(ui, "Discord".to_owned(), "app_bar_discord") {
-                        asks.borrow_mut().push(Ask::Run("help.discord", json!({})));
+                    // Waraq Language Pattern: one button in the title bar, naming the other language.
+                    let (label, next) = if app_ref.ui.language == "ar" { ("English", "") } else { ("العربية", "ar") };
+                    if Button::new(label.to_owned()).id_salt("app_bar_language").show(ui).clicked() {
+                        asks.borrow_mut().push(Ask::Run("app.language", json!({"lang": next})));
                     }
                     let share = {
                         let face = TabGlyph("share");

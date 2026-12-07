@@ -151,7 +151,7 @@ fn without_a_window_plain_mcp_works_headless() {
     let (_, folders) = tool(&mut server, "agent_folders", json!({}));
     assert!(folders.contains("unrestricted"), "{folders}");
     let (failed, text) = tool(&mut server, "menu_list", json!({}));
-    assert!(failed && text.contains("no DesignCraft window"), "{text}");
+    assert!(failed && text.contains("no DesignWaraq window"), "{text}");
     let _ = std::fs::remove_dir_all(dir);
 }
 

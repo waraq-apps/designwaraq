@@ -104,7 +104,7 @@ impl ScopedFonts<'_> {
             "arial" | "helvetica" => &["Liberation Sans", "Arial", "Helvetica"],
             "times new roman" | "times" => &["Liberation Serif", "Times New Roman", "Times"],
             "courier new" | "courier" => &["Liberation Mono", "Courier New", "Courier"],
-            _ if lower.contains("arabic") || lower.contains("naskh") => &["Amiri", "Noto Naskh Arabic", "Geeza Pro"],
+            _ if lower.contains("arabic") || lower.contains("naskh") => &["IBM Plex Sans Arabic", "Amiri", "Noto Naskh Arabic", "Geeza Pro"],
             // Adobe's Japanese and Latin faces (not installed without a Creative Cloud licence) fall
             // back to their open-source counterparts: Source Han / Noto CJK are Adobe-Google's,
             // Source Serif / Sans are Adobe's own answers to Minion and Myriad. 明朝 (Japanese
@@ -135,7 +135,7 @@ impl ScopedFonts<'_> {
         let coverage = |face: &FontFace| characters.iter().filter(|&&c| c.is_whitespace() || c.is_control() || face.covers(c)).count();
         let mut score = coverage(&best);
         let candidates: &[&str] = if characters.iter().any(|c| ('\u{0600}'..='\u{08ff}').contains(c)) {
-            &["Amiri", "Noto Naskh Arabic", "Al Bayan", "Damascus", "Geeza Pro", "Arial"]
+            &["IBM Plex Sans Arabic", "Amiri", "Noto Naskh Arabic", "Al Bayan", "Damascus", "Geeza Pro", "Arial"]
         } else if characters.iter().any(|c| ('\u{3400}'..='\u{9fff}').contains(c)) {
             &["Songti SC", "Kaiti SC", "Noto Serif CJK SC", "PingFang SC", "Noto Sans CJK SC"]
         } else {

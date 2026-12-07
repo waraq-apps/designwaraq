@@ -75,11 +75,11 @@ impl Remote {
             return Err(std::io::Error::other(format!("{} answered the challenge without a proof; the agent token was not used", self.addr)));
         };
         if !security::proof_matches(token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
-            return Err(std::io::Error::other(format!("{} could not prove it holds DesignCraft's agent token; nothing was sent to it", self.addr)));
+            return Err(std::io::Error::other(format!("{} could not prove it holds DesignWaraq's agent token; nothing was sent to it", self.addr)));
         }
         let proof = security::handshake_proof(token, ProofRole::Client, &client_nonce, &server_nonce).map_err(failed)?;
         self.handshake_step(security::AUTH_METHOD, json!({"proof": proof}))?
-            .map_err(|e| std::io::Error::other(format!("DesignCraft refused the agent token: {e}")))?;
+            .map_err(|e| std::io::Error::other(format!("DesignWaraq refused the agent token: {e}")))?;
         Ok(())
     }
 
@@ -166,18 +166,18 @@ impl Backend for Remote {
         let line = json!({"id": id, "method": method, "params": params}).to_string();
         if let Some(max) = self.max_request.filter(|max| line.len() > *max) {
             return Err(format!(
-                "the request is larger than the {max} bytes the DesignCraft window accepts from agents; nothing was sent: split it into smaller calls"
+                "the request is larger than the {max} bytes the DesignWaraq window accepts from agents; nothing was sent: split it into smaller calls"
             ));
         }
         if let Err(e) = self.prepare_connection() {
             self.conn = None;
-            return Err(format!("DesignCraft app at {} is not reachable: {e}; nothing was sent", self.addr));
+            return Err(format!("DesignWaraq app at {} is not reachable: {e}; nothing was sent", self.addr));
         }
         let reply = match self.roundtrip(&line) {
             Ok(r) => r,
             Err(e) => {
                 self.conn = None;
-                return Err(format!("DesignCraft app at {}: {e}; operation may have completed; inspect state before retrying", self.addr));
+                return Err(format!("DesignWaraq app at {}: {e}; operation may have completed; inspect state before retrying", self.addr));
             }
         };
         let v: Value = serde_json::from_str(reply.trim()).map_err(|e| format!("bad reply from app: {e}"))?;
@@ -218,9 +218,9 @@ impl Backend for Remote {
 
     fn describe(&self) -> String {
         if self.token.is_some() {
-            format!("the open DesignCraft window (agents channel at {})", self.addr)
+            format!("the open DesignWaraq window (agents channel at {})", self.addr)
         } else {
-            format!("connected to the DesignCraft app at {}", self.addr)
+            format!("connected to the DesignWaraq app at {}", self.addr)
         }
     }
 }

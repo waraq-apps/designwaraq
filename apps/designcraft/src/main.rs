@@ -273,7 +273,7 @@ fn services() -> Services {
     }
 }
 
-/// The window's agents link: the ArtCraft Launcher's switch, the agent settings saved in the
+/// The window's agents link: the launcher's switch, the agent settings saved in the
 /// settings folder (where `designcraft-cli mcp` reads them) and the folders agent requests run in.
 fn agents(ctx: &egui::Context, control_port: Option<u16>) -> designcraft_ui_egui::agents::Agents {
     use designcraft_mcp::agents as cli;
@@ -290,9 +290,9 @@ fn agents(ctx: &egui::Context, control_port: Option<u16>) -> designcraft_ui_egui
     let save_dir = dir.clone();
     let save: designcraft_ui_egui::agents::SaveFn = Box::new(move |settings| match &save_dir {
         Some(dir) => cli::write_settings(dir, settings).map_err(|e| format!("couldn't save the agent settings: {e}")),
-        None => Err("DesignCraft has no settings folder (no home folder), so the agent settings can't be saved".into()),
+        None => Err("DesignWaraq has no settings folder (no home folder), so the agent settings can't be saved".into()),
     });
-    let app = format!("DesignCraft {}", env!("CARGO_PKG_VERSION"));
+    let app = format!("DesignWaraq {}", env!("CARGO_PKG_VERSION"));
     let agents = designcraft_ui_egui::agents::Agents::new(dir, app, switch, settings, save, Box::new(agent_scope));
     match control_port {
         Some(port) => agents.launched_with_control(port),
@@ -364,7 +364,7 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// A Nightly launch that is refused before the window: say why where the user looks.
 #[allow(clippy::disallowed_types, reason = "native refusal before any window exists")]
 fn report_launch_profile_error(error: &str) {
-    eprintln!("DesignCraft launch profile: {error}");
+    eprintln!("DesignWaraq launch profile: {error}");
     if refusal_dialog(build_flavor::COMPILED, desktop_session(), cfg!(target_os = "macos")) {
         // Before any window exists, so this is not the in-frame dialog clippy.toml forbids.
         let _ = rfd::MessageDialog::new()
@@ -643,7 +643,7 @@ fn main() -> std::process::ExitCode {
                         // A processor chosen by `WGPU_POWER_PREF` can be the one that can't show the window.
                         let hint = if chosen_gpu { " (without WGPU_POWER_PREF it uses the one that drives your display)" } else { "" };
                         restarted = Some(format!(
-                            "The graphics processor tried first couldn't show the window, so DesignCraft started again on {} ({:?}, {:?}){hint}.",
+                            "The graphics processor tried first couldn't show the window, so DesignWaraq started again on {} ({:?}, {:?}){hint}.",
                             info.name.trim(),
                             info.backend,
                             info.device_type
@@ -663,7 +663,7 @@ fn main() -> std::process::ExitCode {
                 app.install_framework(&cc.egui_ctx);
                 if nightly {
                     // Installed and updated by the Launcher: never check the stable feed from here.
-                    app.set_updates_managed(Some("ArtCraft Launcher"));
+                    app.set_updates_managed(Some("the launcher"));
                 } else {
                     app.set_startup_update_check(true);
                 }
@@ -693,7 +693,7 @@ fn main() -> std::process::ExitCode {
                     let rx = control_server::start(port, cc.egui_ctx.clone());
                     app = app.with_control(rx);
                 }
-                // Agents in the open window: while the ArtCraft Launcher's switch (Settings › AI
+                // Agents in the open window: while the launcher's switch (Settings › AI
                 // agents) names DesignCraft, the window serves agents and publishes where. Not in a
                 // Nightly session, which the launcher doesn't list. With `--control` the launch
                 // options manage the connection for the whole run instead.
@@ -737,7 +737,7 @@ fn main() -> std::process::ExitCode {
     match gpu::finish(run, &startup) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
-            log::error!("DesignCraft stopped: {e}");
+            log::error!("DesignWaraq stopped: {e}");
             std::process::ExitCode::FAILURE
         }
     }

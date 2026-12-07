@@ -711,7 +711,7 @@ fn preferences_form_save_format_can_switch_back_from_idml() {
     let mut h = kit::harness_sized(app, vec2(1000.0, 700.0));
     assert_eq!(kit::draft(&h).s("saveFormat"), "idml");
     for (caption, format) in
-        [("DesignCraft (.designcraft)", "designcraft"), ("InDesign Markup (.idml)", "idml"), ("DesignCraft (.designcraft)", "designcraft")]
+        [("DesignWaraq (.designcraft)", "designcraft"), ("InDesign Markup (.idml)", "idml"), ("DesignWaraq (.designcraft)", "designcraft")]
     {
         kit::pick(&mut h, "Save documents as:", caption);
         assert_eq!(kit::draft(&h).s("saveFormat"), format);

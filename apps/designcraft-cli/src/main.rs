@@ -20,7 +20,7 @@
 //!                                      # file's own GTS_PDFXVersion)
 //! designcraft-cli thumbnail FILE.designcraft OUT.png [SIZE]   # the file's first-page preview, fitted to SIZE
 //!                                      # (the freedesktop thumbnailer for Linux file managers)
-//! designcraft-cli links                   # Discord, website, app page and GitHub links
+//! designcraft-cli links                   # website and GitHub links
 //! designcraft-cli --version               # print the version
 //! ```
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -44,7 +44,7 @@ use designcraft_engine::Session;
 use serde_json::{Value, json};
 
 /// The usage block. Shared by `--help` (stdout, success) and an unknown command (stderr, failure).
-const USAGE: &str = "usage: designcraft-cli run [--in FILE | --sample] [--cmd ID[=JSON]]... [--page N] [--scale S] [--pdf-options JSON] [--export OUT] [--all-pages DIR]\n         (--page, --scale and --pdf-options apply to the exports that follow them)\n         stdout carries one JSON line per --cmd result and one {\"wrote\": PATH, ...} line per file written, including by a --cmd, in the order they happen;\n         the human lines stay on stderr\n       designcraft-cli commands [FILTER]\n       designcraft-cli describe COMMAND\n       designcraft-cli script [FILE|-] [--in FILE | --sample] [--connect PORT] [--save OUT] [--export OUT] [--keep-going]\n       designcraft-cli app [--port PORT] COMMAND [JSON] | --method METHOD [JSON]\n       designcraft-cli mcp [--headless | --when-closed launch|headless|error] [--sample] [--automation-read-root DIR]... [--automation-write-root DIR]...\n         works in the open DesignCraft window while the ArtCraft Launcher's Settings > AI agents switch lets agents\n         use it (the window keeps them to its agent folders; with it closed, its closed-app choice), headless while the\n         switch is off; --headless (or --sample) is always\n         headless; --when-closed overrides the app's choice for when it is closed (start it, headless, or an error).\n         The roots make the session headless (the window can't be kept inside them) and confine every file its\n         commands read (open, placed images, data sources, libraries) and write (save, export, package) to those\n         folders, links followed. Each may be given more than\n         once; a kind left out grants none of its access.\n         --connect PORT (an app started with `designcraft --control PORT`) still works for one release; it is\n         deprecated and takes no roots.\n       designcraft-cli perf [--pages N] [--frames N] [--chars N] [--images N] [--runs N] [--strict]\n       designcraft-cli bench FILE [--runs N]\n       designcraft-cli validate-pdf FILE.pdf [--standard x4|x1a]  # built-in PDF/X checks (including visible unembedded fonts; the standard defaults to the file's own)\n       designcraft-cli thumbnail FILE.designcraft OUT.png [SIZE]  # the saved first-page preview, at most SIZE px\n       designcraft-cli links\n       designcraft-cli --version";
+const USAGE: &str = "usage: designcraft-cli run [--in FILE | --sample] [--cmd ID[=JSON]]... [--page N] [--scale S] [--pdf-options JSON] [--export OUT] [--all-pages DIR]\n         (--page, --scale and --pdf-options apply to the exports that follow them)\n         stdout carries one JSON line per --cmd result and one {\"wrote\": PATH, ...} line per file written, including by a --cmd, in the order they happen;\n         the human lines stay on stderr\n       designcraft-cli commands [FILTER]\n       designcraft-cli describe COMMAND\n       designcraft-cli script [FILE|-] [--in FILE | --sample] [--connect PORT] [--save OUT] [--export OUT] [--keep-going]\n       designcraft-cli app [--port PORT] COMMAND [JSON] | --method METHOD [JSON]\n       designcraft-cli mcp [--headless | --when-closed launch|headless|error] [--sample] [--automation-read-root DIR]... [--automation-write-root DIR]...\n         works in the open DesignWaraq window while the launcher's Settings > AI agents switch lets agents\n         use it (the window keeps them to its agent folders; with it closed, its closed-app choice), headless while the\n         switch is off; --headless (or --sample) is always\n         headless; --when-closed overrides the app's choice for when it is closed (start it, headless, or an error).\n         The roots make the session headless (the window can't be kept inside them) and confine every file its\n         commands read (open, placed images, data sources, libraries) and write (save, export, package) to those\n         folders, links followed. Each may be given more than\n         once; a kind left out grants none of its access.\n         --connect PORT (an app started with `designcraft --control PORT`) still works for one release; it is\n         deprecated and takes no roots.\n       designcraft-cli perf [--pages N] [--frames N] [--chars N] [--images N] [--runs N] [--strict]\n       designcraft-cli bench FILE [--runs N]\n       designcraft-cli validate-pdf FILE.pdf [--standard x4|x1a]  # built-in PDF/X checks (including visible unembedded fonts; the standard defaults to the file's own)\n       designcraft-cli thumbnail FILE.designcraft OUT.png [SIZE]  # the saved first-page preview, at most SIZE px\n       designcraft-cli links\n       designcraft-cli --version";
 
 /// `script --help`: the script syntax, otherwise only in `describe script.run` and docs/agents.md.
 const SCRIPT_HELP: &str = r#"usage: designcraft-cli script [FILE|-] [--in FILE | --sample] [--connect PORT] [--save OUT] [--export OUT] [--keep-going]
@@ -83,9 +83,8 @@ non-zero exit when a step fails."#;
 /// The links line under the usage block.
 fn usage_footer() -> String {
     format!(
-        "\nCommunity: {}  ·  {}  ·  {}",
-        designcraft_engine::links::DISCORD,
-        designcraft_engine::links::APP_PAGE,
+        "\nWaraq: {}  ·  {}",
+        designcraft_engine::links::WEBSITE,
         designcraft_engine::links::GITHUB
     )
 }
@@ -180,7 +179,7 @@ fn main() -> ExitCode {
         .take_while(|arg| arg.as_str() != "--")
         .any(|arg| arg == "--launch-profile" || arg == "--profile-root" || arg.starts_with("--launch-profile=") || arg.starts_with("--profile-root="))
     {
-        eprintln!("designcraft-cli: nightly-v1 is supported only by the DesignCraft desktop launcher protocol");
+        eprintln!("designcraft-cli: nightly-v1 is supported only by the DesignWaraq desktop launcher protocol");
         return ExitCode::from(2);
     }
     // `<sub> --help` asks about that subcommand, which every parser but `script`'s read as an
@@ -227,8 +226,8 @@ fn main() -> ExitCode {
         Some("validate-pdf") => report(validate_pdf(args.get(1..).unwrap_or_default())),
         Some("thumbnail") => report(thumbnail(&args[1..])),
         Some("links") => {
-            use designcraft_engine::links::{APP_PAGE, DISCORD, GITHUB, ISSUES, WEBSITE};
-            outln!("Discord   {DISCORD}\nWebsite   {WEBSITE}\nApp page  {APP_PAGE}\nGitHub    {GITHUB}\nIssues    {ISSUES}");
+            use designcraft_engine::links::{GITHUB, ISSUES, WEBSITE};
+            outln!("Website   {WEBSITE}\nGitHub    {GITHUB}\nIssues    {ISSUES}");
             ExitCode::SUCCESS
         }
         // Asking for help is not an error: it goes to stdout and succeeds. An unknown command
@@ -306,7 +305,7 @@ fn thumbnail(args: &[String]) -> Result<(), String> {
     }
     let file = std::fs::File::open(input).map_err(|e| format!("{input}: {e}"))?;
     let preview = designcraft_format::read_preview(std::io::BufReader::new(file))
-        .ok_or_else(|| format!("{input} has no preview (a DesignCraft file saved before they had one, or not a DesignCraft file)"))?;
+        .ok_or_else(|| format!("{input} has no preview (a DesignWaraq file saved before they had one, or not a DesignWaraq file)"))?;
     let png = fit_png(preview, size).map_err(|e| format!("{input}: the preview can't be read: {e}"))?;
     designcraft_engine::atomic::write_atomic(std::path::Path::new(out), &png).map_err(|e| format!("{out}: {e}"))
 }
@@ -412,12 +411,12 @@ fn mcp(args: &[String]) -> Result<(), String> {
     let backend: Box<dyn Backend> = match (connect, settings) {
         (Some(c), _) => {
             eprintln!(
-                "designcraft-cli: `mcp --connect` is deprecated and will be removed in a later release: plain `designcraft-cli mcp` works in the open DesignCraft window while the ArtCraft Launcher's Settings › AI agents switch lets agents use it"
+                "designcraft-cli: `mcp --connect` is deprecated and will be removed in a later release: plain `designcraft-cli mcp` works in the open DesignWaraq window while the launcher's Settings › AI agents switch lets agents use it"
             );
             let addr = control_addr(&c);
             Box::new(
                 Remote::connect(&addr)
-                    .map_err(|e| format!("cannot connect to the DesignCraft app at {addr}: {e} (start it with `designcraft --control PORT`)"))?,
+                    .map_err(|e| format!("cannot connect to the DesignWaraq app at {addr}: {e} (start it with `designcraft --control PORT`)"))?,
             )
         }
         (None, Some(dir)) => {
@@ -430,14 +429,14 @@ fn mcp(args: &[String]) -> Result<(), String> {
             // A `--sample` session is headless by choice: the closed-app choice has nothing to decide.
             if let Some(choice) = when_closed.filter(|c| !sample && *c != craft_control::agents::WhenAppClosed::Headless) {
                 return Err(format!(
-                    "--when-closed {}: DesignCraft has no settings folder here, so the open window can't be found or started; use --headless",
+                    "--when-closed {}: DesignWaraq has no settings folder here, so the open window can't be found or started; use --headless",
                     choice.name()
                 ));
             }
             if roots.is_some() && !(headless || sample) {
-                eprintln!("designcraft-cli: the open DesignCraft window can't be kept inside the automation roots; working headless inside them");
+                eprintln!("designcraft-cli: the open DesignWaraq window can't be kept inside the automation roots; working headless inside them");
             } else if !(headless || sample) {
-                eprintln!("designcraft-cli: DesignCraft has no settings folder here, so the open window can't be found; working headless");
+                eprintln!("designcraft-cli: DesignWaraq has no settings folder here, so the open window can't be found; working headless");
             }
             let mut h = Headless::with_document();
             // `--sample` is the operator's own choice, made before the roots come into force.
@@ -822,7 +821,7 @@ fn script(args: &[String]) -> Result<(), String> {
             let addr = control_addr(c);
             Box::new(
                 Remote::connect(&addr)
-                    .map_err(|e| format!("cannot connect to the DesignCraft app at {addr}: {e} (start it with `designcraft --control PORT`)"))?,
+                    .map_err(|e| format!("cannot connect to the DesignWaraq app at {addr}: {e} (start it with `designcraft --control PORT`)"))?,
             )
         }
         None => Box::new(Headless::with_document()),
@@ -892,7 +891,7 @@ fn app(args: &[String]) -> Result<(), String> {
     }
     let addr = control_addr(&port);
     let mut r = Remote::connect(&addr)
-        .map_err(|e| format!("cannot connect to the DesignCraft app at {addr}: {e} (start it with `designcraft --control {port}`)"))?;
+        .map_err(|e| format!("cannot connect to the DesignWaraq app at {addr}: {e} (start it with `designcraft --control {port}`)"))?;
     let json_arg =
         |s: Option<&String>| -> Result<Value, String> { s.map_or(Ok(json!({})), |t| serde_json::from_str(t).map_err(|e| format!("bad JSON: {e}"))) };
     let out = match method {

@@ -6,7 +6,7 @@ impl DesignApp {
         self
     }
 
-    /// Lets agents into this window while the ArtCraft Launcher's switch names DesignCraft.
+    /// Lets agents into this window while the launcher's switch names DesignCraft.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_agents(mut self, agents: crate::agents::Agents) -> Self {
         self.agents = Some(agents);

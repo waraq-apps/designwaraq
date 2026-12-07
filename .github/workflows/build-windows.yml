@@ -1,0 +1,230 @@
+# DesignWaraq: the only workflow of this fork. Every upstream workflow was removed.
+# A push builds, tests and renders the Arabic proofs. A release is made only by a manual run with
+# "release" ticked, and only when the tests and the build passed.
+name: Build Windows (DesignWaraq)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a GitHub release
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # N of the release tag v<version>-waraq.N; raise it for the next release of the same version.
+  WARAQ_BUILD: "1"
+  CRAFT_FONTS_REQUIRED: "1"
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: windows-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Same craft-fonts commit as upstream's release.
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: tests
+          cache-on-failure: true
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@0.9.150
+      - name: Tests (UI, engine, text, fonts, PDF, CLI)
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: >
+          cargo nextest run --locked --no-fail-fast
+          -p designcraft-ui-egui -p designcraft-engine -p designcraft-compose -p designcraft-fonts
+          -p designcraft-pdf -p designcraft-color -p designcraft-mcp -p designcraft-cli
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      tag: ${{ steps.pack.outputs.tag }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+          cache-on-failure: true
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          DESIGNCRAFT_BUILD_CHANNEL: stable
+          DESIGNCRAFT_REQUIRE_WINRES: "1"
+          DESIGNCRAFT_BUILD_SHA: ${{ github.sha }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $env:DESIGNCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          cargo build --release --locked -p designcraft -p designcraft-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          $Tag = "v$Version-waraq.$env:WARAQ_BUILD"
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
+          }
+          foreach ($check in @(@('designcraft.exe', 2), @('designcraft-cli.exe', 3))) {
+            $h = Get-PeHeader (Join-Path $Bin $check[0])
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
+          }
+          $info = (Get-Item (Join-Path $Bin 'designcraft.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
+          if ($info.ProductName -ne 'DesignWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          $Name = "DesignWaraq-$Version-waraq.$env:WARAQ_BUILD-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'designcraft.exe') (Join-Path $Dir 'DesignWaraq.exe')
+          Copy-Item (Join-Path $Bin 'designcraft-cli.exe') $Dir
+          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
+          foreach ($ofl in Get-ChildItem 'craft-fonts\fonts\*\OFL.txt') { Copy-Item $ofl.FullName (Join-Path $Dir "OFL-$($ofl.Directory.Name).txt") }
+          Copy-Item assets\fonts\OFL-*.txt $Dir
+          # portable.txt beside the exe switches on portable mode (data stays next to the exe).
+          Set-Content -Encoding ascii -Path (Join-Path $Dir 'portable.txt') -Value @(
+            'DesignWaraq portable: preferences, logs and crash recovery are kept in the DesignCraftData folder',
+            'next to DesignWaraq.exe. Delete this file to use %APPDATA%\DesignCraft instead.'
+          )
+          $Zip = "dist\$Name.zip"
+          Compress-Archive -Path $Dir -DestinationPath $Zip
+          & (Join-Path $Dir 'designcraft-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'designcraft-cli --version failed' }
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "tag=$Tag" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 30
+      - name: Arabic proofs (page render and PDF export)
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          set -euo pipefail
+          cli=target/x86_64-pc-windows-msvc/release/designcraft-cli.exe
+          mkdir -p proofs
+          "$cli" script waraq/arabic.script --save proofs/arabic.designcraft
+          "$cli" run --in proofs/arabic.designcraft --scale 2 --export proofs/arabic-page.png --export proofs/arabic.pdf
+          python -m pip install --quiet pypdfium2 pillow
+          python waraq/check_pdf.py proofs/arabic.pdf proofs/arabic-pdf-pdfium.png | tee proofs/arabic-pdf-text.txt
+      - name: Arabic interface screenshots
+        shell: bash
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          set -uo pipefail
+          bin=target/x86_64-pc-windows-msvc/release
+          "$bin/designcraft.exe" --control 47811 proofs/arabic.designcraft > proofs/app.log 2>&1 &
+          app=$!
+          call() { "$bin/designcraft-cli.exe" app --port 47811 "$@"; }
+          for i in $(seq 1 60); do sleep 2; call --method ui.screenshot '{"path":"proofs/ui-english.png"}' && break; done
+          call app.language '{"lang":"ar"}'
+          sleep 3
+          call --method ui.screenshot '{"path":"proofs/ui-arabic.png"}'
+          call help.about
+          sleep 2
+          call --method ui.screenshot '{"path":"proofs/ui-arabic-about.png"}'
+          kill $app || true
+          ls -la proofs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arabic-proofs
+          path: proofs
+          retention-days: 30
+
+  release:
+    name: GitHub release
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SHA256: ${{ needs.build.outputs.sha }}
+          SIZE: ${{ needs.build.outputs.size }}
+        run: |
+          set -euo pipefail
+          zip="dist/$NAME.zip"
+          echo "$SHA256  $zip" | sha256sum -c -
+          {
+            echo "DesignWaraq portable build for Windows x64."
+            echo
+            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Not code-signed."
+            echo
+            echo "DesignWaraq is a modified version of DesignCraft by storytold (https://github.com/storytold/designcraft), Apache-2.0/MIT. Changes: name, icons, fonts, Waraq links, Arabic font fallback."
+          } > notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DesignWaraq $TAG" --notes-file notes.md

@@ -40,7 +40,7 @@ pub struct ControlRequest {
     pub method: String,
     pub params: Value,
     pub reply: Sender<ControlResponse>,
-    /// An agent's request through the ArtCraft Launcher's switch (`crate::agents`): what it may
+    /// An agent's request through the launcher's switch (`crate::agents`): what it may
     /// do. `None` for the person's own channel (`--control`).
     pub agent: Option<Arc<AgentScope>>,
 }

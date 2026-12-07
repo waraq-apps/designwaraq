@@ -12,6 +12,9 @@
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.designcraft.png")),
     accent: Some([0x7b, 0xb5, 0x1c]),
+    name: "DesignWaraq",
+    repo: "waraq-apps/designwaraq",
+    developer: "Waraq",
     ..craft_update::suite::DESIGNCRAFT
 };
 
@@ -233,7 +236,7 @@ pub struct DesignApp {
     /// Story open in the Story Editor.
     pub story_editor: Option<story_editor::Target>,
     control_rx: Option<Receiver<ControlRequest>>,
-    /// Agents in the open window through the ArtCraft Launcher's switch ([`agents::Agents`]).
+    /// Agents in the open window through the launcher's switch ([`agents::Agents`]).
     #[cfg(not(target_arch = "wasm32"))]
     agents: Option<agents::Agents>,
     /// The folders of the agent whose queued input is still being applied: what that input runs is

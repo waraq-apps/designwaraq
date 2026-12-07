@@ -414,7 +414,7 @@ fn raster_export_preserves_an_existing_reader_and_private_symlink_target() {
 /// cleanly, its stderr, and the stdout lines after `initialize`, one per call.
 fn mcp_session(args: &[&str], calls: &[(&str, serde_json::Value)]) -> (bool, String, Vec<serde_json::Value>) {
     // No settings folder: plain `mcp` can't look for the open window on this machine's DesignCraft,
-    // whatever the ArtCraft Launcher's switch says here, and works headless as these tests expect.
+    // whatever the launcher's switch says here, and works headless as these tests expect.
     mcp_session_with(&[("DESIGNCRAFT_CONFIG_DIR", "")], args, calls)
 }
 
@@ -474,7 +474,7 @@ fn without_verbatim_prefix_keeps_a_share_a_share() {
     assert_eq!(p("/private/var/dir"), std::path::PathBuf::from("/private/var/dir"));
 }
 
-/// Plain `mcp` follows the ArtCraft Launcher's switch: off, a session without a window and with
+/// Plain `mcp` follows the launcher's switch: off, a session without a window and with
 /// no folders of its own; on (the suite's `AI-MCP` flag and the launcher's list naming
 /// `designcraft`) with DesignCraft closed and set to work headless, a session kept to the agent
 /// folders of the app's settings.
@@ -493,7 +493,7 @@ fn plain_mcp_follows_the_launchers_switch() {
     )
     .unwrap();
     let cli_path = env!("CARGO_BIN_EXE_designcraft-cli");
-    let apps = serde_json::json!({"version": 1, "apps": [{"id": "designcraft", "name": "DesignCraft", "command": cli_path, "args": ["mcp"]}]});
+    let apps = serde_json::json!({"version": 1, "apps": [{"id": "designcraft", "name": "DesignWaraq", "command": cli_path, "args": ["mcp"]}]});
     std::fs::write(launcher.join("apps.json"), apps.to_string()).unwrap();
     let env = |flags: &'static str| {
         [
@@ -545,7 +545,7 @@ fn plain_mcp_with_one_root_stays_inside_the_command_roots() {
     )
     .unwrap();
     let cli_path = env!("CARGO_BIN_EXE_designcraft-cli");
-    let apps = serde_json::json!({"version": 1, "apps": [{"id": "designcraft", "name": "DesignCraft", "command": cli_path, "args": ["mcp"]}]});
+    let apps = serde_json::json!({"version": 1, "apps": [{"id": "designcraft", "name": "DesignWaraq", "command": cli_path, "args": ["mcp"]}]});
     std::fs::write(launcher.join("apps.json"), apps.to_string()).unwrap();
     let env = [("DESIGNCRAFT_CONFIG_DIR", settings.to_str().unwrap()), ("CRAFT_FLAGS", "AI-MCP"), ("CRAFT_MCP_DIR", launcher.to_str().unwrap())];
     let calls = [

@@ -30,7 +30,7 @@ pub(crate) fn host(lang: &str) -> Arc<Host> {
     if let Some((_, host)) = hosts.iter().find(|(code, _)| code == lang) {
         return host.clone();
     }
-    let info = AppInfo { id: "designcraft", name: "DesignCraft", version: env!("CARGO_PKG_VERSION") };
+    let info = AppInfo { id: "designcraft", name: "DesignWaraq", version: env!("CARGO_PKG_VERSION") };
     let host = Arc::new(Host::builder(info).commands(Arc::new(DcCommands { lang: lang.to_owned() })).build());
     hosts.push((lang.to_owned(), host.clone()));
     host

@@ -66,7 +66,7 @@ const APP_SECTIONS: &[(&str, &str)] = &[
 ];
 
 /// The AI Agents section: the shared Agents page of the Craft apps, listed while this window takes agents and the
-/// suite's `AI-MCP` flag is on (the ArtCraft Launcher's switch decides; the page has no switch of its own).
+/// suite's `AI-MCP` flag is on (the launcher's switch decides; the page has no switch of its own).
 const AGENTS_SECTION: (&str, &str) = ("agents", "AI Agents");
 
 /// Whether Preferences lists [`AGENTS_SECTION`].
@@ -457,7 +457,7 @@ fn files(ui: &mut Ui, d: &mut Dialog, lang: &str) {
             "saveFormat",
             &tr("Save documents as:"),
             &save_format,
-            &[("designcraft", "DesignCraft (.designcraft)"), ("idml", "InDesign Markup (.idml)")],
+            &[("designcraft", "DesignWaraq (.designcraft)"), ("idml", "InDesign Markup (.idml)")],
             lang,
         );
         Text::new(tr("InDesign Markup: new documents are saved as .idml, and an opened .idml file is saved back to itself."))

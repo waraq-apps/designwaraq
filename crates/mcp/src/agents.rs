@@ -1,4 +1,4 @@
-//! Agents in the open window: DesignCraft's side of the ArtCraft Launcher's switch.
+//! Agents in the open window: DesignCraft's side of the launcher's switch.
 //!
 //! While the launcher's *Settings › AI agents* switch names DesignCraft (behind the suite's
 //! `AI-MCP` flag), the desktop app serves agents on loopback and publishes where in its settings
@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 use crate::backend::{Backend, Remote};
 use crate::headless::Headless;
 
-/// The id the ArtCraft Launcher's app list names DesignCraft by (its catalog id).
+/// The id the launcher's app list names DesignCraft by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "designcraft";
 /// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/DesignCraft`).
 pub const APP_NAME: &str = "DesignCraft";
@@ -245,7 +245,7 @@ impl Backend for Live {
             Some(Route::Window(w)) => lock(&w).describe(),
             Some(Route::Headless(h)) => lock(&h).describe(),
             None => format!(
-                "the open {APP_NAME} window while the ArtCraft Launcher's switch lets agents in, otherwise its closed-app choice, or headless with the switch off"
+                "the open {APP_NAME} window while the launcher's switch lets agents in, otherwise its closed-app choice, or headless with the switch off"
             ),
         }
     }

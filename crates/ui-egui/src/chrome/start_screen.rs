@@ -196,7 +196,7 @@ mod framework {
         let room = (r.height() - 96.0).max(120.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(r.shrink(48.0)), |ui| {
             Stack::new().id_salt("start_screen").fill_width().scroll(Scroll::vertical()).room_height(room).show(ui, |ui, _| {
-                Text::new(tr("Welcome to DesignCraft")).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
+                Text::new(tr("Welcome to DesignWaraq")).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
                 Text::new(tr("Page layout for print and screen — fast, open and scriptable.")).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
                 Row::new().id_salt("start_actions").wrap(true).show(ui, |ui, _| {
                     if Button::new(padded(&lang, "  New file  ")).id_salt("start_new").variant(Variant::PRIMARY).show(ui).clicked() {
@@ -209,22 +209,21 @@ mod framework {
                         asks.push(Ask::Run("file.newSample", json!({})));
                     }
                 });
-                GroupBox::new(tr("Join the ArtCraft community"), None).id_salt("start_community").show(ui, |ui, _| {
+                GroupBox::new(tr("Waraq family"), None).id_salt("start_community").show(ui, |ui, _| {
                     Row::new().id_salt("start_community_row").fill_width().show(ui, |ui, _| {
                         Picture::painter("", ThumbAspect::SQUARE, move |cx, rect| {
-                            crate::about::paint_mark_in(cx.painter.ctx(), &cx.painter, rect, crate::about::BRAND);
+                            crate::about::paint_mark_in(cx.painter.ctx(), &cx.painter, rect);
                         })
                         .id_salt("start_mark")
                         .extent(PictureSize::Thumb(ThumbSize::Large))
                         .show(ui);
                         Stack::new().id_salt("start_community_text").fill_width().show(ui, |ui, _| {
-                            Text::new(tr("Get help, share your layouts and shape what we build next."))
+                            Text::new(tr("More apps from the Waraq family."))
                                 .shade(Shade::Muted)
                                 .sizing(Sizing::FillWidth)
                                 .show(ui);
                             Row::new().id_salt("start_links").wrap(true).show(ui, |ui, _| {
-                                for (text, id) in
-                                    [("DesignCraft page", "help.appPage"), ("GitHub", "help.github"), ("getartcraft.com", "help.website")]
+                                for (text, id) in [("waraqapps.com", "help.website"), ("GitHub", "help.github")]
                                 {
                                     let url = designcraft_engine::links::get(&id[5..]).unwrap_or_default();
                                     if Link::new(text).url(url.to_string()).id_salt(id).show(ui).clicked() {
@@ -233,9 +232,6 @@ mod framework {
                                 }
                             });
                         });
-                        if crate::about::discord_framework(ui, tr("Join our Discord"), "start_discord") {
-                            asks.push(Ask::Run("help.discord", json!({})));
-                        }
                     });
                 });
                 if !rows.is_empty() {

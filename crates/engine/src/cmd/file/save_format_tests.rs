@@ -34,7 +34,7 @@ fn a_save_to_an_idml_name_writes_idml() {
     let path = dir.join("Brochure.idml");
     s.execute("file.saveAs", &json!({"path": path.to_str().unwrap()})).unwrap();
     let bytes = std::fs::read(&path).unwrap();
-    assert!(designcraft_idml::is_idml(&bytes), "an IDML package, not DesignCraft's format");
+    assert!(designcraft_idml::is_idml(&bytes), "an IDML package, not DesignWaraq's format");
     assert!(!s.doc().unwrap().is_dirty(), "the document is saved");
     // Save again: the same file, as IDML.
     s.execute("file.save", &json!({})).unwrap();
@@ -104,7 +104,7 @@ fn with_idml_chosen_an_opened_idml_file_saves_back_to_itself() {
 #[test]
 fn the_save_format_preference_takes_only_known_formats() {
     let mut s = Session::new();
-    assert_eq!(s.prefs.save_format, crate::SaveFormat::Designcraft, "DesignCraft's own format by default");
+    assert_eq!(s.prefs.save_format, crate::SaveFormat::Designcraft, "DesignWaraq's own format by default");
     assert!(s.execute("prefs.set", &json!({"saveFormat": "pdf"})).is_err());
     assert_eq!(s.prefs.save_format, crate::SaveFormat::Designcraft, "a refused value changes nothing");
     // Preferences saved before the setting existed load with the default.

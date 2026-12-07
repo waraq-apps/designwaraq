@@ -58,7 +58,7 @@ fn craft_i18n() -> String {
             Vec::new()
         }
     };
-    let mut o = String::from("/// (locale, shared catalog, DesignCraft catalog), one entry per embedded locale; `\"\"` when absent.\n");
+    let mut o = String::from("/// (locale, shared catalog, DesignWaraq catalog), one entry per embedded locale; `\"\"` when absent.\n");
     o.push_str("pub static CRAFT_I18N: &craft_i18n::Embedded = &[\n");
     let mut sv_app = None;
     let mut sv_shared = None;

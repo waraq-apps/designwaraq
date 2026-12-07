@@ -187,6 +187,7 @@ const MALAYALAM_FALLBACKS: &[&str] = &[
 pub(super) fn script_chain(c: char) -> Option<&'static [&'static str]> {
     match c as u32 {
         0x0D00..=0x0D7F => Some(MALAYALAM_FALLBACKS),
+        0x0600..=0x06FF | 0x0750..=0x077F | 0x08A0..=0x08FF | 0xFB50..=0xFDFF | 0xFE70..=0xFEFC => Some(&["IBM Plex Sans Arabic"]),
         _ => None,
     }
 }

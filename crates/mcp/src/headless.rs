@@ -28,12 +28,12 @@ impl Default for Headless {
 }
 
 /// Hint appended to errors for methods that need a window.
-pub(crate) const NEEDS_APP: &str = "it needs the open DesignCraft window: open DesignCraft and turn on the ArtCraft \
-Launcher's Settings › AI agents switch, then run plain `designcraft-cli mcp`";
+pub(crate) const NEEDS_APP: &str = "it needs the open DesignWaraq window: open DesignWaraq and turn on the \
+launcher's Settings › AI agents switch, then run plain `designcraft-cli mcp`";
 
 /// The same for plain `mcp`'s headless session, which looked for the window and found none.
-pub(crate) const NO_WINDOW: &str = "this session has no DesignCraft window: open DesignCraft and turn on the ArtCraft \
-Launcher's Settings › AI agents switch, or start `designcraft-cli mcp --when-closed launch`";
+pub(crate) const NO_WINDOW: &str = "this session has no DesignWaraq window: open DesignWaraq and turn on the \
+launcher's Settings › AI agents switch, or start `designcraft-cli mcp --when-closed launch`";
 
 const VIEW: ViewInfo = ViewInfo::at_zoom(1.0);
 

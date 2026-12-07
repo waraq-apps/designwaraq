@@ -44,7 +44,7 @@ impl<R: BufRead> BufRead for CountedInput<R> {
     }
 }
 
-const INSTRUCTIONS: &str = "DesignCraft is a page-layout app (an InDesign clone). Coordinates are points in spread \
+const INSTRUCTIONS: &str = "DesignWaraq is a page-layout app (an InDesign clone). Coordinates are points in spread \
 space (y down; on a single-page spread the page's top-left is (0,0); a default Letter page is 612×792). Every action \
 is a command: find ids and parameters with list_commands and run them with execute (or several with batch). Typical \
 flow: new_document → execute frame.create {rect:[x0,y0,x1,y1], content:\"text\", text:\"…\"} → set_story_text / \
@@ -62,10 +62,9 @@ struct DesignCraftTools {
 impl Tools for DesignCraftTools {
     fn instructions(&self) -> String {
         format!(
-            "{INSTRUCTIONS} Backend: {}. Community: {} (Discord), {} (app page), {} (source). The `app.links` command returns these links.",
+            "{INSTRUCTIONS} Backend: {}. Links: {} (website), {} (source). The `app.links` command returns these links.",
             self.backend.describe(),
-            designcraft_engine::links::DISCORD,
-            designcraft_engine::links::APP_PAGE,
+            designcraft_engine::links::WEBSITE,
             designcraft_engine::links::GITHUB
         )
     }
@@ -104,9 +103,9 @@ pub struct Server(craft_mcp_server::Server<DesignCraftTools>);
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        let info = Info { name: "designcraft", title: "DesignCraft", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
+        let info = Info { name: "designcraft", title: "DesignWaraq", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
         let options =
-            Options { website_url: Some(designcraft_engine::links::APP_PAGE.to_string()), tool_errors_as_results: true, strict_request_ids: true };
+            Options { website_url: Some(designcraft_engine::links::WEBSITE.to_string()), tool_errors_as_results: true, strict_request_ids: true };
         Self(craft_mcp_server::Server::new(info, DesignCraftTools { backend }).with_options(options))
     }
 

@@ -861,7 +861,9 @@ fn shape_run_raw(
     // and every unclassified missing font would then have taken the sans chain (noted in review).
     let prefer_sans = designcraft_fonts::sans_by_name(&p.font_family).or_else(|| style_of_substitute(&primary.family));
     let fallback = |c: char| {
-        if auto_leading.glyph_fallback {
+        // Waraq: Arabic typed in a font without Arabic still shows, even with document glyph fallback off.
+        let arabic = matches!(c as u32, 0x0600..=0x06FF | 0x0750..=0x077F | 0x08A0..=0x08FF | 0xFB50..=0xFDFF | 0xFE70..=0xFEFC);
+        if auto_leading.glyph_fallback || arabic {
             db.fallback_for_styled(c, primary.id(), lang, prefer_sans).unwrap_or_else(|| primary.clone())
         } else {
             primary.clone()

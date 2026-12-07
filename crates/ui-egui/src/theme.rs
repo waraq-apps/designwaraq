@@ -296,8 +296,8 @@ fn note_framework_faces(ctx: &egui::Context) {
     use craft_ui_widgets::fonts::{Family, FontRef, I18nScripts, SEMIBOLD, SystemFonts, UiFonts};
     let scripts = I18nScripts;
     UiFonts::new(&scripts)
-        .app_face("ui", FontData::from_static(include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf")), &[FontRef::proportional()])
-        .app_face("ui-semibold", FontData::from_static(include_bytes!("../../../assets/fonts/SourceSans3-Semibold.ttf")), &[FontRef::named(SEMIBOLD)])
+        .app_face("ui", FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf")), &[FontRef::proportional()])
+        .app_face("ui-semibold", FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf")), &[FontRef::named(SEMIBOLD)])
         .app_face("mono", FontData::from_static(include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf")), &[FontRef::monospace()])
         .family(Family::named(SEMIBOLD).weight(600))
         .system_fonts(SystemFonts::Off)
@@ -436,7 +436,7 @@ fn installed_ui_fonts(db: &designcraft_fonts::FontDb, craft: &[designcraft_fonts
 }
 
 /// The UI face every family starts with (Source Sans 3; the semibold shares its line metrics).
-const UI_FONT: &[u8] = include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf");
+const UI_FONT: &[u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
 
 /// The tweak that puts a fallback face's baseline on the UI face's. egui centres a fallback's
 /// line height in the primary's instead (`pos.y = ascent + (line height − its line height) / 2`),
@@ -497,7 +497,9 @@ pub(crate) fn add_system_fallbacks(fonts: &mut FontDefinitions, system: &[System
             // Discovery omits scripts supplied by craft-fonts, so their precedence is unchanged.
             let arabic_faces: Vec<_> = system.iter().filter(|f| f.arabic).map(name).collect();
             stack.retain(|n| !arabic_faces.contains(n));
-            stack.splice(0..0, arabic_faces);
+            // After the bundled Waraq Arabic face, which leads these families.
+            let at = stack.iter().take_while(|n| n.starts_with("waraq-")).count();
+            stack.splice(at..at, arabic_faces);
         }
     }
 }
@@ -517,9 +519,11 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
     // the requested face and the script faces (☰, ⚠, 📋) is not tofu. Captured before the
     // interface face is added.
     let last_resort: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    add(&mut fonts, "ui", include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf"));
-    add(&mut fonts, "ui-semibold", include_bytes!("../../../assets/fonts/SourceSans3-Semibold.ttf"));
+    add(&mut fonts, "ui", include_bytes!("../../../assets/fonts/Inter-Regular.ttf"));
+    add(&mut fonts, "ui-semibold", include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"));
     add(&mut fonts, "mono", include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf"));
+    add(&mut fonts, "waraq-arabic", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Regular.ttf"));
+    add(&mut fonts, "waraq-arabic-semibold", include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Medium.ttf"));
     fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "ui".into());
     fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "mono".into());
     fonts.families.insert(FontFamily::Name("semibold".into()), vec!["ui-semibold".into(), "ui".into()]);
@@ -550,7 +554,9 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
             ja.sort_by_key(|f| (f.family != "BIZ UDPGothic", f.style != "Bold"));
         }
         let (first, second) = if zh { (&chinese, &ja) } else { (&ja, &chinese) };
-        stack.extend(first.iter().chain(second).chain(&arabic).chain(&georgian).chain(&other).map(|f| name(f)));
+        stack.extend(first.iter().chain(second).map(|f| name(f)));
+        stack.push(if bold { "waraq-arabic-semibold" } else { "waraq-arabic" }.into());
+        stack.extend(arabic.iter().chain(&georgian).chain(&other).map(|f| name(f)));
     }
     // A bold label keeps every icon/emoji glyph the regular one has: the semibold family ends
     // with the same last-resort faces, after the script faces.
@@ -563,9 +569,9 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
     // Arabic text are not tofu.
     for family in ["arabic", "arabic-semibold"] {
         let ui = if family == "arabic" { "ui" } else { "ui-semibold" };
-        let stack = arabic
-            .iter()
-            .map(|f| name(f))
+        let waraq = if family == "arabic" { "waraq-arabic" } else { "waraq-arabic-semibold" };
+        let stack = std::iter::once(waraq.to_string())
+            .chain(arabic.iter().map(|f| name(f)))
             .chain([ui.to_string(), "ui".to_string()])
             .chain(japanese.iter().chain(&chinese).chain(&georgian).chain(&other).map(|f| name(f)))
             .chain(last_resort.iter().cloned());
@@ -935,7 +941,7 @@ mod japanese_font_tests {
             let mut defs = super::font_definitions(&[], lang);
             super::add_system_fallbacks(&mut defs, &system, lang);
             for family in ["arabic", "arabic-semibold"] {
-                assert_eq!(defs.families[&egui::FontFamily::Name(family.into())][0], "system-Noto Sans Arabic");
+                assert_eq!(defs.families[&egui::FontFamily::Name(family.into())][1], "system-Noto Sans Arabic");
             }
             assert_eq!(defs.families[&egui::FontFamily::Proportional][0], "ui");
             assert_eq!(defs.families[&egui::FontFamily::Name("semibold".into())][0], "ui-semibold");
@@ -1004,10 +1010,10 @@ mod japanese_font_tests {
             // (egui's has_glyph reports false for characters of the face that also supplies the
             // replacement glyph, as Source Sans Semibold does in the semibold stack.)
             let body = egui::FontId::new(13.0, egui::FontFamily::Proportional);
-            assert!(fonts.has_glyphs(&body, "DesignCraft"));
+            assert!(fonts.has_glyphs(&body, "DesignWaraq"));
             for family in families() {
                 let font = egui::FontId::new(13.0, family);
-                let galley = fonts.layout_no_wrap("日本語 DesignCraft".into(), font, egui::Color32::WHITE);
+                let galley = fonts.layout_no_wrap("日本語 DesignWaraq".into(), font, egui::Color32::WHITE);
                 assert!(galley.size().x > 0.0);
             }
         });

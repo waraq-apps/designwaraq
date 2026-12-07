@@ -546,7 +546,7 @@ fn interface_strings() -> HashSet<&'static str> {
     keys.extend(designcraft_geom::Unit::ALL.iter().map(|unit| unit.label()));
     // So do the About window's tab names, app descriptions and the credits' column and sort labels.
     keys.extend(crate::about::ABOUT_TABS);
-    keys.extend(crate::about::SIBLINGS.iter().map(|(_, _, what)| *what));
+    keys.extend(crate::about::SIBLINGS.iter().flat_map(|(_, name, what)| [*name, *what]));
     keys.extend(crate::credits::NameMode::ALL.iter().map(|mode| mode.label()));
     keys.extend(crate::credits::SortKey::ALL.iter().flat_map(|key| [key.label().0, key.label().1]));
     // Docking chrome labels reach `tr` through craft-ui's localizer.
@@ -615,7 +615,7 @@ fn interface_strings() -> HashSet<&'static str> {
         "Auto Rename",
         "Character Style",
         "Company",
-        "DesignCraft page",
+        "DesignWaraq page",
         "Equal fixed heights for the selected rows; cell text may become overset.",
         "Found",
         "Grab bag",

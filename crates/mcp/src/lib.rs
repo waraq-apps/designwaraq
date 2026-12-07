@@ -12,7 +12,7 @@
 //!   agents can build layouts and look at them without a window.
 //!
 //! - [`agents::Live`] is plain `designcraft-cli mcp`: before every call it looks for the open
-//!   window the ArtCraft Launcher's switch lets agents into (a [`Remote`] on the window's agents
+//!   window the launcher's switch lets agents into (a [`Remote`] on the window's agents
 //!   channel, signed in with its token), and otherwise uses a [`Headless`] session.
 //!
 //! Entry points: [`Server::serve`] (stdio loop) and [`Server::handle_line`] (one message).
