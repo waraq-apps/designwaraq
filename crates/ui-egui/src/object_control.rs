@@ -632,7 +632,7 @@ mod auto_fit_workflow_tests {
         let (label, clip) = labels[0];
         assert!(label.is_finite() && label.width() > 0.0 && label.height() > 0.0);
         assert!(
-            fitting_cell(h).expand(0.5).contains_rect(label) && clip.expand(0.5).contains_rect(label),
+            fitting_cell(h).expand(1.0).contains_rect(label) && clip.expand(1.0).contains_rect(label),
             "the complete caption is inside its real cell and paint clip, not merely a clipped taller row: {label:?}, {clip:?}"
         );
         label

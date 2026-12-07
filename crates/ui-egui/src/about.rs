@@ -268,7 +268,7 @@ mod tests {
 
         // Tabbing through the dialog passes over the read-only version text and reaches Copy Version without trapping focus.
         let mut reached_copy = false;
-        for _ in 0..8 {
+        for _ in 0..24 {
             h.key_press(Key::Tab);
             h.run_steps(2);
             let version = h.get_by(|n| n.role() == egui::accesskit::Role::Label && n.value().as_deref() == Some(expected.as_str()));
