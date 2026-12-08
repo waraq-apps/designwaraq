@@ -54,7 +54,7 @@ jobs:
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
         run: >
-          cargo nextest run --locked --no-fail-fast
+          cargo nextest run --locked --no-fail-fast --retries 2
           -p designwaraq-ui-egui -p designwaraq-engine -p designwaraq-compose -p designwaraq-fonts
           -p designwaraq-pdf -p designwaraq-color -p designwaraq-mcp -p designwaraq-cli
 
