@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use designcraft_doc::{Document, FieldKind, FormField, Item, MediaOptions};
+use designwaraq_doc::{Document, FieldKind, FormField, Item, MediaOptions};
 
 use crate::export::Sheet;
 use crate::transitions::{bracketed, int_after, object, rfind};
@@ -36,7 +36,7 @@ fn visit(doc: &Document, sheets: &[Sheet], mut f: impl FnMut(usize, [f64; 4], &I
 /// The frames that get a form-field widget in this export: the page must not draw their text as
 /// well, or it stays in the file to be read out from under the widget (#2810). The same items
 /// [`collect`] turns into fields, so a frame's text and its widget are always decided together.
-pub(crate) fn field_items(doc: &Document, sheets: &[Sheet]) -> std::collections::HashSet<designcraft_doc::ItemId> {
+pub(crate) fn field_items(doc: &Document, sheets: &[Sheet]) -> std::collections::HashSet<designwaraq_doc::ItemId> {
     let mut out = std::collections::HashSet::new();
     visit(doc, sheets, |_, _, it| {
         if it.form_field.is_some() {
@@ -62,7 +62,7 @@ pub(crate) fn collect(doc: &Document, sheets: &[Sheet]) -> Vec<Placed> {
 pub(crate) fn collect_media(doc: &Document, sheets: &[Sheet]) -> Vec<PlacedMedia> {
     let mut out = Vec::new();
     visit(doc, sheets, |pi, r, it| {
-        if let (Some(m), designcraft_doc::Content::Graphic(g)) = (&it.media, &it.content)
+        if let (Some(m), designwaraq_doc::Content::Graphic(g)) = (&it.media, &it.content)
             && let Some(a) = doc.assets.get(&g.asset)
             && let Ok(data) = a.data.load()
             && !data.is_empty()

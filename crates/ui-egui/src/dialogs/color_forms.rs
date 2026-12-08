@@ -12,21 +12,21 @@ use super::{PickComp, Picked, nums, picked_of, store_picked};
 use crate::DesignApp;
 use crate::dialogs::Dialog;
 use crate::effects_dialog::form::{check, choose, edited};
-use craft_behavior::{ColumnWidth, Mixed};
-use craft_color_ui::AreaMode;
-use craft_color_ui::ui::{ColorPicker, ColorPickerLayout, ColorPopover, PickedColor, ScreenPickGesture};
-use craft_theme::{Channel, ColorModel, DefaultOn, HsbModel, LabModel, MAX_CHANNELS, ModelValues, RgbModel, Srgba};
-use craft_ui_widgets::buttons::Button;
-use craft_ui_widgets::choice::Swatch;
-use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft_ui_widgets::display::{Shade, Text};
-use craft_ui_widgets::form::{Field, FieldGroup, SliderField, SliderFieldLayout};
-use craft_ui_widgets::layout_components::{Grid, Row, Stack};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::runtime::env::UnitKind;
-use craft_ui_widgets::runtime::focus::Initial;
-use craft_ui_widgets::text::{NumberField, TextField};
-use designcraft_color::Color;
+use waraq_behavior::{ColumnWidth, Mixed};
+use waraq_color_ui::AreaMode;
+use waraq_color_ui::ui::{ColorPicker, ColorPickerLayout, ColorPopover, PickedColor, ScreenPickGesture};
+use waraq_theme::{Channel, ColorModel, DefaultOn, HsbModel, LabModel, MAX_CHANNELS, ModelValues, RgbModel, Srgba};
+use waraq_ui_widgets::buttons::Button;
+use waraq_ui_widgets::choice::Swatch;
+use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq_ui_widgets::display::{Shade, Text};
+use waraq_ui_widgets::form::{Field, FieldGroup, SliderField, SliderFieldLayout};
+use waraq_ui_widgets::layout_components::{Grid, Row, Stack};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::runtime::env::UnitKind;
+use waraq_ui_widgets::runtime::focus::Initial;
+use waraq_ui_widgets::text::{NumberField, TextField};
+use designwaraq_color::Color;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -43,7 +43,7 @@ pub(crate) const LAYER_SETTINGS: Form = Form::new(layer_settings);
 /// Color Theme: the theme's name and its colours, added to the swatches on OK.
 pub(crate) const COLOR_THEME: Form = Form::new(color_theme);
 
-/// Held by a test that changes the process-wide colour settings (`designcraft_color::cms::set_active`, Color
+/// Held by a test that changes the process-wide colour settings (`designwaraq_color::cms::set_active`, Color
 /// Settings' OK) and by one that types into fields showing inks converted through them: the test threads share the
 /// settings, and a change under an open typing run moves the value the field shows, which ends the run uncommitted.
 #[cfg(test)]
@@ -123,7 +123,7 @@ impl ColorModel for WorkingCmyk {
 
 /// The inks, in percent, of the display colour `rgb` in the working CMYK space.
 fn working_cmyk(rgb: [f32; 3]) -> [f32; 4] {
-    Color::Rgb { r: rgb[0], g: rgb[1], b: rgb[2] }.to_cmyk_managed(designcraft_color::cms::active_settings().intent).map(|v| v * 100.0)
+    Color::Rgb { r: rgb[0], g: rgb[1], b: rgb[2] }.to_cmyk_managed(designwaraq_color::cms::active_settings().intent).map(|v| v * 100.0)
 }
 
 /// What the area shows for the picker's component key, and back.
@@ -270,7 +270,7 @@ fn swatch_options(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
     let kind = d.s("kind");
     let auto = kind == "color" && d.b("nameWithValue");
     if auto && let Some(c) = dialog_color(&d.fields) {
-        d.fields.insert("swatchName".into(), json!(designcraft_color::swatch::value_name(c)));
+        d.fields.insert("swatchName".into(), json!(designwaraq_color::swatch::value_name(c)));
     }
     Stack::new().id_salt("swatch_options").fill_width().show(ui, |ui, _| {
         FieldGroup::new(tr(app, "Swatch Options")).id_salt("swatch_options_fields").show(ui, |ui, _| {
@@ -358,13 +358,13 @@ const FLAG_COLUMNS: [ColumnWidth; 2] = [ColumnWidth::Fixed(150.0), ColumnWidth::
 /// Layer Options: name, colour (InDesign's named layer colours, or any colour from the well's picker) and the flags.
 fn layer_settings(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
     let rgb: [u8; 3] = d.fields.get("rgb").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or([0, 0, 0]);
-    let named = designcraft_doc::LAYER_COLORS.iter().find(|(_, c)| *c == rgb).map(|(n, _)| (*n).to_owned());
+    let named = designwaraq_doc::LAYER_COLORS.iter().find(|(_, c)| *c == rgb).map(|(n, _)| (*n).to_owned());
     let well = srgb(rgb.map(|v| f32::from(v) / 255.0));
     Stack::new().id_salt("layer_options").fill_width().show(ui, |ui, _| {
         Field::new(tr(app, "Name:")).id_salt("layer_name_field").show(ui, |ui, _| text_field(ui, d, "name", tr(app, "Name"), true));
         Field::new(tr(app, "Color:")).id_salt("layer_color_field").show(ui, |ui, _| {
             Row::new().id_salt("layer_color_row").show(ui, |ui, _| {
-                let entries: Vec<Entry<String>> = designcraft_doc::LAYER_COLORS
+                let entries: Vec<Entry<String>> = designwaraq_doc::LAYER_COLORS
                     .iter()
                     .map(|(n, c)| Entry::new((*n).to_owned(), tr(app, n)).swatch(srgb(c.map(|v| f32::from(v) / 255.0))))
                     .collect();
@@ -373,7 +373,7 @@ fn layer_settings(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
                     .placeholder(tr(app, "Custom"))
                     .show(ui);
                 if let Some(name) = edited(out.events, named.clone().unwrap_or_default())
-                    && let Some((_, c)) = designcraft_doc::LAYER_COLORS.iter().find(|(n, _)| *n == name)
+                    && let Some((_, c)) = designwaraq_doc::LAYER_COLORS.iter().find(|(n, _)| *n == name)
                 {
                     d.fields.insert("rgb".into(), json!(c));
                 }
@@ -545,12 +545,12 @@ mod tests {
     }
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app
     }
 
-    fn doc(w: &Window) -> &designcraft_doc::Document {
+    fn doc(w: &Window) -> &designwaraq_doc::Document {
         &w.app.session.active().unwrap().doc
     }
 
@@ -570,7 +570,7 @@ mod tests {
         w.click(Role::Button, "OK");
         assert!(w.app.ui.dialog.is_none());
         assert!(doc(&w).swatch("Signal Orange").is_some() && doc(&w).swatch("Brand").is_none());
-        assert_eq!(doc(&w).item(designcraft_doc::ItemId(id)).unwrap().fill.swatch, "Signal Orange");
+        assert_eq!(doc(&w).item(designwaraq_doc::ItemId(id)).unwrap().fill.swatch, "Signal Orange");
         assert_eq!(w.undo_steps(), steps + 1, "one undo step");
         w.app.run("edit.undo", json!({})).unwrap();
         assert!(doc(&w).swatch("Brand").is_some());
@@ -643,7 +643,7 @@ mod tests {
 
     /// The fill's colour as the page shows it, in 8-bit RGB.
     fn fill_rgb(w: &Window, id: u64) -> [u8; 3] {
-        let item = doc(w).item(designcraft_doc::ItemId(id)).unwrap().clone();
+        let item = doc(w).item(designwaraq_doc::ItemId(id)).unwrap().clone();
         let [r, g, b, _] = doc(w).resolve_color(&item.fill.swatch, item.fill.tint).unwrap().to_rgba8(1.0);
         [r, g, b]
     }

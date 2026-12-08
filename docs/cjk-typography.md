@@ -34,7 +34,7 @@ invalidation. Font listing, replacement and preflight resolve component fonts.
 | Em alignment / leading | Em top/center/bottom alignment and baseline reference offsets; mixed-size regressions |
 | Kenten / glyph forms | Preserve emphasis character, shape it with font fallback; map supported OpenType forms |
 | Tate-chu-yoko offsets | Carry horizontal/vertical offsets through the existing vertical group placement |
-| Ruby Adjusts Leading | The line grows by the room the ruby needs above or below the parent in horizontal text when the character setting is on; off, ruby never changes leading (a DesignCraft setting; see [cjk.md](cjk.md)) |
+| Ruby Adjusts Leading | The line grows by the room the ruby needs above or below the parent in horizontal text when the character setting is on; off, ruby never changes leading (a DesignWaraq setting; see [cjk.md](cjk.md)) |
 
 ## Unfinished behavior
 

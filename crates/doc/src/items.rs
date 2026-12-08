@@ -996,7 +996,7 @@ impl<'de> Deserialize<'de> for ItemList {
 
 #[cfg(test)]
 mod tests {
-    use designcraft_geom::{Rect, shapes};
+    use designwaraq_geom::{Rect, shapes};
 
     use super::*;
     use crate::flex::FlexLayout;
@@ -1091,7 +1091,7 @@ mod tests {
             layer_options: None,
             asset: AssetId(1),
             size: (10.0, 10.0),
-            xf: designcraft_geom::Affine::IDENTITY,
+            xf: designwaraq_geom::Affine::IDENTITY,
             clip: None,
             auto_fit: Default::default(),
             fit_align: 4,

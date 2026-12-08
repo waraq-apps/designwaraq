@@ -45,7 +45,7 @@ fn recovers_unsaved_documents() {
     // Saving a document drops its entry.
     s.recovery_dir = Some(dir.clone());
     assert_eq!(save(&s, &dir).unwrap(), 1);
-    let path = dir.join("saved.designcraft");
+    let path = dir.join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     assert!(list(&dir).is_empty());
     let _ = std::fs::remove_dir_all(&dir);
@@ -83,7 +83,7 @@ fn opening_recovery_again_does_not_duplicate_live_documents() {
 fn open_with_failed_republication(s: &mut Session, dir: &Path) -> Result<Vec<usize>> {
     let mut attempts = 0;
     let opened = open_with_publisher(s, dir, |path, bytes| {
-        assert_eq!(path.extension().and_then(|extension| extension.to_str()), Some("designcraft"));
+        assert_eq!(path.extension().and_then(|extension| extension.to_str()), Some("designwaraq"));
         std::fs::create_dir(path).unwrap();
         let result = publish_recovery_file(path, bytes, false);
         std::fs::remove_dir(path).unwrap();
@@ -188,7 +188,7 @@ fn a_document_saved_while_its_write_is_held_leaves_no_snapshot() {
     let held = testing::hold_next_write(dir.path());
     s.execute("file.recovery.save", &json!({"background": true})).unwrap();
     held.wait_until_held();
-    let saved = dir.path().join("saved.designcraft");
+    let saved = dir.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     held.release();
     // Before the session takes the result: a crash now must not find the stale snapshot.
@@ -212,7 +212,7 @@ fn a_document_saved_while_its_write_to_a_named_folder_is_held_leaves_no_snapshot
     let queued = s.execute("file.recovery.save", &json!({"background": true, "dir": named.path().to_string_lossy()})).unwrap();
     assert_eq!(queued["queued"], 1, "{queued}");
     held.wait_until_held();
-    let saved = named.path().join("saved.designcraft");
+    let saved = named.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     held.release();
     // Before the session takes the result: a crash now must not find the stale snapshot.
@@ -232,7 +232,7 @@ fn saving_removes_a_finished_write_to_a_named_folder_whose_result_was_not_taken(
     s.execute("file.recovery.save", &json!({"background": true, "dir": named.path().to_string_lossy()})).unwrap();
     testing::wait_until_idle();
     assert!(files(named.path(), uid).0.exists(), "the write finished");
-    let saved = named.path().join("saved.designcraft");
+    let saved = named.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     assert!(!files(named.path(), uid).0.exists(), "Save removed the snapshot before its result was taken");
     // Edited again before the result is taken: the removed snapshot is not its checkpoint.
@@ -272,7 +272,7 @@ fn an_edit_after_a_save_is_written_after_the_cancelled_write_stops() {
     s.execute("file.recovery.save", &json!({"background": true})).unwrap();
     held.wait_until_held();
     let saved = tempfile::tempdir().unwrap();
-    s.execute("file.saveAs", &json!({"path": saved.path().join("saved.designcraft").to_string_lossy()})).unwrap();
+    s.execute("file.saveAs", &json!({"path": saved.path().join("saved.designwaraq").to_string_lossy()})).unwrap();
     s.execute("frame.create", &json!({"rect": [20, 20, 60, 60]})).unwrap();
     // The held write was cancelled: the new edit is queued behind it instead of waiting for the
     // next timer tick.
@@ -323,7 +323,7 @@ fn saving_in_one_session_leaves_another_sessions_write_alone() {
     queued_by.execute("file.recovery.save", &json!({"background": true})).unwrap();
     held.wait_until_held();
     let elsewhere = tempfile::tempdir().unwrap();
-    other.execute("file.saveAs", &json!({"path": elsewhere.path().join("other.designcraft").to_string_lossy()})).unwrap();
+    other.execute("file.saveAs", &json!({"path": elsewhere.path().join("other.designwaraq").to_string_lossy()})).unwrap();
     held.release();
     assert_eq!(finished_writes(&mut queued_by), 1);
     assert!(files(dir.path(), uid).0.exists(), "the other session's save did not cancel this write");
@@ -346,7 +346,7 @@ fn saving_in_one_session_leaves_another_sessions_write_to_the_same_folder_alone(
     queued_by.execute("file.recovery.save", &json!({"background": true})).unwrap();
     held.wait_until_held();
     let elsewhere = tempfile::tempdir().unwrap();
-    other.execute("file.saveAs", &json!({"path": elsewhere.path().join("other.designcraft").to_string_lossy()})).unwrap();
+    other.execute("file.saveAs", &json!({"path": elsewhere.path().join("other.designwaraq").to_string_lossy()})).unwrap();
     assert!(!worker::cancelled(dir.path(), uid), "the other session's save cancelled this write");
     held.release();
     assert_eq!(finished_writes(&mut queued_by), 1);
@@ -447,7 +447,7 @@ fn queued_background_writes_count_toward_the_checkpoint_limit() {
     let err = s.execute("file.recovery.save", &json!({"background": true, "dir": over.to_string_lossy()})).unwrap_err();
     assert!(err.to_string().contains("too many recovery checkpoints"), "{err}");
     // Saving cancels the queued writes: they no longer count once the document changes again.
-    let saved = folders[0].path().join("saved.designcraft");
+    let saved = folders[0].path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     s.execute("frame.create", &json!({"rect": [20, 20, 60, 60]})).unwrap();
     let queued = s.execute("file.recovery.save", &json!({"background": true, "dir": over.to_string_lossy()})).unwrap();
@@ -519,7 +519,7 @@ fn a_snapshot_that_finishes_after_the_save_is_dropped() {
     let uid = s.docs[0].uid;
     // The snapshot the writer took before the save.
     let entry = Snapshot::of(&prepare_save(&s, dir.path()).unwrap(), dir.path(), &s.docs[0]);
-    let saved = dir.path().join("saved.designcraft");
+    let saved = dir.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     assert!(!s.docs[0].is_dirty());
     // The write lands after the save.
@@ -604,7 +604,7 @@ fn a_snapshot_whose_metadata_failed_is_still_the_documents_to_remove() {
     assert!(document.exists(), "the primary landed");
     assert!(s.docs[0].recovery_entries.iter().any(|(d, u)| *u == uid && same_directory(d, &dir)), "and is tracked");
     // Saving the document removes the snapshot this run wrote.
-    let saved = root.path().join("saved.designcraft");
+    let saved = root.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     assert!(!document.exists(), "Save removed the snapshot");
     assert!(s.docs[0].recovery_entries.is_empty());
@@ -626,7 +626,7 @@ fn a_snapshot_whose_folder_sync_failed_is_still_the_documents_to_remove() {
     assert!(err.to_string().contains("sync failed"), "{err}");
     assert!(document.exists(), "the snapshot landed");
     assert!(s.docs[0].recovery_entries.iter().any(|(d, u)| *u == uid && same_directory(d, &dir)), "and is tracked");
-    let saved = root.path().join("saved.designcraft");
+    let saved = root.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     assert!(!document.exists(), "Save removed the snapshot");
 }
@@ -722,7 +722,7 @@ fn another_sessions_write_queued_behind_a_cancelled_one_is_not_replaced() {
     held.wait_until_held();
     // Saving cancels the held write, so the other session's write is queued to follow it.
     let saved = tempfile::tempdir().unwrap();
-    a.execute("file.saveAs", &json!({"path": saved.path().join("saved.designcraft").to_string_lossy()})).unwrap();
+    a.execute("file.saveAs", &json!({"path": saved.path().join("saved.designwaraq").to_string_lossy()})).unwrap();
     let queued = b.execute("file.recovery.save", &json!({"background": true})).unwrap();
     assert_eq!(queued["queued"], 1, "{queued}");
     // A later edit in the first session does not take the place of that waiting write.
@@ -812,7 +812,7 @@ fn a_background_snapshot_whose_metadata_failed_is_still_the_documents_to_remove(
     assert!(document.exists(), "the primary landed");
     assert!(s.docs[0].recovery_entries.iter().any(|(d, u)| *u == uid && same_directory(d, &dir)), "and is tracked");
     // Saving the document removes the snapshot this run wrote.
-    let saved = root.path().join("saved.designcraft");
+    let saved = root.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     assert!(!document.exists(), "Save removed the snapshot");
 }
@@ -831,7 +831,7 @@ fn a_write_cancelled_midway_publishes_nothing() {
     assert!(!files(dir.path(), entry.uid).1.exists(), "nor its metadata");
     // The temporary file it was written to is dropped, not left behind.
     assert!(
-        std::fs::read_dir(dir.path()).unwrap().all(|e| e.is_ok_and(|e| !e.file_name().to_string_lossy().starts_with(".designcraft-recovery-"))),
+        std::fs::read_dir(dir.path()).unwrap().all(|e| e.is_ok_and(|e| !e.file_name().to_string_lossy().starts_with(".designwaraq-recovery-"))),
         "no temporary file is left"
     );
 }
@@ -851,7 +851,7 @@ fn a_cancel_stops_a_write_before_the_package_is_finished() {
     assert!(checks.get() >= 2, "the write checked again before it finished");
     assert!(!files(dir.path(), entry.uid).0.exists(), "nothing was published");
     assert!(
-        std::fs::read_dir(dir.path()).unwrap().all(|e| e.is_ok_and(|e| !e.file_name().to_string_lossy().starts_with(".designcraft-recovery-"))),
+        std::fs::read_dir(dir.path()).unwrap().all(|e| e.is_ok_and(|e| !e.file_name().to_string_lossy().starts_with(".designwaraq-recovery-"))),
         "no temporary file is left"
     );
 }
@@ -880,7 +880,7 @@ fn a_saved_document_is_not_written_in_the_background() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = dirty_session();
     s.recovery_dir = Some(dir.path().to_path_buf());
-    let saved = dir.path().join("saved.designcraft");
+    let saved = dir.path().join("saved.designwaraq");
     s.execute("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
     let queued = s.execute("file.recovery.save", &json!({"background": true})).unwrap();
     assert_eq!(queued["queued"], 0, "{queued}");
@@ -936,11 +936,11 @@ fn symlink_recovery_directory_is_rejected() {
 
     assert!(save(&dirty_session(), &link).is_err());
     assert!(std::fs::read_dir(&destination).unwrap().next().is_none());
-    std::fs::write(destination.join("7.designcraft"), b"unchanged").unwrap();
+    std::fs::write(destination.join("7.designwaraq"), b"unchanged").unwrap();
     std::fs::write(destination.join("7.json"), b"{}").unwrap();
     assert!(list(&link).is_empty());
     discard(&link, 7);
-    assert_eq!(std::fs::read(destination.join("7.designcraft")).unwrap(), b"unchanged");
+    assert_eq!(std::fs::read(destination.join("7.designwaraq")).unwrap(), b"unchanged");
     assert!(open(&mut Session::new(), &link).is_err());
     assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
 }
@@ -959,13 +959,13 @@ fn linked_recovery_entries_are_not_read() {
     // A real document whose metadata is a link to a private file.
     assert_eq!(save(&unsaved("real"), &dir).unwrap(), 1);
     let uid = list(&dir)[0].0;
-    std::fs::write(elsewhere.join("secret.json"), br#"{"path": "/home/someone/secret.designcraft"}"#).unwrap();
+    std::fs::write(elsewhere.join("secret.json"), br#"{"path": "/home/someone/secret.designwaraq"}"#).unwrap();
     std::fs::remove_file(dir.join(format!("{uid}.json"))).unwrap();
     symlink(elsewhere.join("secret.json"), dir.join(format!("{uid}.json"))).unwrap();
     // A document entry that is a link to a document elsewhere.
     assert_eq!(save(&unsaved("elsewhere"), &elsewhere).unwrap(), 1);
     let linked = list(&elsewhere)[0].0;
-    symlink(elsewhere.join(format!("{linked}.designcraft")), dir.join("9000000.designcraft")).unwrap();
+    symlink(elsewhere.join(format!("{linked}.designwaraq")), dir.join("9000000.designwaraq")).unwrap();
 
     let entries = list(&dir);
     assert_eq!(entries.iter().map(|e| e.0).collect::<Vec<_>>(), [uid, 9_000_000]);
@@ -973,7 +973,7 @@ fn linked_recovery_entries_are_not_read() {
     let mut s = Session::new();
     assert_eq!(open(&mut s, &dir).unwrap().len(), 1);
     assert_eq!(texts(&s), ["real"]);
-    assert!(std::fs::symlink_metadata(dir.join("9000000.designcraft")).unwrap().file_type().is_symlink(), "left as it was");
+    assert!(std::fs::symlink_metadata(dir.join("9000000.designwaraq")).unwrap().file_type().is_symlink(), "left as it was");
 }
 
 #[test]
@@ -1046,7 +1046,7 @@ fn saving_a_coincident_document_preserves_another_documents_retained_source() {
     let checkpoint = files(root.path(), live_uid).0;
     let original = std::fs::read(&checkpoint).unwrap();
     session.execute("file.activate", &json!({"index": 0})).unwrap();
-    session.execute("file.saveAs", &json!({"path": root.path().join("saved-other.designcraft").to_string_lossy()})).unwrap();
+    session.execute("file.saveAs", &json!({"path": root.path().join("saved-other.designwaraq").to_string_lossy()})).unwrap();
     assert_eq!(std::fs::read(checkpoint).unwrap(), original);
 }
 
@@ -1055,8 +1055,8 @@ fn reverting_a_coincident_document_preserves_another_documents_retained_source()
     let (mut session, root, live_uid) = failed_republication_session();
     let checkpoint = files(root.path(), live_uid).0;
     let original = std::fs::read(&checkpoint).unwrap();
-    let saved = root.path().join("saved-other.designcraft");
-    std::fs::write(&saved, designcraft_format::save(&session.docs[0].doc).unwrap()).unwrap();
+    let saved = root.path().join("saved-other.designwaraq");
+    std::fs::write(&saved, designwaraq_format::save(&session.docs[0].doc).unwrap()).unwrap();
     session.docs[0].path = Some(saved.to_string_lossy().into_owned());
     session.execute("file.activate", &json!({"index": 0})).unwrap();
     session.execute("frame.create", &json!({"rect": [0,0,100,100]})).unwrap();
@@ -1067,7 +1067,7 @@ fn reverting_a_coincident_document_preserves_another_documents_retained_source()
 #[test]
 fn retained_source_provenance_is_consumed_before_its_uid_is_reused() {
     let (mut session, root, live_uid) = failed_republication_session();
-    session.execute("file.saveAs", &json!({"path": root.path().join("saved.designcraft").to_string_lossy()})).unwrap();
+    session.execute("file.saveAs", &json!({"path": root.path().join("saved.designwaraq").to_string_lossy()})).unwrap();
     session.execute("file.activate", &json!({"index": 0})).unwrap();
     session.execute("frame.create", &json!({"rect": [0,0,100,100], "content": "text", "text": "other live work"})).unwrap();
     session.execute("file.recovery.save", &json!({"dir": root.path().to_string_lossy()})).unwrap();
@@ -1123,8 +1123,8 @@ fn persisted_texts(dir: &Path) -> Vec<String> {
 #[test]
 #[ignore = "subprocess helper, executed by the restart recovery regression tests"]
 fn restart_recovery_child() {
-    let source = PathBuf::from(std::env::var("DESIGNCRAFT_TEST_RECOVERY_SOURCE").unwrap());
-    let mode = std::env::var("DESIGNCRAFT_TEST_RECOVERY_MODE").unwrap();
+    let source = PathBuf::from(std::env::var("DESIGNWARAQ_TEST_RECOVERY_SOURCE").unwrap());
+    let mode = std::env::var("DESIGNWARAQ_TEST_RECOVERY_MODE").unwrap();
     if mode == "occupied_destination" {
         let owned_root = tempfile::tempdir().unwrap();
         let destination = run_dir(owned_root.path()).unwrap();
@@ -1142,7 +1142,7 @@ fn restart_recovery_child() {
         assert!(session.docs.iter().all(|document| document.uid != 3));
         assert_eq!(persisted_texts(&destination), ["already in destination", "restart first", "restart second"]);
         assert!(list(&source).is_empty());
-        session.execute("file.saveAs", &json!({"path": source.join("saved.designcraft").to_string_lossy()})).unwrap();
+        session.execute("file.saveAs", &json!({"path": source.join("saved.designwaraq").to_string_lossy()})).unwrap();
         session.execute("file.close", &json!({"index": opened[0]})).unwrap();
         assert_eq!(list(&destination).len(), 1);
         assert_eq!(std::fs::read(existing_doc).unwrap(), doc_bytes);
@@ -1184,9 +1184,9 @@ fn restart_recovery_child() {
             assert!(list(&source).is_empty());
         }
         // A copy does not consume recovery. A successful Save and a Close do.
-        session.execute("file.saveACopy", &json!({"path": source.join("copy.designcraft").to_string_lossy()})).unwrap();
+        session.execute("file.saveACopy", &json!({"path": source.join("copy.designwaraq").to_string_lossy()})).unwrap();
         assert_eq!(list(&destination).len(), 2);
-        session.execute("file.saveAs", &json!({"path": source.join("saved.designcraft").to_string_lossy()})).unwrap();
+        session.execute("file.saveAs", &json!({"path": source.join("saved.designwaraq").to_string_lossy()})).unwrap();
         assert_eq!(list(&destination).len(), 1);
         if mode == "revert" {
             session.execute("frame.create", &json!({"rect": [0, 0, 100, 100], "content": "text", "text": "after saving"})).unwrap();
@@ -1221,8 +1221,8 @@ fn run_restart_case(mode: &str) {
         let _spawning = SPAWN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "recovery::tests::restart_recovery_child", "--ignored", "--nocapture"])
-            .env("DESIGNCRAFT_TEST_RECOVERY_SOURCE", source.path())
-            .env("DESIGNCRAFT_TEST_RECOVERY_MODE", mode)
+            .env("DESIGNWARAQ_TEST_RECOVERY_SOURCE", source.path())
+            .env("DESIGNWARAQ_TEST_RECOVERY_MODE", mode)
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
             .spawn()
@@ -1438,7 +1438,7 @@ fn run_left(root: &Path, name: &str, text: &str, uid: u64) -> PathBuf {
     dir
 }
 
-/// Every process numbers its first document 1: two running apps both wrote `1.designcraft`
+/// Every process numbers its first document 1: two running apps both wrote `1.designwaraq`
 /// into the one recovery folder, and only the document written last was recovered.
 #[test]
 fn documents_of_two_apps_that_ended_are_both_recovered() {
@@ -1503,7 +1503,7 @@ fn recovery_data_of_an_earlier_version_is_recovered() {
 fn an_unreadable_entry_of_a_run_that_ended_is_kept() {
     let root = tempfile::tempdir().unwrap();
     let left = run_left(root.path(), "run-7-0", "readable", 1);
-    std::fs::write(left.join("2.designcraft"), b"not a document").unwrap();
+    std::fs::write(left.join("2.designwaraq"), b"not a document").unwrap();
     let own = run_dir(root.path()).unwrap();
     let mut s = Session::new();
     assert_eq!(open(&mut s, &own).unwrap().len(), 1);
@@ -1540,7 +1540,7 @@ fn what_is_no_run_that_ended_is_passed_over() {
 #[test]
 fn a_document_taken_over_remembers_its_file() {
     let root = tempfile::tempdir().unwrap();
-    let file = root.path().join("layout.designcraft");
+    let file = root.path().join("layout.designwaraq");
     let recovery = root.path().join("recovery");
     let left = recovery.join("run-7-0");
     std::fs::create_dir_all(&left).unwrap();
@@ -1562,14 +1562,14 @@ fn only_what_the_app_left_goes_with_the_folder_of_a_run_that_ended() {
     let root = tempfile::tempdir().unwrap();
     let emptied = run_left(root.path(), "run-7-0", "moved", 1);
     std::fs::write(emptied.join("9.json"), b"{}").unwrap();
-    std::fs::write(emptied.join(".designcraft-recovery-abc.tmp"), b"half written").unwrap();
+    std::fs::write(emptied.join(".designwaraq-recovery-abc.tmp"), b"half written").unwrap();
     let kept = run_left(root.path(), "run-8-0", "moved too", 1);
-    std::fs::write(kept.join("copy.designcraft"), b"a copy someone put here").unwrap();
+    std::fs::write(kept.join("copy.designwaraq"), b"a copy someone put here").unwrap();
     let own = run_dir(root.path()).unwrap();
     let mut s = Session::new();
     assert_eq!(open(&mut s, &own).unwrap().len(), 2);
     assert!(!emptied.exists());
-    assert_eq!(std::fs::read(kept.join("copy.designcraft")).unwrap(), b"a copy someone put here");
+    assert_eq!(std::fs::read(kept.join("copy.designwaraq")).unwrap(), b"a copy someone put here");
     assert!(kept.join(LOCK).exists(), "still the folder of a run that ended");
 }
 
@@ -1580,11 +1580,11 @@ fn a_folder_that_is_there_is_not_made_this_runs() {
     let root = tempfile::tempdir().unwrap();
     let left = root.path().join(format!("run-{}-0", std::process::id()));
     std::fs::create_dir(&left).unwrap();
-    std::fs::write(left.join("1.designcraft"), b"left with no lock").unwrap();
+    std::fs::write(left.join("1.designwaraq"), b"left with no lock").unwrap();
     let own = run_dir(root.path()).unwrap();
     assert_ne!(own, left);
     assert!(!left.join(LOCK).exists());
-    assert_eq!(std::fs::read(left.join("1.designcraft")).unwrap(), b"left with no lock");
+    assert_eq!(std::fs::read(left.join("1.designwaraq")).unwrap(), b"left with no lock");
 }
 
 /// Another run's entry under uid 7 in a chosen folder, with a document of this run numbered

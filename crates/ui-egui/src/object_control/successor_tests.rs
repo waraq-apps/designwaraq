@@ -1,6 +1,6 @@
 //! Successors, on the framework Control bar, of the three native object Control panel tests the wave 4 cleanup removed: the second row's
 //! height spinner edits the selection, the numeric controls stay inactive with nothing selected, and in a narrow window the
-//! alignment controls are reached by scrolling the bar. They run the shipping window (the Advanced workspace), with the craft UI runtime.
+//! alignment controls are reached by scrolling the bar. They run the shipping window (the Advanced workspace), with the waraq UI runtime.
 
 use egui::accesskit::Role;
 use egui::vec2;
@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::test_window::{self, wheel};
 
 fn window(selected: bool, size: egui::Vec2) -> egui_kittest::Harness<'static, test_window::Window> {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     app.run("window.workspace", json!({"name": "Advanced"})).unwrap();
@@ -93,11 +93,11 @@ fn a_narrow_window_scrolls_the_control_bar_to_the_alignment_controls() {
     assert!(after.left() < before.left() && after.right() <= window.right() + 1.0, "scrolling reaches the last group: {before:?} -> {after:?}");
 }
 
-const VJUST_LABELS: [(designcraft_doc::VerticalJustification, &str); 4] = [
-    (designcraft_doc::VerticalJustification::Top, "Align Top"),
-    (designcraft_doc::VerticalJustification::Center, "Align Center"),
-    (designcraft_doc::VerticalJustification::Bottom, "Align Bottom"),
-    (designcraft_doc::VerticalJustification::Justify, "Justify Vertically"),
+const VJUST_LABELS: [(designwaraq_doc::VerticalJustification, &str); 4] = [
+    (designwaraq_doc::VerticalJustification::Top, "Align Top"),
+    (designwaraq_doc::VerticalJustification::Center, "Align Center"),
+    (designwaraq_doc::VerticalJustification::Bottom, "Align Bottom"),
+    (designwaraq_doc::VerticalJustification::Justify, "Justify Vertically"),
 ];
 
 fn vjust_button<'a>(h: &'a egui_kittest::Harness<'static, test_window::Window>, label: &'a str) -> Option<egui_kittest::Node<'a>> {
@@ -105,15 +105,15 @@ fn vjust_button<'a>(h: &'a egui_kittest::Harness<'static, test_window::Window>, 
     h.query_all_by_label(label).find(|n| n.accesskit_node().role() == Role::Button && bar.contains(n.rect().center()))
 }
 
-fn frame_vj(h: &egui_kittest::Harness<'static, test_window::Window>, id: u64) -> designcraft_doc::VerticalJustification {
-    h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().options.vertical_justification
+fn frame_vj(h: &egui_kittest::Harness<'static, test_window::Window>, id: u64) -> designwaraq_doc::VerticalJustification {
+    h.state().app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().text_frame().unwrap().options.vertical_justification
 }
 
 fn undo_steps(h: &egui_kittest::Harness<'static, test_window::Window>) -> usize {
     h.state().app.session.active().unwrap().history.undo.len()
 }
 
-fn assert_vjust_states(h: &egui_kittest::Harness<'static, test_window::Window>, active: Option<designcraft_doc::VerticalJustification>) {
+fn assert_vjust_states(h: &egui_kittest::Harness<'static, test_window::Window>, active: Option<designwaraq_doc::VerticalJustification>) {
     use egui::accesskit::Toggled;
     for (vj, label) in VJUST_LABELS {
         let btn = vjust_button(h, label).unwrap_or_else(|| panic!("missing {label:?} button in Control bar"));
@@ -127,9 +127,9 @@ fn assert_vjust_states(h: &egui_kittest::Harness<'static, test_window::Window>, 
 /// keyboard in one undo step without duplicating steps on re-click, and reflects undo.
 #[test]
 fn control_bar_vertical_justification_sets_frame_and_exposes_state() {
-    use designcraft_doc::VerticalJustification;
+    use designwaraq_doc::VerticalJustification;
 
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     app.run("window.workspace", json!({"name": "Essentials Classic"})).unwrap();
@@ -196,9 +196,9 @@ fn control_bar_vertical_justification_sets_frame_and_exposes_state() {
 /// mixed object selections in any order, and type-on-a-path frames hide the group.
 #[test]
 fn control_bar_vertical_justification_handles_multi_select_and_hides_when_inapplicable() {
-    use designcraft_doc::VerticalJustification;
+    use designwaraq_doc::VerticalJustification;
 
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     app.run("window.workspace", json!({"name": "Essentials Classic"})).unwrap();

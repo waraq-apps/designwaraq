@@ -12,15 +12,15 @@ fn tab_list_repaired(read: &[TabStop], sanitized: &[TabStop]) -> bool {
         sanitized.iter().any(|o| {
             o.position == t.position
                 && o.leader == t.leader
-                && (o.align_on == t.align_on || (t.align_on.is_empty() && o.align == designcraft_doc::TabAlign::Char))
+                && (o.align_on == t.align_on || (t.align_on.is_empty() && o.align == designwaraq_doc::TabAlign::Char))
         })
     };
     read.len() != sanitized.len() || !read.iter().all(kept)
 }
 
-pub(super) fn mojikumi_row(e: &El) -> Result<designcraft_doc::cjk::MojikumiAki> {
-    let model = craft_idml::model::MojikumiRow::from_el(&crate::xml::to_craft(e)).map_err(IdmlError::Invalid)?;
-    Ok(designcraft_doc::cjk::MojikumiAki {
+pub(super) fn mojikumi_row(e: &El) -> Result<designwaraq_doc::cjk::MojikumiAki> {
+    let model = waraq_idml::model::MojikumiRow::from_el(&crate::xml::to_waraq(e)).map_err(IdmlError::Invalid)?;
+    Ok(designwaraq_doc::cjk::MojikumiAki {
         target_class: model.target_class,
         side_class: model.side_class,
         after: model.after,
@@ -35,8 +35,8 @@ pub(super) fn mojikumi_row(e: &El) -> Result<designcraft_doc::cjk::MojikumiAki> 
 impl<'r> Importer<'r> {
     pub(super) fn char_attrs(&mut self, e: &El) -> CharAttrs {
         let mut a = CharAttrs::default();
-        let cjk = craft_idml::model::CjkCharacterValues::from_el(&crate::xml::to_craft(e));
-        let values = craft_idml::model::CharacterTypographyValues::from_el(&crate::xml::to_craft(e));
+        let cjk = waraq_idml::model::CjkCharacterValues::from_el(&crate::xml::to_waraq(e));
+        let values = waraq_idml::model::CharacterTypographyValues::from_el(&crate::xml::to_waraq(e));
         if let Some(f) = values.applied_font {
             // Some writers append the style after a tab. Spaces are part of a family's name
             // ("Minion Pro " is another font than "Minion Pro"); line breaks around it aren't.
@@ -69,8 +69,8 @@ impl<'r> Importer<'r> {
         a.v_scale = values.vertical_scale.map(|v| v / 100.0);
         a.baseline_shift = values.baseline_shift;
         a.skew = values.skew;
-        let special = craft_idml::model::CharacterSpecialValues::from_el(&crate::xml::to_craft(e));
-        let appearance = craft_idml::model::CharacterAppearanceValues::from_el(&crate::xml::to_craft(e));
+        let special = waraq_idml::model::CharacterSpecialValues::from_el(&crate::xml::to_waraq(e));
+        let appearance = waraq_idml::model::CharacterAppearanceValues::from_el(&crate::xml::to_waraq(e));
         if let Some(r) = appearance.fill_color {
             a.fill = Some(self.swatch_ref(r.trim()));
         }
@@ -122,7 +122,7 @@ impl<'r> Importer<'r> {
         a.warichu_alignment = special.warichu_alignment.as_deref().and_then(crate::cjk::warichu_align_in);
         a.warichu_chars_before_break = special.warichu_chars_before_break.map(|v| v.max(0.0) as u32);
         a.warichu_chars_after_break = special.warichu_chars_after_break.map(|v| v.max(0.0) as u32);
-        let ruby_values = craft_idml::model::RubyValues::from_el(&crate::xml::to_craft(e));
+        let ruby_values = waraq_idml::model::RubyValues::from_el(&crate::xml::to_waraq(e));
         if let Some(on) = ruby_values.flag {
             a.ruby = Some(if on { ruby_values.text.clone().unwrap_or_default() } else { String::new() });
         }
@@ -156,16 +156,16 @@ impl<'r> Importer<'r> {
     /// keep options. Attributes it doesn't know are left unset.
     pub(super) fn para_attrs(&mut self, e: &El) -> ParaAttrs {
         let mut a = ParaAttrs::default();
-        let alignment = craft_idml::model::ParagraphAlignmentValues::from_el(&crate::xml::to_craft(e));
-        let flow = craft_idml::model::ParagraphFlowValues::from_el(&crate::xml::to_craft(e));
-        let cjk = craft_idml::model::CjkParagraphValues::from_el(&crate::xml::to_craft(e));
-        let span = craft_idml::model::ParagraphSpanValues::from_el(&crate::xml::to_craft(e));
-        let list = craft_idml::model::ParagraphListValues::from_el(&crate::xml::to_craft(e));
+        let alignment = waraq_idml::model::ParagraphAlignmentValues::from_el(&crate::xml::to_waraq(e));
+        let flow = waraq_idml::model::ParagraphFlowValues::from_el(&crate::xml::to_waraq(e));
+        let cjk = waraq_idml::model::CjkParagraphValues::from_el(&crate::xml::to_waraq(e));
+        let span = waraq_idml::model::ParagraphSpanValues::from_el(&crate::xml::to_waraq(e));
+        let list = waraq_idml::model::ParagraphListValues::from_el(&crate::xml::to_waraq(e));
         a.align = alignment.justification.as_deref().and_then(|v| names::align_in(v.trim()));
         a.kinsoku_hang = cjk.kinsoku_hang.as_deref().and_then(|v| match v {
-            "None" => Some(designcraft_doc::cjk::KinsokuHang::None),
-            "KinsokuHangRegular" => Some(designcraft_doc::cjk::KinsokuHang::Regular),
-            "KinsokuHangForce" => Some(designcraft_doc::cjk::KinsokuHang::Force),
+            "None" => Some(designwaraq_doc::cjk::KinsokuHang::None),
+            "KinsokuHangRegular" => Some(designwaraq_doc::cjk::KinsokuHang::Regular),
+            "KinsokuHangForce" => Some(designwaraq_doc::cjk::KinsokuHang::Force),
             _ => None,
         });
         a.mojikumi = cjk.mojikumi.map(|name| self.mojikumi_names.get(&name).cloned().unwrap_or_else(|| unescape_id(&name)));
@@ -184,12 +184,12 @@ impl<'r> Importer<'r> {
                 a.kinsoku = Some(Some(Default::default()));
             } else if let Some(set) = self.kinsoku.get(&k) {
                 a.kinsoku = Some(Some(set.clone()));
-            } else if let Some(set) = designcraft_doc::cjk::Kinsoku::named(&k) {
+            } else if let Some(set) = designwaraq_doc::cjk::Kinsoku::named(&k) {
                 a.kinsoku = Some(Some(set));
             }
         }
         a.direction = alignment.direction.map(|v| {
-            if v.trim() == "RightToLeftDirection" { designcraft_doc::TextDirection::RightToLeft } else { designcraft_doc::TextDirection::LeftToRight }
+            if v.trim() == "RightToLeftDirection" { designwaraq_doc::TextDirection::RightToLeft } else { designwaraq_doc::TextDirection::LeftToRight }
         });
         a.kashidas = alignment.kashidas.as_deref().and_then(crate::arabic::kashidas_in);
         a.arabic_justification = alignment.paragraph_justification;
@@ -274,7 +274,7 @@ impl<'r> Importer<'r> {
         a.rule_above = self.rule(e, "RuleAbove");
         a.rule_below = self.rule(e, "RuleBelow");
         a.tabs = self.read_tabs(e);
-        let list = craft_idml::model::ParagraphListValues::from_el(&crate::xml::to_craft(e));
+        let list = waraq_idml::model::ParagraphListValues::from_el(&crate::xml::to_waraq(e));
         a.list_type = list.list_type.map(|value| match value.trim() {
             "BulletList" => ListType::Bullets,
             "NumberedList" => ListType::Numbers,
@@ -295,7 +295,7 @@ impl<'r> Importer<'r> {
                 .map(|value| value.to_string());
         }
         a.balance_ragged = list.balance_ragged.map(|value| value.trim() != "NoBalancing" && value.trim() != "false");
-        let boxes = craft_idml::model::ParagraphBoxValues::from_el(&crate::xml::to_craft(e));
+        let boxes = waraq_idml::model::ParagraphBoxValues::from_el(&crate::xml::to_waraq(e));
         a.shading_on = boxes.shading_on;
         a.shading_color = boxes.shading_color.map(|color| self.swatch_ref(color.trim()));
         a.shading_tint = tint(boxes.shading_tint);
@@ -311,7 +311,7 @@ impl<'r> Importer<'r> {
         a.border_cap = boxes.border_cap.as_deref().map(|value| names::cap_in(value.trim()));
         a.border_join = boxes.border_join.as_deref().map(|value| names::join_in(value.trim()));
         let map_corners = |values: Option<[(String, f64); 4]>| {
-            values.map(|values| values.map(|(shape, size)| designcraft_geom::corners::Corner { shape: names::corner_in(shape.trim()), size }))
+            values.map(|values| values.map(|(shape, size)| designwaraq_geom::corners::Corner { shape: names::corner_in(shape.trim()), size }))
         };
         a.border_corners = map_corners(boxes.border_corners);
         a.border_width = boxes.border_width.as_deref().map(|value| names::box_width_in(value.trim()));
@@ -330,7 +330,7 @@ impl<'r> Importer<'r> {
         a.shading_nonprinting = boxes.shading_nonprinting;
         a.span_space_before = span.space_before;
         a.span_space_after = span.space_after;
-        a.list_level = list.level.map(|value| value.round().clamp(1.0, designcraft_doc::LIST_LEVELS as f64) as u32);
+        a.list_level = list.level.map(|value| value.round().clamp(1.0, designwaraq_doc::LIST_LEVELS as f64) as u32);
         if let Some(style) = list.bullet_character_style {
             a.bullet_char_style = Some(self.char_style_ref(style.trim()));
         }
@@ -357,11 +357,11 @@ impl<'r> Importer<'r> {
     }
 
     fn read_nested_styles(&self, e: &El, attrs: &mut ParaAttrs) {
-        let lists = craft_idml::model::NestedStyleValues::from_el(&crate::xml::to_craft(e));
+        let lists = waraq_idml::model::NestedStyleValues::from_el(&crate::xml::to_waraq(e));
         if let Some(values) = lists.nested {
-            let styles: Vec<designcraft_doc::NestedStyle> = values
+            let styles: Vec<designwaraq_doc::NestedStyle> = values
                 .into_iter()
-                .map(|value| designcraft_doc::NestedStyle {
+                .map(|value| designwaraq_doc::NestedStyle {
                     style: self.listed_char_style_ref(&value.character_style),
                     through: value.inclusive,
                     count: value.repetition,
@@ -377,7 +377,7 @@ impl<'r> Importer<'r> {
             attrs.nested_line_styles = Some(
                 values
                     .into_iter()
-                    .map(|value| designcraft_doc::NestedLineStyle {
+                    .map(|value| designwaraq_doc::NestedLineStyle {
                         style: self.listed_char_style_ref(&value.character_style),
                         lines: value.line_count,
                     })
@@ -388,7 +388,7 @@ impl<'r> Importer<'r> {
             attrs.grep_styles = Some(
                 values
                     .into_iter()
-                    .map(|value| designcraft_doc::GrepStyle { style: self.listed_char_style_ref(&value.character_style), pattern: value.expression })
+                    .map(|value| designwaraq_doc::GrepStyle { style: self.listed_char_style_ref(&value.character_style), pattern: value.expression })
                     .collect(),
             );
         }
@@ -396,8 +396,8 @@ impl<'r> Importer<'r> {
 
     fn read_tabs(&mut self, e: &El) -> Option<Vec<TabStop>> {
         let list = e.prop_el("TabList")?;
-        let model_list = crate::xml::to_craft(list);
-        let tabs: Vec<_> = craft_idml::model::TabStopValues::from_list(&model_list)
+        let model_list = crate::xml::to_waraq(list);
+        let tabs: Vec<_> = waraq_idml::model::TabStopValues::from_list(&model_list)
             .into_iter()
             .map(|tab| TabStop {
                 position: tab.position,
@@ -415,18 +415,18 @@ impl<'r> Importer<'r> {
 }
 
 pub(super) fn ace_char(v: &str) -> Option<char> {
-    match craft_idml::model::Ace::from_decimal(v)? {
-        craft_idml::model::Ace::PageNumber => Some(st::PAGE_NUMBER),
-        craft_idml::model::Ace::SectionMarker => Some(st::SECTION_MARKER),
-        craft_idml::model::Ace::IndentToHere => Some(st::INDENT_HERE),
-        craft_idml::model::Ace::RightIndentTab => Some(st::RIGHT_INDENT_TAB),
-        craft_idml::model::Ace::FootnoteNumber | craft_idml::model::Ace::Other(_) => None,
+    match waraq_idml::model::Ace::from_decimal(v)? {
+        waraq_idml::model::Ace::PageNumber => Some(st::PAGE_NUMBER),
+        waraq_idml::model::Ace::SectionMarker => Some(st::SECTION_MARKER),
+        waraq_idml::model::Ace::IndentToHere => Some(st::INDENT_HERE),
+        waraq_idml::model::Ace::RightIndentTab => Some(st::RIGHT_INDENT_TAB),
+        waraq_idml::model::Ace::FootnoteNumber | waraq_idml::model::Ace::Other(_) => None,
     }
 }
 
 /// `HL Composer` and `HL Single`, their World-Ready (`… Optyca`) and Japanese (`… J`) forms.
-fn composer_in(name: &str) -> designcraft_doc::Composer {
-    use designcraft_doc::Composer as C;
+fn composer_in(name: &str) -> designwaraq_doc::Composer {
+    use designwaraq_doc::Composer as C;
     let name = name.trim().trim_start_matches("$ID/");
     match (name.contains("Single"), name.ends_with(" J") || name.contains("Japanese")) {
         (false, false) => C::Paragraph,
@@ -476,7 +476,7 @@ pub(super) fn inherits_drop_cap_style<'a>(styles: &'a Styles, mut name: Option<&
 
 impl Importer<'_> {
     /// Kenten Settings, Kenten Color and Shatai of a character range or style.
-    fn cjk_settings_chars(&mut self, values: &craft_idml::model::CjkCharacterValues, a: &mut CharAttrs) {
+    fn cjk_settings_chars(&mut self, values: &waraq_idml::model::CjkCharacterValues, a: &mut CharAttrs) {
         if let Some(kind) = values.kenten_kind.as_deref().and_then(crate::cjk::kenten_kind_in) {
             a.kenten_kind = Some(kind);
             if a.kenten_character.as_deref().is_none_or(str::is_empty)
@@ -522,7 +522,7 @@ impl Importer<'_> {
 
 /// OpenType features (only when the element sets any).
 fn read_otf_features(e: &El, a: &mut CharAttrs) {
-    let features = craft_idml::model::OpenTypeFeatureValues::from_el(&crate::xml::to_craft(e));
+    let features = waraq_idml::model::OpenTypeFeatureValues::from_el(&crate::xml::to_waraq(e));
     if features.present {
         a.otf_features = Some(features.features);
     }

@@ -1,4 +1,4 @@
-//! Edit › Keyboard Shortcuts: the framework's dialog (`craft_menu::shortcuts`) over DesignCraft's keymap and the user's
+//! Edit › Keyboard Shortcuts: the framework's dialog (`waraq_menu::shortcuts`) over DesignWaraq's keymap and the user's
 //! named shortcut sets.
 //!
 //! The dialog edits `DesignApp::keymap` and `UiState::shortcut_sets` in place, so menus show new
@@ -12,14 +12,14 @@
 //! delivered) waits in [`Host::pending`] and runs in the next frame, before the dialog is drawn.
 //!
 //! The InDesign importer stays here (`shortcut_import`): the dialog's Import offers its format
-//! next to craft-keymap's JSON, and the dialog reviews the set before it becomes a new set.
+//! next to waraq-keymap's JSON, and the dialog reviews the set before it becomes a new set.
 //!
 //! The browser build has the same dialog. Its file operations take the browser's paths: Import waits for the file the page
 //! delivers ([`deliver`], from `Services::open_async`), and Export and Summarize go through `Services::download`.
 
-use craft_keymap::Overrides;
-use craft_keymap::{ForeignSet, ImportOptions, Keymap, Profiles};
-use craft_menu::shortcuts::{DialogState, Format, Options, Outcome, ShortcutsDialog};
+use waraq_keymap::Overrides;
+use waraq_keymap::{ForeignSet, ImportOptions, Keymap, Profiles};
+use waraq_menu::shortcuts::{DialogState, Format, Options, Outcome, ShortcutsDialog};
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -29,7 +29,7 @@ use crate::i18n::tr;
 /// The `app.ui.dialog` id while the dialog is open.
 pub const DIALOG_ID: &str = "keyboardShortcuts";
 
-/// DesignCraft's built-in shortcut set: its default keys.
+/// DesignWaraq's built-in shortcut set: its default keys.
 pub static BUILTINS: [(&str, Overrides); 1] = [("Default", Overrides::new())];
 
 /// The name edits of the built-in set are saved under (translated, made unique).
@@ -45,7 +45,7 @@ pub const INDESIGN_FORMAT: Format = Format::new("indesign", "InDesign Shortcut S
 enum Pending {
     Ok,
     Cancel,
-    /// A craft-keymap JSON set's text: it becomes a new set.
+    /// A waraq-keymap JSON set's text: it becomes a new set.
     Json(String),
     /// A set from another application, read, for the import review.
     Review(ForeignSet, ImportOptions),
@@ -105,7 +105,7 @@ fn dialog<'a>(keymap: &'a mut Keymap, sets: &'a mut Profiles, options: &'a Optio
 }
 
 /// Edit › Keyboard Shortcuts…; with `select`, the dialog opens on that command.
-pub fn open(app: &mut DesignApp, select: Option<&craft_keymap::CommandRef>) {
+pub fn open(app: &mut DesignApp, select: Option<&waraq_keymap::CommandRef>) {
     crate::dialogs::cancel(app);
     app.sync_keymap();
     let mut host = Host::new();
@@ -119,7 +119,7 @@ pub fn open(app: &mut DesignApp, select: Option<&craft_keymap::CommandRef>) {
 /// One frame of the open dialog: what was asked from outside runs first, then the dialog is drawn in the framework's modal
 /// layer, in the interface's language and direction.
 pub(crate) fn show(app: &mut DesignApp, ctx: &egui::Context) {
-    use craft_ui_widgets::runtime::env::{Direction, WordsOverride, with_env};
+    use waraq_ui_widgets::runtime::env::{Direction, WordsOverride, with_env};
 
     let wanted = app.ui.dialog.as_ref().is_some_and(|d| d.id == DIALOG_ID);
     let mut host = match app.shortcut_dialog.take() {
@@ -250,7 +250,7 @@ pub(crate) fn deliver(app: &mut DesignApp, bytes: &[u8]) -> bool {
     true
 }
 
-/// A set file's text for the dialog: craft-keymap JSON becomes a new set at once (the dialog
+/// A set file's text for the dialog: waraq-keymap JSON becomes a new set at once (the dialog
 /// shows why it cannot); an InDesign set opens the import review. Both happen in the next frame.
 fn review(app: &mut DesignApp, host: &mut Host, text: &str) {
     if text.trim_start().starts_with('{') {
@@ -304,8 +304,8 @@ pub(crate) fn load_active_set(app: &mut DesignApp) {
 #[cfg(not(target_arch = "wasm32"))]
 #[cfg(test)]
 pub(crate) fn strings() -> impl Iterator<Item = &'static str> {
-    use craft_menu::shortcuts::ShortcutWords;
-    use craft_ui_widgets::runtime::env::WordSet as _;
+    use waraq_menu::shortcuts::ShortcutWords;
+    use waraq_ui_widgets::runtime::env::WordSet as _;
     ShortcutWords::WORDS.iter().map(|word| word.english).chain(ShortcutWords::COUNTS.iter().flat_map(|count| [count.one, count.word.english]))
 }
 
@@ -313,7 +313,7 @@ pub(crate) fn strings() -> impl Iterator<Item = &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_keymap::CommandRef;
+    use waraq_keymap::CommandRef;
     use egui::{Key, Modifiers, accesskit::Role, vec2};
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
@@ -322,7 +322,7 @@ mod tests {
     use crate::menus::shortcut_of;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app
     }
@@ -464,7 +464,7 @@ mod tests {
         assert!(!open_now(&h));
         assert_eq!(shortcut_of(h.state(), "app.palette"), default_of("app.palette"));
         assert!(h.state().ui.shortcuts.is_empty());
-        assert_eq!(h.state().ui.shortcut_sets, craft_keymap::Profiles::default());
+        assert_eq!(h.state().ui.shortcut_sets, waraq_keymap::Profiles::default());
 
         // `ui.dialog.cancel` from the control channel does the same.
         h.state_mut().run("app.keyboardShortcuts", json!({"command": "app.palette"})).unwrap();
@@ -558,8 +558,8 @@ mod tests {
         }
         assert!(count > 0);
         {
-            use craft_menu::shortcuts::ShortcutWords;
-            use craft_ui_widgets::runtime::env::WordSet as _;
+            use waraq_menu::shortcuts::ShortcutWords;
+            use waraq_ui_widgets::runtime::env::WordSet as _;
             assert_eq!(ShortcutWords::COUNTS.len(), 11);
         }
         // One `Words` per language: a new one is a new generation, which builds every view that reads it again.

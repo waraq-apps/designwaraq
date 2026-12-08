@@ -8,11 +8,11 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// The stable `.desktop` file name, hicolor icon name and Windows identity.
-pub const APP_ID: &str = "ai.storyteller.designcraft";
-/// The nightly package, bundle and Launcher identity (`ai.storyteller.designcraft.nightly`).
-pub const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.designcraft.nightly";
+pub const APP_ID: &str = "ai.storyteller.designwaraq";
+/// The nightly package, bundle and Launcher identity (`ai.storyteller.designwaraq.nightly`).
+pub const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.designwaraq.nightly";
 /// The nightly window/Wayland app id and Windows AUMID; deliberately not the package id.
-pub const NIGHTLY_APP_ID: &str = "ai.storyteller.designcraft.nightly-v1";
+pub const NIGHTLY_APP_ID: &str = "ai.storyteller.designwaraq.nightly-v1";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
@@ -37,7 +37,7 @@ impl Channel {
     pub fn name(self) -> &'static str {
         match self {
             Self::Stable => "DesignWaraq",
-            Self::NightlyV1 => "DesignCraft Nightly",
+            Self::NightlyV1 => "DesignWaraq Nightly",
         }
     }
 }
@@ -114,7 +114,7 @@ mod tests {
         assert_ne!(Channel::NightlyV1.app_id(), Channel::Stable.app_id());
         assert_ne!(NIGHTLY_PACKAGE_ID, NIGHTLY_APP_ID);
         assert_eq!(Channel::Stable.app_id(), APP_ID);
-        assert_eq!(Channel::NightlyV1.name(), "DesignCraft Nightly");
+        assert_eq!(Channel::NightlyV1.name(), "DesignWaraq Nightly");
         assert!(Channel::NightlyV1.is_nightly() && !Channel::Stable.is_nightly());
     }
 }

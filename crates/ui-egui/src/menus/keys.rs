@@ -13,20 +13,20 @@ pub fn paste_chord_command(app: &DesignApp, modifiers: egui::Modifiers) -> Optio
         return None;
     }
     let platform = app.keymap.platform();
-    let held = craft_keymap::Mods::from_egui(&modifiers, platform);
-    let pressed = craft_keymap::Chord::new(held, craft_keymap::Key::V);
+    let held = waraq_keymap::Mods::from_egui(&modifiers, platform);
+    let pressed = waraq_keymap::Chord::new(held, waraq_keymap::Key::V);
     // A shortcut the user set is the menu bar's key equivalent once the bar carries it.
     let on_bar = app
         .native_shortcuts
         .get(id)
-        .and_then(|sc| craft_keymap::Binding::parse(sc).ok())
+        .and_then(|sc| waraq_keymap::Binding::parse(sc).ok())
         .is_some_and(|b| !b.trigger.is_double() && b.trigger.chord.effective(platform) == pressed);
     if app.native_menu && on_bar {
         return None;
     }
     let bound = app
         .keymap
-        .bindings(&craft_keymap::CommandRef::new(id))
+        .bindings(&waraq_keymap::CommandRef::new(id))
         .iter()
         .any(|b| !b.trigger.is_double() && b.trigger.chord.effective(platform) == pressed);
     bound.then_some(id)
@@ -45,10 +45,10 @@ pub fn shortcuts(app: &mut DesignApp, ctx: &egui::Context) {
     run_keys(app, ctx, keys, typing);
 }
 
-/// Keys that a floating panel in its own OS window left over (craft-ui's
+/// Keys that a floating panel in its own OS window left over (waraq-ui's
 /// `DockOutput::forwarded_events`, with the modifiers held in that window): they run the main
 /// window's shortcuts, clipboard and tool keys in the frame they arrive, so the keyboard works
-/// while a floating window has focus. craft-ui forwards nothing while one of that window's
+/// while a floating window has focus. waraq-ui forwards nothing while one of that window's
 /// widgets has keyboard focus.
 pub fn forwarded_shortcuts(app: &mut DesignApp, ctx: &egui::Context, events: Vec<egui::Event>, modifiers: egui::Modifiers) {
     if events.is_empty() || keys_taken(app, ctx) {
@@ -66,12 +66,12 @@ pub fn forwarded_shortcuts(app: &mut DesignApp, ctx: &egui::Context, events: Vec
     crate::canvas::forwarded_keys(app, input.events, modifiers);
 }
 
-/// The Escape the craft UI runtime kept from egui for itself and no component took this pass (read last in the UI, as the
+/// The Escape the waraq UI runtime kept from egui for itself and no component took this pass (read last in the UI, as the
 /// runtime asks): with nothing focused and no egui widget or popup of the app's holding focus, the key stage strips Escape
 /// and routes it to the window. It does what Escape does in the app: cancels the open dialog, closes Quick Apply, leaves
 /// Presentation, and goes back to the Selection tool.
 pub fn window_escape(app: &mut DesignApp, ctx: &egui::Context) {
-    use craft_ui::runtime::keys::{Intent, with_window_intents};
+    use waraq_ui::runtime::keys::{Intent, with_window_intents};
     if !with_window_intents(ctx, false, |window| window.take(Intent::Cancel)) {
         return;
     }
@@ -102,7 +102,7 @@ pub(super) fn keys_taken(app: &DesignApp, ctx: &egui::Context) -> bool {
 struct Keys {
     /// Presentation keys in order: `None` leaves Presentation, `Some(step)` moves through the spreads.
     presentation: Vec<Option<isize>>,
-    hits: Vec<craft_keymap::Hit>,
+    hits: Vec<waraq_keymap::Hit>,
     /// An Esc press that nothing took.
     escape: bool,
 }
@@ -112,7 +112,7 @@ struct Keys {
 fn take_keys(app: &mut DesignApp, input: &mut egui::InputState, typing: bool) -> Keys {
     let presentation = if app.ui.screen_mode == ScreenMode::Presentation { presentation_keys(input) } else { Vec::new() };
     let contexts: &[&str] = if typing { &[crate::keys::TEXT_CONTEXT] } else { &[] };
-    let active = craft_keymap::Active { panel: None, contexts, typing };
+    let active = waraq_keymap::Active { panel: None, contexts, typing };
     let native = &app.native_shortcuts;
     // Presses the dispatcher leaves alone: Clear (the active tool deletes) and the keys the
     // native menu's accelerators already handled. An item holds one key equivalent, its
@@ -120,13 +120,13 @@ fn take_keys(app: &mut DesignApp, input: &mut egui::InputState, typing: bool) ->
     // in for = never reaches it, and a command's other bindings run here.
     // Copy, Cut and Paste stay too (the dispatcher's default): the canvas and text tools
     // handle them, and Paste carries the text.
-    let accept = |hit: &craft_keymap::Hit| {
+    let accept = |hit: &waraq_keymap::Hit| {
         let c = &hit.command;
         let on_bar = || {
             c.params.is_null()
                 && crate::keys::panel_of(c).is_none()
                 && crate::keys::tool_of(c).is_none()
-                && native.get(&c.id).and_then(|sc| craft_keymap::Binding::parse(sc).ok()).is_some_and(|b| b.trigger == hit.trigger)
+                && native.get(&c.id).and_then(|sc| waraq_keymap::Binding::parse(sc).ok()).is_some_and(|b| b.trigger == hit.trigger)
         };
         let leave = hit.exact && hit.cycle.is_empty() && (c.id == "edit.clear" || on_bar());
         !leave

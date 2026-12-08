@@ -29,11 +29,11 @@ class ArchivePolicy(unittest.TestCase):
         self.stage = self.root / "stage"
         self.stage.mkdir()
         self.output = self.root / "nightly.tar.gz"
-        # DesignCraft ships no ATTRIBUTION.md (its credits are the About window's).
-        self.required = {"designcraft", "designcraft-bin", "designcraft-nightly.png", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"}
+        # DesignWaraq ships no ATTRIBUTION.md (its credits are the About window's).
+        self.required = {"designwaraq", "designwaraq-bin", "designwaraq-nightly.png", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"}
         for name in self.required:
             (self.stage / name).write_bytes(b"generated fixture: " + name.encode())
-        for executable in ("designcraft", "designcraft-bin"):
+        for executable in ("designwaraq", "designwaraq-bin"):
             (self.stage / executable).chmod(0o755)
 
     def test_flat_regular_ustar_with_all_notices(self):
@@ -42,9 +42,9 @@ class ArchivePolicy(unittest.TestCase):
         with tarfile.open(self.output) as archive:
             self.assertEqual({m.name for m in archive}, self.required | {"OFL-Font.txt"})
             self.assertTrue(all(m.isfile() and not m.pax_headers for m in archive))
-            self.assertEqual(archive.extractfile("designcraft").read(), (self.stage / "designcraft").read_bytes())
+            self.assertEqual(archive.extractfile("designwaraq").read(), (self.stage / "designwaraq").read_bytes())
             # The launcher and the compiled binary are two distinct files in one flat archive.
-            self.assertNotEqual(archive.extractfile("designcraft").read(), archive.extractfile("designcraft-bin").read())
+            self.assertNotEqual(archive.extractfile("designwaraq").read(), archive.extractfile("designwaraq-bin").read())
         with gzip.open(self.output, "rb") as stream:
             while (header := stream.read(512)) != bytes(512):
                 self.assertEqual(len(header), 512)
@@ -64,7 +64,7 @@ class ArchivePolicy(unittest.TestCase):
                 (self.stage / name).write_bytes(content)
 
     def test_unexpected_cli_portable_or_installer_member_refuses(self):
-        for name in ["designcraft-cli", "portable.txt", "designcraft.desktop"]:
+        for name in ["designwaraq-cli", "portable.txt", "designwaraq.desktop"]:
             with self.subTest(name=name):
                 bad = self.stage / name
                 bad.write_bytes(b"generated fixture")
@@ -74,7 +74,7 @@ class ArchivePolicy(unittest.TestCase):
                 bad.unlink()
 
     def test_symlink_refuses_before_output(self):
-        icon = self.stage / "designcraft-nightly.png"
+        icon = self.stage / "designwaraq-nightly.png"
         icon.unlink()
         icon.symlink_to(self.stage / "README.md")
         with self.assertRaisesRegex(ValueError, "regular file|symlinks or aliases"):
@@ -82,7 +82,7 @@ class ArchivePolicy(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_directory_refuses_before_output(self):
-        icon = self.stage / "designcraft-nightly.png"
+        icon = self.stage / "designwaraq-nightly.png"
         icon.unlink()
         icon.mkdir()
         with self.assertRaisesRegex(ValueError, "regular file"):

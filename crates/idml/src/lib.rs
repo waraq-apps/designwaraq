@@ -7,7 +7,7 @@
 //! parts.
 //!
 //! ## Coordinates
-//! DesignCraft spreads have their origin at the top-left of the first page (y down). IDML spread
+//! DesignWaraq spreads have their origin at the top-left of the first page (y down). IDML spread
 //! coordinates have their origin at the binding spine (facing pages) or the spread centre
 //! (single-sided documents), vertically centred on the pages; pages are placed by their
 //! `ItemTransform` and every page item's geometry is `PathGeometry` in inner coordinates mapped by
@@ -57,8 +57,8 @@ mod xml;
 #[cfg(test)]
 mod tests;
 
-pub use craft_idml::is_idml;
-pub use craft_idml::value::{base64_decode, base64_encode};
+pub use waraq_idml::is_idml;
+pub use waraq_idml::value::{base64_decode, base64_encode};
 pub use export::{ExportOptions, export_idml, export_idml_report, export_idml_with};
 pub use import::{Imported, import_idml, import_idml_report, import_idml_report_with_previews, import_idml_with};
 
@@ -82,7 +82,7 @@ impl Unwritten {
 
 /// What [`export_idml`] leaves out of `d`. Editorial notes and endnotes are anchored only in
 /// stories (not in table cells or footnotes), so the stories are all there is to count.
-pub fn unwritten(d: &designcraft_doc::Document) -> Unwritten {
+pub fn unwritten(d: &designwaraq_doc::Document) -> Unwritten {
     d.stories.values().fold(Unwritten::default(), |u, st| Unwritten {
         editorial_notes: u.editorial_notes.saturating_add(st.editorial.len()),
         endnotes: u.endnotes.saturating_add(st.endnotes.len()),
@@ -90,9 +90,9 @@ pub fn unwritten(d: &designcraft_doc::Document) -> Unwritten {
 }
 
 /// The IDML package mimetype (content of the first, stored `mimetype` entry).
-pub const MIMETYPE: &str = craft_idml::MIMETYPE;
+pub const MIMETYPE: &str = waraq_idml::MIMETYPE;
 /// The DOM version written to every part.
-pub const DOM_VERSION: &str = craft_idml::DOM_VERSION;
+pub const DOM_VERSION: &str = waraq_idml::DOM_VERSION;
 
 #[derive(Debug, thiserror::Error)]
 pub enum IdmlError {
@@ -109,12 +109,12 @@ pub type Result<T> = std::result::Result<T, IdmlError>;
 /// MIME and size metadata for a placed image, delegated to the shared format registry and image
 /// boundary. The application keeps only its EPS proxy pixel-size policy.
 pub(crate) fn sniff_image(b: &[u8]) -> (Option<&'static str>, Option<(u32, u32)>) {
-    let Some(format) = craft_file_formats::detect("", b) else { return (None, None) };
+    let Some(format) = waraq_file_formats::detect("", b) else { return (None, None) };
     let mime = format.mime_type();
-    let pixels = if format == craft_file_formats::Format::Eps {
-        designcraft_images::eps_pixel_size(b)
+    let pixels = if format == waraq_file_formats::Format::Eps {
+        designwaraq_images::eps_pixel_size(b)
     } else if mime.is_some_and(|mime| mime.starts_with("image/")) {
-        designcraft_images::pixel_size(b)
+        designwaraq_images::pixel_size(b)
     } else {
         None
     };

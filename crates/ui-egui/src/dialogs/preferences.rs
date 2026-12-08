@@ -3,18 +3,18 @@
 //! validation, the saved settings and Cancel's return to the language and colour theme the dialog opened with are the
 //! existing controller's. Interface Language and Color Theme take effect at once, as the native window's do.
 
-use craft_behavior::{EditEvents, Value as Bindable};
-use craft_theme::{Rgba, Srgba};
-use craft_ui_widgets::choice::{Checkbox, RadioGroup, Swatch};
-use craft_ui_widgets::contract::{Bind, Entry, Gap, Pad, Props as _, Scroll, Show as _, ShowContainer as _};
-use craft_ui_widgets::display::{Divider, Shade, Text};
-use craft_ui_widgets::form::Field;
-use craft_ui_widgets::layout_components::{Row, Stack};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::style::TypeRole;
-use craft_ui_widgets::text::{HexField, NumberField, StepArrows, TextField};
-use craft_ui_widgets::value_drag::Slider;
-use designcraft_geom::Unit;
+use waraq_behavior::{EditEvents, Value as Bindable};
+use waraq_theme::{Rgba, Srgba};
+use waraq_ui_widgets::choice::{Checkbox, RadioGroup, Swatch};
+use waraq_ui_widgets::contract::{Bind, Entry, Gap, Pad, Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq_ui_widgets::display::{Divider, Shade, Text};
+use waraq_ui_widgets::form::Field;
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::style::TypeRole;
+use waraq_ui_widgets::text::{HexField, NumberField, StepArrows, TextField};
+use waraq_ui_widgets::value_drag::Slider;
+use designwaraq_geom::Unit;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -65,7 +65,7 @@ const APP_SECTIONS: &[(&str, &str)] = &[
     ("files", "File Handling"),
 ];
 
-/// The AI Agents section: the shared Agents page of the Craft apps, listed while this window takes agents and the
+/// The AI Agents section: the shared Agents page of the Waraq apps, listed while this window takes agents and the
 /// suite's `AI-MCP` flag is on (the launcher's switch decides; the page has no switch of its own).
 const AGENTS_SECTION: (&str, &str) = ("agents", "AI Agents");
 
@@ -81,12 +81,12 @@ fn agents_section_shown(_: &DesignApp) -> bool {
 }
 
 /// The AI Agents section over the saved agent settings. A change runs `app.agentSettings`, which saves it where
-/// `designcraft-cli mcp` reads it, at once: OK and Cancel don't apply to it, and the page says so.
+/// `designwaraq-cli mcp` reads it, at once: OK and Cancel don't apply to it, and the page says so.
 #[cfg(not(target_arch = "wasm32"))]
 fn agents_section(app: &mut DesignApp, ui: &mut Ui, lang: &str) {
-    use craft_automation::agents::AgentSettings;
-    use craft_automation::ui::agents::AgentsPage;
-    use craft_ui::patterns::preferences::SettingsDraft;
+    use waraq_automation::agents::AgentSettings;
+    use waraq_automation::ui::agents::AgentsPage;
+    use waraq_ui::patterns::preferences::SettingsDraft;
     const KEY: &str = "agents";
     let tr = |s: &str| crate::i18n::tr(lang, s).to_owned();
     let Some(agents) = app.agents() else { return };
@@ -97,13 +97,13 @@ fn agents_section(app: &mut DesignApp, ui: &mut Ui, lang: &str) {
         return;
     }
     let words = crate::framework_host::words(lang);
-    let out = craft_ui::runtime::env::with_env(
+    let out = waraq_ui::runtime::env::with_env(
         ui,
-        |env| env.words = Some(craft_ui::runtime::env::WordsOverride::Replace(words)),
+        |env| env.words = Some(waraq_ui::runtime::env::WordsOverride::Replace(words)),
         |ui| AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui),
     );
     if out.browsing.is_some() {
-        // DesignCraft gives the shared page no file service yet: say so rather than do nothing.
+        // DesignWaraq gives the shared page no file service yet: say so rather than do nothing.
         app.status(tr("Browse… isn't available on this page yet: type the folder's path."));
     }
     if !out.changed {
@@ -450,7 +450,7 @@ fn files(ui: &mut Ui, d: &mut Dialog, lang: &str) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_owned();
     group(ui, &tr("Document Recovery Data"), |ui| {
         number(ui, d, "recoveryMinutes", &tr("Save recovery data every:"), Range { default: 0.5, min: 0.1, max: 60.0, step: 0.1 }, 1, Some("min"));
-        let recent = Range { default: 20.0, min: 0.0, max: f64::from(designcraft_engine::MAX_RECENT_FILES), step: 1.0 };
+        let recent = Range { default: 20.0, min: 0.0, max: f64::from(designwaraq_engine::MAX_RECENT_FILES), step: 1.0 };
         number(ui, d, "recentFilesMax", &tr("Number of Recent Items to Display:"), recent, 0, None);
     });
     group(ui, &tr("Links"), |ui| check(ui, d, "linkTextFiles", &tr("Create Links When Placing Text Files")));
@@ -462,7 +462,7 @@ fn files(ui: &mut Ui, d: &mut Dialog, lang: &str) {
             "saveFormat",
             &tr("Save documents as:"),
             &save_format,
-            &[("designcraft", "DesignWaraq (.designcraft)"), ("idml", "InDesign Markup (.idml)")],
+            &[("designwaraq", "DesignWaraq (.designwaraq)"), ("idml", "InDesign Markup (.idml)")],
             lang,
         );
         Text::new(tr("InDesign Markup: new documents are saved as .idml, and an opened .idml file is saved back to itself."))
@@ -607,7 +607,7 @@ mod tests {
 
     /// An app with a document, its Preferences open on `section`.
     fn with_preferences(section: &str) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = String::new();
         app.run("file.new", json!({})).unwrap();
         app.run("app.preferences", json!({})).unwrap();
@@ -721,7 +721,7 @@ mod tests {
         assert!(shows(&h, "Ruler Units") && shows(&h, "Keyboard Increments"));
         assert!(!shows(&h, "When Scaling"), "only the chosen section shows");
         // Without a document the list is the application's, with Units & Increments for new documents.
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = String::new();
         crate::menus::activate(&mut app, "app.preferences", &Value::Null);
         let h = open(app);
@@ -795,7 +795,7 @@ mod tests {
 
         // A document's settings skip a Cursor Key that isn't a measure; the defaults for new documents (no document
         // open) refuse it, as `preferences_with_no_document_set_the_units_of_new_documents` has it for the native window.
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = String::new();
         crate::menus::activate(&mut app, "app.preferences", &Value::Null);
         app.ui.dialog.as_mut().expect("Preferences").fields.insert("section".into(), json!("units"));

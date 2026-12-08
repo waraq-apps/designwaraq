@@ -57,7 +57,7 @@ fn chapters(b: &Book) -> Result<Vec<String>> {
     b.documents.iter().map(|path| chapter(b, path)).collect()
 }
 
-fn load(path: &str) -> Result<designcraft_doc::Document> {
+fn load(path: &str) -> Result<designwaraq_doc::Document> {
     #[cfg(not(target_arch = "wasm32"))]
     let bytes = crate::io::read_file(path).map_err(EngineError::Other)?;
     #[cfg(target_arch = "wasm32")]
@@ -65,7 +65,7 @@ fn load(path: &str) -> Result<designcraft_doc::Document> {
         let _ = path;
         vec![]
     };
-    if craft_file_formats::detect(path, &bytes) == Some(craft_file_formats::Format::Idml) {
+    if waraq_file_formats::detect(path, &bytes) == Some(waraq_file_formats::Format::Idml) {
         return super::interchange::import_idml_confined(&bytes, Some(std::path::Path::new(path)))
             .map_err(|e| EngineError::Other(format!("{path}: {e}")));
     }
@@ -91,17 +91,17 @@ impl ChapterBatch {
             return Err(bad(command, format!("a book update supports at most {MAX_BATCH_CHAPTERS} chapters")));
         }
         let directory = tempfile::Builder::new()
-            .prefix(".designcraft-book-")
+            .prefix(".designwaraq-book-")
             .tempdir()
             .map_err(|e| EngineError::Other(format!("{command}: cannot stage chapter changes: {e}")))?;
         Ok(Self { directory, chapters: Vec::with_capacity(chapters), command })
     }
 
-    fn stage(&mut self, path: &str, doc: &designcraft_doc::Document) -> Result<()> {
+    fn stage(&mut self, path: &str, doc: &designwaraq_doc::Document) -> Result<()> {
         use std::io::Write;
 
         // Propagate serialization errors; an empty fallback must never replace a chapter.
-        let bytes = designcraft_format::save(doc).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        let bytes = designwaraq_format::save(doc).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
         let mut file = tempfile::Builder::new()
             .prefix("chapter-")
             .tempfile_in(self.directory.path())
@@ -141,7 +141,7 @@ fn writable_chapter(s: &Session, path: &str, command: &'static str) -> Result<()
     if Path::new(path)
         .extension()
         .and_then(std::ffi::OsStr::to_str)
-        .is_some_and(|ext| craft_file_formats::from_extension(ext) == Some(craft_file_formats::Format::Idml))
+        .is_some_and(|ext| waraq_file_formats::from_extension(ext) == Some(waraq_file_formats::Format::Idml))
     {
         return Err(bad(command, format!("cannot change imported IDML chapter {path}; convert it to a native DesignWaraq document first")));
     }
@@ -156,7 +156,7 @@ fn writable_chapter(s: &Session, path: &str, command: &'static str) -> Result<()
     // writable directory even when an in-place write would be permitted.
     crate::io::writable(&target).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let parent = target.parent().ok_or_else(|| bad(command, format!("chapter {path} has no parent folder")))?;
-    tempfile::Builder::new().prefix(".designcraft-book-check-").tempfile_in(parent).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    tempfile::Builder::new().prefix(".designwaraq-book-check-").tempfile_in(parent).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     Ok(())
 }
 
@@ -177,9 +177,9 @@ fn paginate(s: &Session) -> Result<Value> {
         let pages = u32::try_from(d.page_count()).map_err(|_| bad("book.paginate", "too many pages for continuous numbering"))?;
         next = next.checked_add(pages).ok_or_else(|| bad("book.paginate", "too many pages for continuous numbering"))?;
         chapter = match d.settings.chapter_source {
-            designcraft_doc::ChapterSource::Automatic => chapter.saturating_add(1),
-            designcraft_doc::ChapterSource::UserDefined => d.settings.chapter_number.max(1),
-            designcraft_doc::ChapterSource::SameAsPrevious => chapter.max(1),
+            designwaraq_doc::ChapterSource::Automatic => chapter.saturating_add(1),
+            designwaraq_doc::ChapterSource::UserDefined => d.settings.chapter_number.max(1),
+            designwaraq_doc::ChapterSource::SameAsPrevious => chapter.max(1),
         };
         d.settings.chapter_number = chapter;
         chapters.push(d.chapter_label());
@@ -267,11 +267,11 @@ mod safety_tests;
 
 /// Make page numbering of `d` start at `n` (the first section).
 #[cfg(not(target_arch = "wasm32"))]
-fn start_at(d: &mut designcraft_doc::Document, n: u32) {
+fn start_at(d: &mut designwaraq_doc::Document, n: u32) {
     if !d.sections.iter().any(|x| x.start == 0) {
         d.sections.insert(
             0,
-            designcraft_doc::Section {
+            designwaraq_doc::Section {
                 start: 0,
                 start_number: None,
                 style: Default::default(),
@@ -379,15 +379,15 @@ pub fn specs() -> Vec<CommandSpec> {
                 let mut d = load(path)?;
                 // The chapter's own fonts, for this export (skipped font files are logged).
                 let _fonts = super::file::load_document_fonts(&mut d, path).0;
-                let cache = designcraft_compose::Cache::new();
-                let r = designcraft_pdf::export_pdf_with_report(&super::interchange::with_pdf_boxes(&d), &cache, &designcraft_pdf::PdfOptions::default()).map_err(|e| EngineError::Other(e.to_string()))?;
+                let cache = designwaraq_compose::Cache::new();
+                let r = designwaraq_pdf::export_pdf_with_report(&super::interchange::with_pdf_boxes(&d), &cache, &designwaraq_pdf::PdfOptions::default()).map_err(|e| EngineError::Other(e.to_string()))?;
                 // Every page's size from one opening of the chapter's PDF (not one per page).
                 let sizes: Vec<(f32, f32)> =
-                    designcraft_render::pdf_page_sizes(&r.bytes).unwrap_or_default().into_iter().map(|(w, h)| (w as f32, h as f32)).collect();
+                    designwaraq_render::pdf_page_sizes(&r.bytes).unwrap_or_default().into_iter().map(|(w, h)| (w as f32, h as f32)).collect();
                 parts.push((r.bytes, sizes));
             }
             let pages: usize = parts.iter().map(|p| p.1.len()).sum();
-            let bytes = designcraft_pdf::merge_pdfs(&parts, None).map_err(|e| EngineError::Other(e.to_string()))?;
+            let bytes = designwaraq_pdf::merge_pdfs(&parts, None).map_err(|e| EngineError::Other(e.to_string()))?;
             match str_param(p, "path") {
                 Some(path) => {
                     #[cfg(not(target_arch = "wasm32"))]
@@ -413,7 +413,7 @@ mod tests {
         }
         // Anything else opens as a document: another extension, no extension at all, or a folder
         // that merely ends in the book extension.
-        for name in ["a.designcraft", "book.dcbook.txt", "dcbook", "/tmp/x.dcbook/a.designcraft", ""] {
+        for name in ["a.designwaraq", "book.dcbook.txt", "dcbook", "/tmp/x.dcbook/a.designwaraq", ""] {
             assert!(!super::is_book_file(name), "{name} is not a book file");
         }
     }
@@ -426,11 +426,11 @@ mod tests {
         let mut s = Session::new();
         s.execute("book.new", &json!({"path": p("Field Guide.dcbook")})).unwrap();
         let chapters = [
-            ("a.designcraft", json!({"style": "upperRoman"})),
-            ("b.designcraft", json!({"source": "sameAsPrevious"})),
-            ("c.designcraft", json!({})),
-            ("d.designcraft", json!({"start": 7, "style": "lowerLetters"})),
-            ("e.designcraft", json!({})),
+            ("a.designwaraq", json!({"style": "upperRoman"})),
+            ("b.designwaraq", json!({"source": "sameAsPrevious"})),
+            ("c.designwaraq", json!({})),
+            ("d.designwaraq", json!({"start": 7, "style": "lowerLetters"})),
+            ("e.designwaraq", json!({})),
         ];
         for (name, numbering) in &chapters {
             s.execute("file.new", &json!({})).unwrap();
@@ -445,9 +445,9 @@ mod tests {
         let r = s.execute("book.paginate", &json!({})).unwrap();
         // Same as previous takes the number, written in the document's own style.
         assert_eq!(r["chapters"], json!(["I", "1", "2", "g", "8"]));
-        assert_eq!(super::load(&p("e.designcraft")).unwrap().settings.chapter_number, 8);
+        assert_eq!(super::load(&p("e.designwaraq")).unwrap().settings.chapter_number, 8);
         // An open chapter (e) names its book.
-        s.execute("file.open", &json!({"path": p("e.designcraft")})).unwrap();
+        s.execute("file.open", &json!({"path": p("e.designwaraq")})).unwrap();
         assert_eq!(s.execute("layout.chapterNumbering", &json!({})).unwrap()["book"], "Field Guide");
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -458,26 +458,26 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let p = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::new();
-        for (name, pages, style) in [("a.designcraft", 3, "Chapter Head"), ("b.designcraft", 2, "Other")] {
+        for (name, pages, style) in [("a.designwaraq", 3, "Chapter Head"), ("b.designwaraq", 2, "Other")] {
             s.execute("file.new", &json!({"pages": pages})).unwrap();
             s.execute("style.paragraph.create", &json!({"name": style, "chars": {"size": 20}})).unwrap();
             s.execute("file.saveAs", &json!({"path": p(name)})).unwrap();
             s.execute("file.close", &json!({})).unwrap();
         }
         s.execute("book.new", &json!({"path": p("book.dcbook")})).unwrap();
-        s.execute("book.add", &json!({"path": p("a.designcraft")})).unwrap();
-        s.execute("book.add", &json!({"path": p("b.designcraft")})).unwrap();
+        s.execute("book.add", &json!({"path": p("a.designwaraq")})).unwrap();
+        s.execute("book.add", &json!({"path": p("b.designwaraq")})).unwrap();
         let l = s.execute("book.list", &json!({})).unwrap();
         assert_eq!(l["documents"][1]["firstPage"], 4);
         assert_eq!(s.execute("book.paginate", &json!({})).unwrap()["pages"], 5);
-        let b = super::load(&p("b.designcraft")).unwrap();
+        let b = super::load(&p("b.designwaraq")).unwrap();
         assert_eq!(b.page_name(0), "4", "continues after the first document");
         assert_eq!(s.execute("book.syncStyles", &json!({})).unwrap()["synced"], 1);
-        assert!(super::load(&p("b.designcraft")).unwrap().styles.para("Chapter Head").is_some());
+        assert!(super::load(&p("b.designwaraq")).unwrap().styles.para("Chapter Head").is_some());
         let r = s.execute("book.exportPdf", &json!({})).unwrap();
         assert_eq!(r["pages"], 5);
         let bytes = super::super::file::base64_decode(r["base64"].as_str().unwrap());
-        assert_eq!(designcraft_render::pdf_page_count(&bytes), Some(5));
+        assert_eq!(designwaraq_render::pdf_page_count(&bytes), Some(5));
         // A fresh session reopens the book.
         let mut t = Session::new();
         assert_eq!(t.execute("book.open", &json!({"path": p("book.dcbook")})).unwrap()["documents"], 2);
@@ -521,18 +521,18 @@ mod tests {
     fn adding_a_chapter_keeps_the_existing_style_source() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("book.dcbook");
-        let inserted = dir.path().join("inserted.designcraft");
+        let inserted = dir.path().join("inserted.designwaraq");
         let inserted = inserted.to_str().unwrap();
-        let doc = designcraft_doc::Document::new(&Default::default());
-        std::fs::write(inserted, designcraft_format::save(&doc).unwrap()).unwrap();
-        let chapters = ["a.designcraft", "b.designcraft", "c.designcraft"];
+        let doc = designwaraq_doc::Document::new(&Default::default());
+        std::fs::write(inserted, designwaraq_format::save(&doc).unwrap()).unwrap();
+        let chapters = ["a.designwaraq", "b.designwaraq", "c.designwaraq"];
         for (documents, source, at, expected_index, expected_source) in [
-            (&chapters[..], 1, 0, 2, Some("b.designcraft")),
-            (&chapters[..], 1, 1, 2, Some("b.designcraft")),
-            (&chapters[..], 1, 2, 1, Some("b.designcraft")),
-            (&chapters[..], 1, 3, 1, Some("b.designcraft")),
+            (&chapters[..], 1, 0, 2, Some("b.designwaraq")),
+            (&chapters[..], 1, 1, 2, Some("b.designwaraq")),
+            (&chapters[..], 1, 2, 1, Some("b.designwaraq")),
+            (&chapters[..], 1, 3, 1, Some("b.designwaraq")),
             (&[][..], 0, 0, 0, Some(inserted)),
-            (&chapters[..], 3, 0, 3, Some("c.designcraft")),
+            (&chapters[..], 3, 0, 3, Some("c.designwaraq")),
             (&chapters[..], usize::MAX, 0, usize::MAX, None),
         ] {
             let mut s = open_book_fixture(&path, documents, source);
@@ -546,17 +546,17 @@ mod tests {
     fn removing_a_chapter_keeps_a_surviving_style_source() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("book.dcbook");
-        let chapters = ["a.designcraft", "b.designcraft", "c.designcraft"];
+        let chapters = ["a.designwaraq", "b.designwaraq", "c.designwaraq"];
         for (documents, source, removed, expected_index, expected_source) in [
-            (&chapters[..], 1, 0, 0, Some("b.designcraft")),
-            (&chapters[..], 2, 0, 1, Some("c.designcraft")),
-            (&chapters[..], 1, 2, 1, Some("b.designcraft")),
-            (&chapters[..], 0, 2, 0, Some("a.designcraft")),
-            (&chapters[..], 1, 1, 1, Some("c.designcraft")),
-            (&chapters[..], 2, 2, 0, Some("a.designcraft")),
+            (&chapters[..], 1, 0, 0, Some("b.designwaraq")),
+            (&chapters[..], 2, 0, 1, Some("c.designwaraq")),
+            (&chapters[..], 1, 2, 1, Some("b.designwaraq")),
+            (&chapters[..], 0, 2, 0, Some("a.designwaraq")),
+            (&chapters[..], 1, 1, 1, Some("c.designwaraq")),
+            (&chapters[..], 2, 2, 0, Some("a.designwaraq")),
             (&chapters[..1], 0, 0, 0, None),
-            (&chapters[..], 3, 0, 0, Some("b.designcraft")),
-            (&chapters[..], usize::MAX, 0, 0, Some("b.designcraft")),
+            (&chapters[..], 3, 0, 0, Some("b.designwaraq")),
+            (&chapters[..], usize::MAX, 0, 0, Some("b.designwaraq")),
         ] {
             let mut s = open_book_fixture(&path, documents, source);
             s.execute("book.remove", &json!({"index": removed})).unwrap();

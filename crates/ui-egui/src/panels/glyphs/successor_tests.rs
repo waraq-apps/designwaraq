@@ -6,7 +6,7 @@ use super::*;
 /// Successor of `the_grid_leaves_room_for_the_scroll_bar` on the installed framework: the framework glyph grid, in a panel of each width, stops short of the scroll bar and leaves no column out.
 #[test]
 fn the_framework_grid_leaves_room_for_the_scroll_bar() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let ctx = crate::test_window::context();
     crate::theme::install_fonts(&ctx, "");

@@ -2,23 +2,23 @@
 
 use std::collections::HashMap;
 
-use designcraft_color::swatch::resolve_gradient;
-use designcraft_color::{BlendMode, GradientKind};
-use designcraft_compose::Cache;
-use designcraft_doc::{Arrowhead, AssetId, Cap, Content, Document, Graphic, Item, Join, Shape, Stroke, StrokeAlign, StrokeType};
-use designcraft_geom::kurbo::{PathEl, Shape as _};
-use designcraft_geom::{Affine, BezPath, Rect, Vec2, corners};
+use designwaraq_color::swatch::resolve_gradient;
+use designwaraq_color::{BlendMode, GradientKind};
+use designwaraq_compose::Cache;
+use designwaraq_doc::{Arrowhead, AssetId, Cap, Content, Document, Graphic, Item, Join, Shape, Stroke, StrokeAlign, StrokeType};
+use designwaraq_geom::kurbo::{PathEl, Shape as _};
+use designwaraq_geom::{Affine, BezPath, Rect, Vec2, corners};
 
 use crate::fonts::Fonts;
 use crate::model::{Media, Slide};
 use crate::{PptxError, PptxOptions, Result};
 
-/// Preserve fractional DesignCraft opacity in DrawingML instead of rounding it through 8-bit alpha.
-pub(crate) fn color_with_opacity(color: designcraft_color::Color, opacity: f32) -> craft_pptx::ColorRef {
+/// Preserve fractional DesignWaraq opacity in DrawingML instead of rounding it through 8-bit alpha.
+pub(crate) fn color_with_opacity(color: designwaraq_color::Color, opacity: f32) -> waraq_pptx::ColorRef {
     let [r, g, b, _] = color.to_rgba8(1.0);
-    let color = craft_pptx::ColorRef::rgb(craft_pptx::Rgba::rgb(r, g, b));
+    let color = waraq_pptx::ColorRef::rgb(waraq_pptx::Rgba::rgb(r, g, b));
     let alpha = (f64::from(opacity.clamp(0.0, 1.0)) * 100_000.0).round() as i32;
-    if alpha == 100_000 { color } else { color.with(craft_pptx::ColorTransform::Alpha(alpha)) }
+    if alpha == 100_000 { color } else { color.with(waraq_pptx::ColorTransform::Alpha(alpha)) }
 }
 
 /// Objects PowerPoint can't show as editable objects, which a caller should rasterise before
@@ -89,7 +89,7 @@ pub fn box_of(inner: Rect, m: Affine) -> Option<(XfrmBox, Decomposed)> {
 /// Shape geometry: a preset, or a custom path in the box's own (unrotated) space.
 pub struct Geometry {
     pub xfrm: XfrmBox,
-    pub model: craft_pptx::Geom,
+    pub model: waraq_pptx::Geom,
 }
 
 /// Is `bp` exactly the rectangle `r` (any start corner and direction)?
@@ -116,10 +116,10 @@ pub fn geometry(it: &Item, m: Affine) -> Geometry {
     let inner = bp.bounding_box();
     if let Some((xfrm, dm)) = box_of(inner, m) {
         if it.corners.is_none() && is_rect(&bp, inner) {
-            return Geometry { xfrm, model: craft_pptx::Geom::preset("rect") };
+            return Geometry { xfrm, model: waraq_pptx::Geom::preset("rect") };
         }
         if it.shape == Shape::Oval && it.corners.is_none() && closed {
-            return Geometry { xfrm, model: craft_pptx::Geom::preset("ellipse") };
+            return Geometry { xfrm, model: waraq_pptx::Geom::preset("ellipse") };
         }
         // The path in the box's own space: scaled (not flipped: the box flips), from its corner.
         let (kx, ky) = (dm.sx.abs(), dm.sy.abs());
@@ -127,7 +127,7 @@ pub fn geometry(it: &Item, m: Affine) -> Geometry {
         local.apply_affine(Affine::scale_non_uniform(kx, ky) * Affine::translate(-inner.origin().to_vec2()));
         return Geometry {
             xfrm,
-            model: craft_pptx::Geom::Custom { paths: vec![craft_pptx::CustomPath::from_bez(&local, xfrm.rect.width(), xfrm.rect.height(), closed)] },
+            model: waraq_pptx::Geom::Custom { paths: vec![waraq_pptx::CustomPath::from_bez(&local, xfrm.rect.width(), xfrm.rect.height(), closed)] },
         };
     }
     // Sheared: the transformed path in slide space.
@@ -137,7 +137,7 @@ pub fn geometry(it: &Item, m: Affine) -> Geometry {
     pb.apply_affine(Affine::translate(-b.origin().to_vec2()));
     Geometry {
         xfrm: XfrmBox::plain(b),
-        model: craft_pptx::Geom::Custom { paths: vec![craft_pptx::CustomPath::from_bez(&pb, b.width(), b.height(), closed)] },
+        model: waraq_pptx::Geom::Custom { paths: vec![waraq_pptx::CustomPath::from_bez(&pb, b.width(), b.height(), closed)] },
     }
 }
 
@@ -148,7 +148,7 @@ pub struct Exporter<'a> {
     pub warnings: Vec<String>,
     pub media: Vec<Media>,
     /// Model shapes in stacking order.
-    pub native_shapes: Vec<craft_pptx::Shape>,
+    pub native_shapes: Vec<waraq_pptx::Shape>,
     pub native_media: Vec<(u32, String, Option<String>)>,
     /// Asset → (picture media name, SVG media name).
     media_of: HashMap<AssetId, Option<(String, Option<String>)>>,
@@ -208,7 +208,7 @@ impl<'a> Exporter<'a> {
         self.clip = Rect::new(bounds.x0 - b[2].max(b[3]), bounds.y0 - b[0], bounds.x1 + b[2].max(b[3]), bounds.y1 + b[1]);
         let page_name = doc.page_name(abs);
         // Parent items through the whole based-on chain, as drawing and PDF export show them.
-        let shown = doc.shown_parent_items(designcraft_doc::SpreadRef::Doc(si), pi);
+        let shown = doc.shown_parent_items(designwaraq_doc::SpreadRef::Doc(si), pi);
         for layer in doc.layers.iter().rev() {
             if !layer.visible || !layer.printable {
                 continue;
@@ -293,11 +293,11 @@ impl<'a> Exporter<'a> {
         // Children are in slide space: the group's child space is the slide's.
         let inner_bounds = it.shown_children().map(|c| c.bounds()).reduce(|a, b| a.union(b)).unwrap_or(Rect::ZERO);
         let b = (self.to_slide * xf).transform_rect_bbox(inner_bounds);
-        self.native_shapes.push(craft_pptx::Shape {
-            id: craft_pptx::ShapeId(id),
+        self.native_shapes.push(waraq_pptx::Shape {
+            id: waraq_pptx::ShapeId(id),
             name: name_of(it, id),
-            xfrm: Some(craft_pptx::Xfrm::new(b.x0, b.y0, b.width(), b.height())),
-            kind: craft_pptx::ShapeKind::Group { children, child: craft_pptx::Xfrm::new(b.x0, b.y0, b.width(), b.height()) },
+            xfrm: Some(waraq_pptx::Xfrm::new(b.x0, b.y0, b.width(), b.height())),
+            kind: waraq_pptx::ShapeKind::Group { children, child: waraq_pptx::Xfrm::new(b.x0, b.y0, b.width(), b.height()) },
             descr: it.alt_text.clone(),
             ..Default::default()
         });
@@ -309,14 +309,14 @@ impl<'a> Exporter<'a> {
     }
 
     /// Add a text-bearing shape to the shared presentation model.
-    pub fn shape_with_text_model(&mut self, it: &Item, xf: Affine, opacity: f32, model: craft_pptx::TextBody) {
+    pub fn shape_with_text_model(&mut self, it: &Item, xf: Affine, opacity: f32, model: waraq_pptx::TextBody) {
         self.shape_inner(it, xf, opacity, Some(model));
     }
 
-    fn shape_inner(&mut self, it: &Item, xf: Affine, opacity: f32, model_text: Option<craft_pptx::TextBody>) {
+    fn shape_inner(&mut self, it: &Item, xf: Affine, opacity: f32, model_text: Option<waraq_pptx::TextBody>) {
         let m = self.to_slide * xf;
         let g = geometry(it, m);
-        if model_text.is_none() && it.fill.is_none() && it.stroke.is_none() && it.effects == designcraft_doc::Effects::default() {
+        if model_text.is_none() && it.fill.is_none() && it.stroke.is_none() && it.effects == designwaraq_doc::Effects::default() {
             return;
         }
         let id = self.id();
@@ -327,11 +327,11 @@ impl<'a> Exporter<'a> {
     }
 
     /// A shape mapped into the shared presentation model.
-    fn native_shape(&mut self, it: &Item, geometry: &Geometry, id: u32, opacity: f32) -> Option<craft_pptx::Shape> {
+    fn native_shape(&mut self, it: &Item, geometry: &Geometry, id: u32, opacity: f32) -> Option<waraq_pptx::Shape> {
         let fill = self.model_fill(&it.fill, it.path.is_closed(), opacity);
         let line = self.model_line(&it.stroke, opacity);
         let effects = self.model_effects(it, opacity);
-        let xfrm = craft_pptx::Xfrm {
+        let xfrm = waraq_pptx::Xfrm {
             x: geometry.xfrm.rect.x0,
             y: geometry.xfrm.rect.y0,
             w: geometry.xfrm.rect.width(),
@@ -340,21 +340,21 @@ impl<'a> Exporter<'a> {
             flip_h: geometry.xfrm.flip_h,
             flip_v: geometry.xfrm.flip_v,
         };
-        Some(craft_pptx::Shape {
-            id: craft_pptx::ShapeId(id),
+        Some(waraq_pptx::Shape {
+            id: waraq_pptx::ShapeId(id),
             name: name_of(it, id),
             xfrm: Some(xfrm),
             geom: geometry.model.clone(),
             fill: Some(fill),
             line: Some(line),
-            effects: (effects != craft_pptx::Effects::default()).then_some(effects),
+            effects: (effects != waraq_pptx::Effects::default()).then_some(effects),
             descr: it.alt_text.clone(),
             ..Default::default()
         })
     }
 
-    /// An sRGB color in the shared PresentationML model, with DesignCraft tint and opacity applied.
-    pub(crate) fn model_color(&self, swatch: &str, tint: f32, alpha: f32) -> Option<craft_pptx::ColorRef> {
+    /// An sRGB color in the shared PresentationML model, with DesignWaraq tint and opacity applied.
+    pub(crate) fn model_color(&self, swatch: &str, tint: f32, alpha: f32) -> Option<waraq_pptx::ColorRef> {
         if let Some(gradient) = resolve_gradient(&self.doc.swatches, swatch) {
             let (_, color, gradient_alpha) = gradient.expanded_stops().into_iter().next()?;
             return Some(color_with_opacity(color, gradient_alpha * alpha));
@@ -362,9 +362,9 @@ impl<'a> Exporter<'a> {
         Some(color_with_opacity(self.doc.resolve_color(swatch, tint)?, alpha))
     }
 
-    fn model_fill(&mut self, fill: &designcraft_doc::Fill, closed: bool, opacity: f32) -> craft_pptx::Fill {
+    fn model_fill(&mut self, fill: &designwaraq_doc::Fill, closed: bool, opacity: f32) -> waraq_pptx::Fill {
         if fill.is_none() || !closed {
-            return craft_pptx::Fill::None;
+            return waraq_pptx::Fill::None;
         }
         if let Some(gradient) = resolve_gradient(&self.doc.swatches, &fill.swatch) {
             if fill.gradient_vector.is_some() {
@@ -373,22 +373,22 @@ impl<'a> Exporter<'a> {
             let stops = gradient
                 .expanded_stops()
                 .into_iter()
-                .map(|(offset, color, alpha)| craft_pptx::style::GradientStop {
+                .map(|(offset, color, alpha)| waraq_pptx::style::GradientStop {
                     pos: f64::from(offset),
                     color: color_with_opacity(color, alpha * opacity),
                 })
                 .collect();
             let shape = match gradient.kind {
-                GradientKind::Radial => craft_pptx::style::GradientShape::Path { path: "circle".into(), focus: [0.5; 4] },
+                GradientKind::Radial => waraq_pptx::style::GradientShape::Path { path: "circle".into(), focus: [0.5; 4] },
                 GradientKind::Linear | GradientKind::Freeform => {
                     let angle = match fill.gradient_vector {
                         Some([x0, y0, x1, y1]) => (y1 - y0).atan2(x1 - x0).to_degrees(),
                         None => -fill.gradient_angle.unwrap_or(0.0),
                     };
-                    craft_pptx::style::GradientShape::Linear { angle, scaled: false }
+                    waraq_pptx::style::GradientShape::Linear { angle, scaled: false }
                 }
             };
-            return craft_pptx::Fill::Gradient(craft_pptx::style::Gradient {
+            return waraq_pptx::Fill::Gradient(waraq_pptx::style::Gradient {
                 stops,
                 shape: Some(shape),
                 rotate_with_shape: Some(true),
@@ -396,12 +396,12 @@ impl<'a> Exporter<'a> {
                 tile: [0.0; 4],
             });
         }
-        self.model_color(&fill.swatch, fill.tint, opacity).map_or(craft_pptx::Fill::None, craft_pptx::Fill::solid)
+        self.model_color(&fill.swatch, fill.tint, opacity).map_or(waraq_pptx::Fill::None, waraq_pptx::Fill::solid)
     }
 
-    fn model_line(&mut self, stroke: &Stroke, opacity: f32) -> craft_pptx::Line {
+    fn model_line(&mut self, stroke: &Stroke, opacity: f32) -> waraq_pptx::Line {
         if stroke.is_none() || stroke.weight <= 0.0 {
-            return craft_pptx::Line::none();
+            return waraq_pptx::Line::none();
         }
         let kind = self.doc.stroke_kind(&stroke.kind);
         if matches!(kind, StrokeType::Wavy | StrokeType::Hashed | StrokeType::Stripes { .. }) {
@@ -413,36 +413,36 @@ impl<'a> Exporter<'a> {
         if stroke.start == Arrowhead::Bar || stroke.end == Arrowhead::Bar {
             self.warn("bar arrowheads have no PowerPoint equivalent and are left out");
         }
-        let mut line = craft_pptx::Line {
+        let mut line = waraq_pptx::Line {
             fill: Some(self.model_fill(&stroke.as_fill(), true, opacity)),
             width: Some(stroke.weight),
             cap: Some(match stroke.cap {
-                Cap::Butt => craft_pptx::style::LineCap::Flat,
-                Cap::Round => craft_pptx::style::LineCap::Round,
-                Cap::Projecting => craft_pptx::style::LineCap::Square,
+                Cap::Butt => waraq_pptx::style::LineCap::Flat,
+                Cap::Round => waraq_pptx::style::LineCap::Round,
+                Cap::Projecting => waraq_pptx::style::LineCap::Square,
             }),
             join: Some(match stroke.join {
-                Join::Miter => craft_pptx::style::LineJoin::Miter,
-                Join::Round => craft_pptx::style::LineJoin::Round,
-                Join::Bevel => craft_pptx::style::LineJoin::Bevel,
+                Join::Miter => waraq_pptx::style::LineJoin::Miter,
+                Join::Round => waraq_pptx::style::LineJoin::Round,
+                Join::Bevel => waraq_pptx::style::LineJoin::Bevel,
             }),
             miter_limit: (stroke.join == Join::Miter).then_some((stroke.miter_limit.max(1.0) * 100_000.0).round() as u32),
             align: Some(match stroke.align {
-                StrokeAlign::Inside => craft_pptx::style::LineAlign::Inside,
-                StrokeAlign::Center | StrokeAlign::Outside => craft_pptx::style::LineAlign::Center,
+                StrokeAlign::Inside => waraq_pptx::style::LineAlign::Inside,
+                StrokeAlign::Center | StrokeAlign::Outside => waraq_pptx::style::LineAlign::Center,
             }),
             compound: Some(match kind {
-                StrokeType::ThickThin => craft_pptx::style::Compound::ThickThin,
-                StrokeType::ThinThick => craft_pptx::style::Compound::ThinThick,
-                StrokeType::ThinThin | StrokeType::ThickThick => craft_pptx::style::Compound::Double,
-                StrokeType::ThinThickThin | StrokeType::ThickThinThick => craft_pptx::style::Compound::Triple,
-                _ => craft_pptx::style::Compound::Single,
+                StrokeType::ThickThin => waraq_pptx::style::Compound::ThickThin,
+                StrokeType::ThinThick => waraq_pptx::style::Compound::ThinThick,
+                StrokeType::ThinThin | StrokeType::ThickThick => waraq_pptx::style::Compound::Double,
+                StrokeType::ThinThickThin | StrokeType::ThickThinThick => waraq_pptx::style::Compound::Triple,
+                _ => waraq_pptx::style::Compound::Single,
             }),
             ..Default::default()
         };
         // Resolve empty Dashed patterns through StrokeType::dashes so the built-in
         // dashed style with no array of its own still exports dashed (#1467).
-        if let Some(mut pattern) = kind.dashes(stroke.weight).filter(|p| stroke.weight > 0.0 && p.len() <= designcraft_doc::MAX_DASH_ENTRIES) {
+        if let Some(mut pattern) = kind.dashes(stroke.weight).filter(|p| stroke.weight > 0.0 && p.len() <= designwaraq_doc::MAX_DASH_ENTRIES) {
             if pattern.len() % 2 == 1 {
                 pattern.extend(pattern.clone());
             }
@@ -451,9 +451,9 @@ impl<'a> Exporter<'a> {
                 .filter_map(|pair| pair.first().zip(pair.get(1)))
                 .map(|(dash, gap)| (*dash / stroke.weight, *gap / stroke.weight))
                 .collect();
-            line.dash = Some(craft_pptx::style::Dash::Custom { pattern: pairs });
+            line.dash = Some(waraq_pptx::style::Dash::Custom { pattern: pairs });
         } else if matches!(kind, StrokeType::Dotted) {
-            line.dash = Some(craft_pptx::style::Dash::Preset { name: "sysDot".into() });
+            line.dash = Some(waraq_pptx::style::Dash::Preset { name: "sysDot".into() });
         }
         let end = |arrow: Arrowhead| {
             match arrow {
@@ -464,20 +464,20 @@ impl<'a> Exporter<'a> {
                 Arrowhead::Circle | Arrowhead::CircleSolid => Some("oval"),
                 Arrowhead::Square | Arrowhead::SquareSolid => Some("diamond"),
             }
-            .map(|kind| craft_pptx::style::LineEnd { kind: kind.into(), w: "lg".into(), len: "lg".into() })
+            .map(|kind| waraq_pptx::style::LineEnd { kind: kind.into(), w: "lg".into(), len: "lg".into() })
         };
         line.head = end(stroke.start);
         line.tail = end(stroke.end);
         line
     }
 
-    fn model_effects(&self, it: &Item, opacity: f32) -> craft_pptx::Effects {
+    fn model_effects(&self, it: &Item, opacity: f32) -> waraq_pptx::Effects {
         let fx = &it.effects;
         let shadow = |color: &str, alpha: f32, angle: f64, global: bool, distance: f64, blur: f64, inner: bool| {
             self.model_color(color, 1.0, alpha * opacity).map(|color| {
                 let light = self.doc.light_angle(angle, global).to_radians();
                 let offset = Vec2::new(-light.cos(), light.sin());
-                craft_pptx::style::Shadow {
+                waraq_pptx::style::Shadow {
                     color,
                     blur,
                     dist: distance.abs(),
@@ -524,11 +524,11 @@ impl<'a> Exporter<'a> {
             .flatten();
         let glow = if fx.outer_glow.on {
             self.model_color(&fx.outer_glow.color, 1.0, fx.outer_glow.opacity * opacity)
-                .map(|color| craft_pptx::style::Glow { color, radius: fx.outer_glow.size })
+                .map(|color| waraq_pptx::style::Glow { color, radius: fx.outer_glow.size })
         } else {
             None
         };
-        craft_pptx::Effects { outer_shadow, inner_shadow, glow, soft_edge: (fx.feather > 0.0).then_some(fx.feather), ..Default::default() }
+        waraq_pptx::Effects { outer_shadow, inner_shadow, glow, soft_edge: (fx.feather > 0.0).then_some(fx.feather), ..Default::default() }
     }
 
     /// The media for a placed graphic: PNG, JPEG and GIF as they are, SVG with a PNG fallback,
@@ -561,7 +561,7 @@ impl<'a> Exporter<'a> {
             return None;
         }
         let n = self.media.len() + 1;
-        let mime = designcraft_images::mime(data);
+        let mime = designwaraq_images::mime(data);
         let ext = match mime {
             "image/png" => Some("png"),
             "image/jpeg" => Some("jpeg"),
@@ -574,7 +574,7 @@ impl<'a> Exporter<'a> {
             return Some((name, None));
         }
         if mime == "image/svg+xml" {
-            let png = designcraft_images::render_svg(data, 2048).and_then(|(px, w, h)| encode_png(unpremultiply(px), w, h));
+            let png = designwaraq_images::render_svg(data, 2048).and_then(|(px, w, h)| encode_png(unpremultiply(px), w, h));
             let Some(png) = png else {
                 self.warn(format!("`{}` could not be read; left out", a.name));
                 return None;
@@ -592,7 +592,7 @@ impl<'a> Exporter<'a> {
             ));
             return None;
         }
-        let Some(img) = designcraft_images::decode_rgba(data) else {
+        let Some(img) = designwaraq_images::decode_rgba(data) else {
             self.warn(format!("`{}` could not be read; left out", a.name));
             return None;
         };
@@ -631,20 +631,20 @@ impl<'a> Exporter<'a> {
             let gi = Rect::new(0.0, 0.0, g.size.0, g.size.1);
             let gm = m * g.xf;
             let xfrm = box_of(gi, gm).map(|(x, _)| x).unwrap_or_else(|| XfrmBox::plain(gm.transform_rect_bbox(gi)));
-            (Geometry { xfrm, model: craft_pptx::Geom::preset("rect") }, [0.0; 4])
+            (Geometry { xfrm, model: waraq_pptx::Geom::preset("rect") }, [0.0; 4])
         };
         let id = self.id();
-        let mut picture_fill = craft_pptx::style::PictureFill { media: craft_pptx::MediaId(0), crop: crop_values, ..Default::default() };
+        let mut picture_fill = waraq_pptx::style::PictureFill { media: waraq_pptx::MediaId(0), crop: crop_values, ..Default::default() };
         if opacity < 0.999 {
             picture_fill.alpha = Some(f64::from(opacity));
         }
-        let model_line = if axis { self.model_line(&it.stroke, opacity) } else { craft_pptx::Line::none() };
-        let model_fill = if axis { self.model_fill(&it.fill, it.path.is_closed(), opacity) } else { craft_pptx::Fill::None };
+        let model_line = if axis { self.model_line(&it.stroke, opacity) } else { waraq_pptx::Line::none() };
+        let model_fill = if axis { self.model_fill(&it.fill, it.path.is_closed(), opacity) } else { waraq_pptx::Fill::None };
         let effects = self.model_effects(it, opacity);
-        self.native_shapes.push(craft_pptx::Shape {
-            id: craft_pptx::ShapeId(id),
+        self.native_shapes.push(waraq_pptx::Shape {
+            id: waraq_pptx::ShapeId(id),
             name: name_of(it, id),
-            xfrm: Some(craft_pptx::Xfrm {
+            xfrm: Some(waraq_pptx::Xfrm {
                 x: geo.xfrm.rect.x0,
                 y: geo.xfrm.rect.y0,
                 w: geo.xfrm.rect.width(),
@@ -653,11 +653,11 @@ impl<'a> Exporter<'a> {
                 flip_h: geo.xfrm.flip_h,
                 flip_v: geo.xfrm.flip_v,
             }),
-            kind: craft_pptx::ShapeKind::Picture { fill: picture_fill },
+            kind: waraq_pptx::ShapeKind::Picture { fill: picture_fill },
             geom: geo.model.clone(),
             fill: Some(model_fill),
             line: Some(model_line),
-            effects: (effects != craft_pptx::Effects::default()).then_some(effects),
+            effects: (effects != waraq_pptx::Effects::default()).then_some(effects),
             descr: it.alt_text.clone(),
             ..Default::default()
         });
@@ -665,12 +665,12 @@ impl<'a> Exporter<'a> {
     }
 
     /// Paragraph shading and rules, table cell fills: a plain filled rectangle in slide space.
-    pub fn rect_shape(&mut self, xfrm: XfrmBox, fill: craft_pptx::Fill, name: &str) {
+    pub fn rect_shape(&mut self, xfrm: XfrmBox, fill: waraq_pptx::Fill, name: &str) {
         let id = self.id();
-        self.native_shapes.push(craft_pptx::Shape {
-            id: craft_pptx::ShapeId(id),
+        self.native_shapes.push(waraq_pptx::Shape {
+            id: waraq_pptx::ShapeId(id),
             name: name.into(),
-            xfrm: Some(craft_pptx::Xfrm {
+            xfrm: Some(waraq_pptx::Xfrm {
                 x: xfrm.rect.x0,
                 y: xfrm.rect.y0,
                 w: xfrm.rect.width(),
@@ -679,9 +679,9 @@ impl<'a> Exporter<'a> {
                 flip_h: xfrm.flip_h,
                 flip_v: xfrm.flip_v,
             }),
-            geom: craft_pptx::Geom::preset("rect"),
+            geom: waraq_pptx::Geom::preset("rect"),
             fill: Some(fill),
-            line: Some(craft_pptx::Line::none()),
+            line: Some(waraq_pptx::Line::none()),
             ..Default::default()
         });
     }
@@ -717,6 +717,6 @@ fn unpremultiply(mut px: Vec<u8>) -> Vec<u8> {
 }
 
 fn encode_png(rgba: Vec<u8>, w: u32, h: u32) -> Option<Vec<u8>> {
-    let image = craft_image_codecs::Image::from_u8(w, h, craft_image_codecs::ChannelLayout::Rgba, rgba).ok()?;
-    craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &Default::default()).ok()
+    let image = waraq_image_codecs::Image::from_u8(w, h, waraq_image_codecs::ChannelLayout::Rgba, rgba).ok()?;
+    waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &Default::default()).ok()
 }

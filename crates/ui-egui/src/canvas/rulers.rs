@@ -168,8 +168,8 @@ enum RulerMenu {
     Both,
 }
 
-pub(super) const RULER_UNITS: [designcraft_geom::Unit; 9] = {
-    use designcraft_geom::Unit::*;
+pub(super) const RULER_UNITS: [designwaraq_geom::Unit; 9] = {
+    use designwaraq_geom::Unit::*;
     [Points, Picas, Inches, InchesDecimal, Millimeters, Centimeters, Ciceros, Agates, Pixels]
 };
 
@@ -177,8 +177,8 @@ pub(super) const RULER_UNITS: [designcraft_geom::Unit; 9] = {
 /// edition's ruler list does (#1357); 級 (Q), the same length, is a text-size unit and stays out of
 /// the ruler list. Without Show CJK Features the English menus stay as #1074 left them. A document
 /// in a unit the list does not hold keeps that unit at the end.
-pub(crate) fn ruler_units(cjk: bool, current: Option<designcraft_geom::Unit>) -> Vec<designcraft_geom::Unit> {
-    use designcraft_geom::Unit;
+pub(crate) fn ruler_units(cjk: bool, current: Option<designwaraq_geom::Unit>) -> Vec<designwaraq_geom::Unit> {
+    use designwaraq_geom::Unit;
     let mut units: Vec<Unit> = RULER_UNITS.to_vec();
     if cjk {
         units.push(Unit::Ha);
@@ -193,7 +193,7 @@ pub(crate) fn ruler_units(cjk: bool, current: Option<designcraft_geom::Unit>) ->
 /// ruler, Delete All Guides on Spread. The corner's menu (`Both`) starts with Lock Zero Point
 /// (`locked` = the zero point is locked). Picking a unit sets `horizontalUnits`,
 /// `verticalUnits` or both through `document.preferences`.
-fn ruler_units_menu(app: &mut DesignApp, ui: &mut egui::Ui, which: RulerMenu, cur: Option<designcraft_geom::Unit>, locked: bool, cjk: bool) {
+fn ruler_units_menu(app: &mut DesignApp, ui: &mut egui::Ui, which: RulerMenu, cur: Option<designwaraq_geom::Unit>, locked: bool, cjk: bool) {
     let lang = app.ui.language.clone();
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
     if which == RulerMenu::Both {
@@ -319,14 +319,14 @@ pub(super) fn zero_point_at(app: &DesignApp, xf: &Xf, p: Pos2, mods: egui::Modif
     let snapped = if mods.shift {
         // One axis at a time, as a guide snaps on its own axis: x from the horizontal ruler's
         // ticks (a vertical guide's axis), y from the vertical ruler's.
-        let x = ruler_tick_of(&st.doc, slot, designcraft_doc::Orientation::Vertical, xf.zoom, at).unwrap_or(at.x);
-        let y = ruler_tick_of(&st.doc, slot, designcraft_doc::Orientation::Horizontal, xf.zoom, at).unwrap_or(at.y);
+        let x = ruler_tick_of(&st.doc, slot, designwaraq_doc::Orientation::Vertical, xf.zoom, at).unwrap_or(at.x);
+        let y = ruler_tick_of(&st.doc, slot, designwaraq_doc::Orientation::Horizontal, xf.zoom, at).unwrap_or(at.y);
         Point::new(x, y)
     } else {
         // A zero-size rect, as a point: the guide gesture's passes (no baseline grid, which
         // would catch a move almost anywhere), so the zero point meets the same targets a
         // dragged ruler guide does.
-        let cx = designcraft_tools::ToolContext {
+        let cx = designwaraq_tools::ToolContext {
             doc: &st.doc,
             selection: &st.selection,
             cache: &app.session.cache,
@@ -338,11 +338,11 @@ pub(super) fn zero_point_at(app: &DesignApp, xf: &Xf, p: Pos2, mods: egui::Modif
             stroke_in_front: false,
             loaded: None,
         };
-        let s = designcraft_tools::snap::snap(
+        let s = designwaraq_tools::snap::snap(
             &cx,
-            designcraft_tools::SnapRequest {
+            designwaraq_tools::SnapRequest {
                 spread: slot.spread,
-                gesture: designcraft_tools::Gesture::Guide,
+                gesture: designwaraq_tools::Gesture::Guide,
                 rect: DRect::from_points(at, at),
                 x_edges: [true; 3],
                 y_edges: [true; 3],

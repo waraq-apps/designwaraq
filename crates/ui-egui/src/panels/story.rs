@@ -9,10 +9,10 @@ use crate::DesignApp;
 /// steal focus between successive keyboard toggles. Actual document epochs and target
 /// story/frame identities still retire input when its owner changes.
 fn show_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-    use craft_ui_widgets::layout_components::Row;
-    use craft_ui_widgets::text::NumberField;
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+    use waraq_ui_widgets::layout_components::Row;
+    use waraq_ui_widgets::text::NumberField;
 
     let options = super::text_attrs(app).map(|a| a["storyOptions"].clone());
     let enabled = options.is_some();
@@ -47,7 +47,7 @@ fn show_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
             .id_salt("story_optical_margin_size")
             .edit_target(&owner)
             .unit("pt".to_owned())
-            .range(designcraft_doc::OpticalMargin::MIN_SIZE..=designcraft_doc::OpticalMargin::MAX_SIZE)
+            .range(designwaraq_doc::OpticalMargin::MIN_SIZE..=designwaraq_doc::OpticalMargin::MAX_SIZE)
             .step(1.0)
             .tooltip(label)
             .enabled(enabled)
@@ -100,8 +100,8 @@ mod tests {
         h
     }
 
-    fn optical_margin(h: &Harness<'static, DesignApp>, story: u64) -> designcraft_doc::OpticalMargin {
-        h.state().session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().optical_margin
+    fn optical_margin(h: &Harness<'static, DesignApp>, story: u64) -> designwaraq_doc::OpticalMargin {
+        h.state().session.active().unwrap().doc.story(designwaraq_doc::StoryId(story)).unwrap().optical_margin
     }
 
     fn size_field_text(h: &Harness<'static, DesignApp>) -> Option<String> {
@@ -110,7 +110,7 @@ mod tests {
 
     #[test]
     fn story_panel_sets_and_shows_the_storys_optical_margin() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let story =
             app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "“Hung”", "caret": true})).unwrap()["story"]
@@ -129,7 +129,7 @@ mod tests {
         h.event(egui::Event::Text("18".into()));
         h.key_press(egui::Key::Enter);
         h.run_steps(3);
-        assert_eq!(optical_margin(&h, story), designcraft_doc::OpticalMargin { on: true, size: 18.0 });
+        assert_eq!(optical_margin(&h, story), designwaraq_doc::OpticalMargin { on: true, size: 18.0 });
         // A value set elsewhere shows in the panel.
         h.state_mut().run("story.options", json!({"opticalMarginSize": 30})).unwrap();
         h.run_steps(3);
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn story_panel_is_disabled_without_text() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let mut h = harness(app);
         assert!(h.get_by_label("Optical Margin Alignment").accesskit_node().is_disabled());
@@ -151,8 +151,8 @@ mod tests {
 #[cfg(test)]
 mod optical_margin_sdk_tests {
     use super::*;
-    use designcraft_doc::StoryId;
-    use designcraft_engine::{DocState, HistoryEntry};
+    use designwaraq_doc::StoryId;
+    use designwaraq_engine::{DocState, HistoryEntry};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -199,7 +199,7 @@ mod optical_margin_sdk_tests {
         made
     }
     fn fixture() -> (DesignApp, Made) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let made = populate(&mut app);
         // A genuine unrelated edit and Undo leave a nonempty Redo to protect until activation.
@@ -225,7 +225,7 @@ mod optical_margin_sdk_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip or substitute tofu");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -239,7 +239,7 @@ mod optical_margin_sdk_tests {
         // translation keys deliberately retain the app's English fallback, never invented Arabic.
         let mut covered = 0;
         for key in [NAME, "Optical Margin Size"] {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| designwaraq_fonts::is_rtl(*c) && c.is_alphabetic()) {
                 assert!(face.covers(c), "{family} lacks the original Story glyph U+{:04X} from {key}", u32::from(c));
                 covered += 1;
             }
@@ -281,7 +281,7 @@ mod optical_margin_sdk_tests {
                     }
                 }
                 // STORY_ARABIC_BOOTSTRAP_END
-                let _ = craft_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with(REGION), |ui| {
+                let _ = waraq_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with(REGION), |ui| {
                     if !state.visible {
                         return;
                     }
@@ -370,9 +370,9 @@ mod optical_margin_sdk_tests {
         }
         panic!("natural Tab did not reach the current complete Story checkbox name");
     }
-    fn control(h: &Harness<'_, State>) -> craft_ui_widgets::runtime::inspect::Element {
+    fn control(h: &Harness<'_, State>) -> waraq_ui_widgets::runtime::inspect::Element {
         let name = label(&h.state().app);
-        let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+        let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
         let matches: Vec<_> = record
             .elements
             .iter()
@@ -525,7 +525,7 @@ mod optical_margin_sdk_tests {
         h.state_mut().app.run("text.thread", json!({"from": made.frames[0], "to": made.frames[1]})).unwrap();
         let owner = StoryId(made.stories[0]);
         let st = h.state().app.session.active().unwrap();
-        let frame = designcraft_doc::ItemId(made.frames[1]);
+        let frame = designwaraq_doc::ItemId(made.frames[1]);
         assert_eq!(st.selection.items, [frame]);
         assert_eq!(st.doc.item(frame).unwrap().text_frame().unwrap().story, owner);
         let before = st.doc.story(owner).unwrap().optical_margin;
@@ -760,7 +760,7 @@ mod optical_margin_sdk_tests {
     fn ui_story_optical_margin_real_no_document_no_selection_and_disabled_parent_are_quiet() {
         for absent in ["no-document", "no-selection", "parent-disabled"] {
             let app =
-                if absent == "no-document" { DesignApp::new(designcraft_engine::Session::new(), crate::Services::default()) } else { fixture().0 };
+                if absent == "no-document" { DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default()) } else { fixture().0 };
             let mut h = harness(app, 460.0);
             if absent == "no-selection" {
                 h.state_mut().app.run("selection.set", json!({"ids": []})).unwrap();
@@ -813,7 +813,7 @@ mod optical_margin_sdk_tests {
                 0,
                 "no actual AX owner during sizing or absence"
             );
-            let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+            let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
             assert!(record.hits.is_empty(), "real noninteractive parent registers no SDK hit target");
             assert!(record.elements.iter().all(|element| element.stop.is_none()), "no SDK focus stop");
             pointer(&mut h, pos, false);
@@ -946,7 +946,7 @@ mod optical_margin_sdk_tests {
     #[test]
     fn ui_story_optical_margin_actual_native_save_reopen_keeps_both_flag_values_and_exact_persistent_document() {
         let owned = OwnedDocumentDirectory::new();
-        let path = owned.0.join("Story optical margin.designcraft");
+        let path = owned.0.join("Story optical margin.designwaraq");
         let path = path.to_str().unwrap().to_owned();
         let (app, made) = fixture();
         let mut h = harness(app, 460.0);
@@ -971,7 +971,7 @@ mod optical_margin_sdk_tests {
             assert_eq!(serde_json::to_value(st.doc.as_ref()).unwrap(), expected);
             same_entries(&st.history.undo, &edited.docs[edited.active.unwrap()].history.undo);
             assert!(st.history.redo.is_empty());
-            let mut reopened = designcraft_engine::Session::new();
+            let mut reopened = designwaraq_engine::Session::new();
             reopened.execute("file.open", &json!({"path": path})).unwrap();
             let restored = reopened.active().unwrap();
             assert_eq!(

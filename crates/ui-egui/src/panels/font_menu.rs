@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use designcraft_fonts::{FaceKind, FamilyInfo, FontClass, FontFormat};
+use designwaraq_fonts::{FaceKind, FamilyInfo, FontClass, FontFormat};
 use egui::{Align2, Color32, FontId, Rect, Sense, Stroke, Ui, pos2, vec2};
 use serde_json::json;
 
@@ -65,7 +65,7 @@ fn regular(styles: &[String]) -> String {
     styles.iter().find(|s| *s == "Regular").or(styles.first()).cloned().unwrap_or_else(|| "Regular".into())
 }
 
-fn meta(ui: &Ui, fonts: &designcraft_fonts::ScopedFonts<'_>, scope: u32, family: &str) -> FamilyMeta {
+fn meta(ui: &Ui, fonts: &designwaraq_fonts::ScopedFonts<'_>, scope: u32, family: &str) -> FamilyMeta {
     let key = egui::Id::unique(("font_meta", family, scope));
     if let Some(m) = ui.data(|d| d.get_temp::<FamilyMeta>(key)) {
         return m;
@@ -97,14 +97,14 @@ fn lock(kinds: &SharedKinds) -> std::sync::MutexGuard<'_, Kinds> {
 
 /// A family's kind, and whether its file was added within [`ADDED_WITHIN`]. Read without keeping
 /// the family loaded: the filters look at every installed family.
-fn family_kind(fonts: &designcraft_fonts::ScopedFonts<'static>, family: &str) -> (FaceKind, bool) {
+fn family_kind(fonts: &designwaraq_fonts::ScopedFonts<'static>, family: &str) -> (FaceKind, bool) {
     fonts
         .family_kind(family)
         .map_or((FaceKind::default(), false), |(kind, added)| (kind, added.and_then(|t| t.elapsed().ok()).is_some_and(|age| age < ADDED_WITHIN)))
 }
 
 /// The families' kinds, starting to read them the first time they're needed for `scope`.
-fn kinds(ctx: &egui::Context, fonts: &designcraft_fonts::ScopedFonts<'static>, scope: u32) -> SharedKinds {
+fn kinds(ctx: &egui::Context, fonts: &designwaraq_fonts::ScopedFonts<'static>, scope: u32) -> SharedKinds {
     let shared: SharedKinds = ctx.data_mut(|d| d.get_temp_mut_or_default::<SharedKinds>(egui::Id::unique("font_kinds")).clone());
     let start = {
         let mut k = lock(&shared);
@@ -129,7 +129,7 @@ fn kinds(ctx: &egui::Context, fonts: &designcraft_fonts::ScopedFonts<'static>, s
     shared
 }
 
-fn read_kinds(ctx: &egui::Context, shared: &SharedKinds, fonts: &designcraft_fonts::ScopedFonts<'static>, scope: u32) {
+fn read_kinds(ctx: &egui::Context, shared: &SharedKinds, fonts: &designwaraq_fonts::ScopedFonts<'static>, scope: u32) {
     for chunk in fonts.families().chunks(64) {
         let read: Vec<(String, (FaceKind, bool))> = chunk.iter().map(|f| (f.clone(), family_kind(fonts, f))).collect();
         let mut k = lock(shared);
@@ -219,7 +219,7 @@ fn format_name(format: FontFormat) -> &'static str {
 /// `text` in `family`'s `style`, rendered once per text, size and colour.
 fn preview(
     ui: &Ui,
-    fonts: &designcraft_fonts::ScopedFonts<'static>,
+    fonts: &designwaraq_fonts::ScopedFonts<'static>,
     scope: u32,
     (family, style): (&str, &str),
     text: &str,
@@ -233,7 +233,7 @@ fn preview(
     if let Some(t) = ui.data_mut(|d| d.get_temp_mut_or_default::<Previews>(cache_id).get(key)) {
         return t;
     }
-    let img = designcraft_render::glyphs::text_line(fonts, family, style, text, px, color.to_array());
+    let img = designwaraq_render::glyphs::text_line(fonts, family, style, text, px, color.to_array());
     let ci = egui::ColorImage::from_rgba_premultiplied([img.width as usize, img.height as usize], &img.pixels);
     let t = crate::widgets::load_texture(ui.ctx(), format!("font_preview_{family}_{style}"), ci, egui::TextureOptions::LINEAR);
     ui.data_mut(|d| d.get_temp_mut_or_default::<Previews>(cache_id).insert(key, t.clone()));
@@ -300,7 +300,7 @@ fn clock(p: &egui::Painter, r: Rect, color: Color32) {
 fn build_rows(
     app: &DesignApp,
     ui: &Ui,
-    fonts: &designcraft_fonts::ScopedFonts<'static>,
+    fonts: &designwaraq_fonts::ScopedFonts<'static>,
     scope: u32,
     menu: &[FamilyInfo],
     st: &MenuState,
@@ -335,7 +335,7 @@ fn build_rows(
                         return Some((0, *f));
                     }
                     let (k, _) = kind(&f.family)?;
-                    (k.class == base.class).then(|| (designcraft_fonts::panose_distance(&base.panose, &k.panose).unwrap_or(u32::MAX / 2) + 1, *f))
+                    (k.class == base.class).then(|| (designwaraq_fonts::panose_distance(&base.panose, &k.panose).unwrap_or(u32::MAX / 2) + 1, *f))
                 })
                 .collect();
             near.sort_by_key(|(d, _)| *d);
@@ -736,23 +736,23 @@ pub(crate) mod framework {
         Tokens, Ui, build_rows, clock, format_name, json, meta, paint_format, paint_star, pos2, preview, regular, remember_recent, toggle_favorite,
         vec2,
     };
-    use craft_ui_widgets::buttons::{Button, IconButton};
-    use craft_ui_widgets::contract::overlay::{OverlayFit, ViewportShare, layer_room};
-    use craft_ui_widgets::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Picture, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row as Line, Stack};
-    use craft_ui_widgets::list::ThumbAspect;
-    use craft_ui_widgets::popover::Popover;
-    use craft_ui_widgets::primitives::{HAlign, IconSpec};
-    use craft_ui_widgets::style::{TypeRole, Variant};
-    use craft_ui_widgets::text::TextField;
+    use waraq_ui_widgets::buttons::{Button, IconButton};
+    use waraq_ui_widgets::contract::overlay::{OverlayFit, ViewportShare, layer_room};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Picture, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row as Line, Stack};
+    use waraq_ui_widgets::list::ThumbAspect;
+    use waraq_ui_widgets::popover::Popover;
+    use waraq_ui_widgets::primitives::{HAlign, IconSpec};
+    use waraq_ui_widgets::style::{TypeRole, Variant};
+    use waraq_ui_widgets::text::TextField;
 
     /// The menu's small artwork, painted with the app's own star, clock and arrow drawings.
-    #[derive(craft_ui::contract::MemoProps)]
+    #[derive(waraq_ui::contract::MemoProps)]
     struct FontGlyph(&'static str);
 
-    impl craft_ui_widgets::primitives::Glyph for FontGlyph {
-        fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: Rect, color: Color32, _mirrored: bool) {
+    impl waraq_ui_widgets::primitives::Glyph for FontGlyph {
+        fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: Rect, color: Color32, _mirrored: bool) {
             match self.0 {
                 "star" => paint_star(painter, rect.center(), 6.5, true, color),
                 "star-outline" => paint_star(painter, rect.center(), 6.5, false, color),
@@ -780,7 +780,7 @@ pub(crate) mod framework {
         selected: bool,
         enabled: bool,
         at: Option<Rect>,
-    ) -> craft_ui_widgets::buttons::ButtonOutput {
+    ) -> waraq_ui_widgets::buttons::ButtonOutput {
         let face = FontGlyph(glyph);
         let button = IconButton::new(IconSpec::glyph(&face))
             .id_salt(salt)
@@ -932,7 +932,7 @@ pub(crate) mod framework {
                     .show(ui);
                 // Typing goes to the search, never to the document under the menu: it takes the focus as the menu opens.
                 if st.focus_search
-                    && craft_ui_widgets::runtime::focus::request(ui.ctx(), craft_ui_widgets::runtime::focus::FocusTarget::Id(search.response.id))
+                    && waraq_ui_widgets::runtime::focus::request(ui.ctx(), waraq_ui_widgets::runtime::focus::FocusTarget::Id(search.response.id))
                 {
                     st.focus_search = false;
                 }
@@ -1238,9 +1238,9 @@ mod variable_catalog_regression {
     #[test]
     #[ignore = "requires the pinned Bricolage fixture; see docs/testing-variable-fonts.md"]
     fn cold_family_menu_contains_named_instances() {
-        let path = std::env::var_os("DESIGNCRAFT_TEST_VARIABLE_FONT").expect("set DESIGNCRAFT_TEST_VARIABLE_FONT");
+        let path = std::env::var_os("DESIGNWARAQ_TEST_VARIABLE_FONT").expect("set DESIGNWARAQ_TEST_VARIABLE_FONT");
         let path = std::path::PathBuf::from(path);
-        let db = Box::leak(Box::new(designcraft_fonts::FontDb::with_font_dirs(vec![path.parent().unwrap().to_owned()])));
+        let db = Box::leak(Box::new(designwaraq_fonts::FontDb::with_font_dirs(vec![path.parent().unwrap().to_owned()])));
         let fonts = db.scoped(0);
         assert!(!fonts.styles("Bricolage Grotesque").contains(&"SemiBold".into()), "the fixture must be catalogued but not loaded");
         let ctx = egui::Context::default();
@@ -1261,10 +1261,10 @@ mod variable_catalog_regression {
 
         // Exercise the family menu's actual style-row selection too.
         use egui_kittest::{Harness, kittest::Queryable};
-        designcraft_fonts::FontDb::global().add_font(std::fs::read(&path).unwrap());
-        let app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        designwaraq_fonts::FontDb::global().add_font(std::fs::read(&path).unwrap());
+        let app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let menu: Vec<_> =
-            designcraft_fonts::FontDb::global().scoped(0).family_infos().into_iter().filter(|f| f.family == "Bricolage Grotesque").collect();
+            designwaraq_fonts::FontDb::global().scoped(0).family_infos().into_iter().filter(|f| f.family == "Bricolage Grotesque").collect();
         let mut h = Harness::builder()
             .with_context_setup(|ctx| {
                 crate::theme::install_fonts(ctx, "");
@@ -1298,9 +1298,9 @@ mod synthetic_variable_catalog_regression {
     fn family_menu_selects_a_synthetic_named_instance() {
         use egui_kittest::{Harness, kittest::Queryable};
         let family = "Synthetic Menu Wiring";
-        let db = designcraft_fonts::FontDb::global();
-        db.add_font(designcraft_fonts::testing::variable_font(family).unwrap());
-        let app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let db = designwaraq_fonts::FontDb::global();
+        db.add_font(designwaraq_fonts::testing::variable_font(family).unwrap());
+        let app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let menu: Vec<_> = db.scoped(0).family_infos().into_iter().filter(|f| f.family == family).collect();
         let mut h = Harness::builder()
             .with_context_setup(|ctx| {
@@ -1331,8 +1331,8 @@ mod synthetic_variable_catalog_regression {
     fn cold_family_menu_discovers_and_caches_named_instances() {
         let dir = tempfile::tempdir().unwrap();
         let family = "Synthetic Cold Menu";
-        std::fs::write(dir.path().join("variable.ttf"), designcraft_fonts::testing::variable_font(family).unwrap()).unwrap();
-        let db = designcraft_fonts::FontDb::with_font_dirs(vec![dir.path().to_owned()]);
+        std::fs::write(dir.path().join("variable.ttf"), designwaraq_fonts::testing::variable_font(family).unwrap()).unwrap();
+        let db = designwaraq_fonts::FontDb::with_font_dirs(vec![dir.path().to_owned()]);
         let fonts = db.scoped(0);
         assert_eq!(fonts.styles(family), ["Regular"]);
         let ctx = egui::Context::default();

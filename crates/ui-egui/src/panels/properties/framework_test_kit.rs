@@ -10,7 +10,7 @@ pub(super) type Window = Harness<'static, DesignApp>;
 
 /// A new document, with the interface in English.
 pub(super) fn document() -> DesignApp {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = String::new();
     app.run("file.new", json!({"title": "Framework panels"})).expect("a new document");
     app
@@ -140,13 +140,13 @@ pub(super) fn undo_steps(h: &Window) -> usize {
 }
 
 /// The item `id` of the active document.
-pub(super) fn item(h: &Window, id: u64) -> designcraft_doc::Item {
-    h.state().session.active().expect("a document").doc.item(designcraft_doc::ItemId(id)).expect("the item").clone()
+pub(super) fn item(h: &Window, id: u64) -> designwaraq_doc::Item {
+    h.state().session.active().expect("a document").doc.item(designwaraq_doc::ItemId(id)).expect("the item").clone()
 }
 
 /// A selected graphic frame holding an embedded picture; its id.
 pub(super) fn graphic_frame(app: &mut DesignApp) -> u64 {
-    use designcraft_doc::{Asset, AssetData, AssetId, Content, Graphic, ItemId, Storage};
+    use designwaraq_doc::{Asset, AssetData, AssetId, Content, Graphic, ItemId, Storage};
     const SVG: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#4488cc"/></svg>"##;
     let item = ItemId(app.run("frame.create", json!({"rect": [72, 72, 144, 144]})).expect("a frame")["id"].as_u64().expect("an id"));
     let doc = std::sync::Arc::make_mut(&mut app.session.doc_mut().expect("a document").doc);
@@ -168,7 +168,7 @@ pub(super) fn graphic_frame(app: &mut DesignApp) -> u64 {
         layer_options: None,
         asset,
         size: (72.0, 72.0),
-        xf: designcraft_geom::Affine::IDENTITY,
+        xf: designwaraq_geom::Affine::IDENTITY,
         clip: None,
         auto_fit: Default::default(),
         fit_align: 4,

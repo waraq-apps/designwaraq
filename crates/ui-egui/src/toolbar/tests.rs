@@ -12,7 +12,7 @@ const FILL: &str = "Fill (X)";
 const STATUS_H: f32 = 17.0;
 
 fn app(double: bool) -> crate::DesignApp {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.tools_double_column = double;
     app
 }
@@ -62,7 +62,7 @@ fn hungarian_tool_buttons_translate_every_tool_and_keep_shortcuts() {
         let mut app = app(double);
         app.ui.language = "hu".into();
         let mut h = open(app, vec2(1400.0, 1000.0));
-        for tool in designcraft_tools::TOOL_GROUPS.iter().flat_map(|group| group.iter()) {
+        for tool in designwaraq_tools::TOOL_GROUPS.iter().flat_map(|group| group.iter()) {
             h.state_mut().app.run("tool.select", serde_json::json!({"tool": tool.id})).unwrap();
             h.run_steps(3);
             let label = crate::i18n::tr("hu", tool.label);
@@ -81,7 +81,7 @@ fn hungarian_tool_buttons_translate_every_tool_and_keep_shortcuts() {
 fn a_tool_flyout_closes_on_escape_and_on_a_click_elsewhere() {
     use egui::{Event, Modifiers, PointerButton};
     use egui_kittest::kittest::{NodeT, Queryable};
-    let app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     let mut h = open(app, vec2(1400.0, 900.0));
     // The flyout lists the group's tools as menu rows; the rail's own buttons are not rows.
     let rows = |h: &egui_kittest::Harness<'static, crate::test_window::Window>| {
@@ -192,7 +192,7 @@ fn the_color_picker_from_the_fill_box_follows_formatting_affects_text() {
     let mut app = app(false);
     app.run("file.new", serde_json::json!({})).unwrap();
     let r = app.run("frame.create", serde_json::json!({"rect": [72, 72, 300, 200], "content": "text", "text": "words", "caret": false})).unwrap();
-    let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+    let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
     app.run("selection.set", serde_json::json!({"ids": [id.0]})).unwrap();
     app.ui.formatting_affects_text = true;
     let mut h = double_click_fill(app);
@@ -275,7 +275,7 @@ fn apply_color_and_gradient_reuse_the_last_ones() {
     app.run("color.applyGradient", json!({})).unwrap();
     let g = fill(&app).0;
     let doc = &app.session.active().unwrap().doc;
-    let grad = designcraft_color::swatch::resolve_gradient(&doc.swatches, &g).expect("a gradient");
+    let grad = designwaraq_color::swatch::resolve_gradient(&doc.swatches, &g).expect("a gradient");
     assert_eq!((grad.stops[0].color.to_rgb(), grad.stops[1].color.to_rgb()), ([1.0; 3], [0.0; 3]));
     app.run("color.applyColor", json!({})).unwrap();
     // With the stroke in front, it goes to the stroke; the fill keeps its colour.
@@ -355,7 +355,7 @@ fn with_nothing_selected_the_proxy_sets_the_next_shapes_colours() {
     // The next rectangle has them.
     let id = app.run("frame.create", json!({"rect": [72, 72, 200, 200], "content": "unassigned"})).unwrap()["id"].as_u64().unwrap();
     let st = app.session.active().unwrap();
-    let it = st.doc.item(designcraft_doc::ItemId(id)).unwrap();
+    let it = st.doc.item(designwaraq_doc::ItemId(id)).unwrap();
     assert_eq!((it.fill.swatch.as_str(), it.stroke.swatch.as_str()), (red.as_str(), "[None]"));
 }
 
@@ -420,7 +420,7 @@ fn fill_stroke_proxy_keys() {
 fn alt_click_cycles_the_tool_flyout_group() {
     use egui::{Event, Modifiers, PointerButton};
     use egui_kittest::kittest::{NodeT, Queryable};
-    let app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     // 1 ms frames so an Alt-click and a following plain click can form a real double-click
     // (default open() spaces frames by 0.25 s, outside egui's double-click window).
     let mut h = with_tools(crate::test_window::open_stepped(app, vec2(1400.0, 900.0), 1.0, 0.001));

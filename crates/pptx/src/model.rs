@@ -1,4 +1,4 @@
-//! Data returned by the DesignCraft-to-Presentation model adapter.
+//! Data returned by the DesignWaraq-to-Presentation model adapter.
 
 #[derive(Clone, Debug, Default)]
 pub struct Slide {
@@ -6,7 +6,7 @@ pub struct Slide {
     pub size: (f64, f64),
     pub name: String,
     /// Model shapes in stacking order.
-    pub shapes: Vec<craft_pptx::Shape>,
+    pub shapes: Vec<waraq_pptx::Shape>,
     /// Media names keyed by picture shape id.
     pub media: Vec<(u32, String, Option<String>)>,
 }

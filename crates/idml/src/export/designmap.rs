@@ -8,15 +8,15 @@ impl<'a> Ex<'a> {
         let d = self.d;
         let story_list: Vec<String> = d.stories.keys().map(|k| uid(k.0)).collect();
         let [x, y] = d.zero_point();
-        let mut root = crate::xml::from_craft(craft_idml::designmap_root(
+        let mut root = crate::xml::from_waraq(waraq_idml::designmap_root(
             "d",
             &story_list.join(" "),
             &format!("{}.indd", d.title),
             &format!("{} {}", num(x), num(y)),
             &d.layers.first().map(|l| uid(l.id.0)).unwrap_or_else(|| "n".into()),
         ));
-        for lang in craft_idml::model::default_languages() {
-            root.push(crate::xml::from_craft(lang));
+        for lang in waraq_idml::model::default_languages() {
+            root.push(crate::xml::from_waraq(lang));
         }
         let mut sets = std::collections::BTreeMap::new();
         for a in d.styles.paragraph.iter().map(|p| &p.para).chain(d.stories.values().flat_map(|s| s.paras.iter().map(|p| &p.para))) {
@@ -27,8 +27,8 @@ impl<'a> Ex<'a> {
             }
         }
         for k in sets.values() {
-            root.push(crate::xml::from_craft(
-                craft_idml::model::KinsokuTableValues {
+            root.push(crate::xml::from_waraq(
+                waraq_idml::model::KinsokuTableValues {
                     name: k.name.clone(),
                     cant_begin_line_chars: k.no_start.clone(),
                     cant_end_line_chars: k.no_end.clone(),
@@ -41,20 +41,20 @@ impl<'a> Ex<'a> {
         for t in &d.styles.mojikumi_tables {
             root.push(mojikumi_table_el(t));
         }
-        root.push(crate::xml::from_craft(craft_idml::designmap_include("Graphic", "Resources/Graphic.xml")));
-        root.push(crate::xml::from_craft(craft_idml::designmap_include("Fonts", "Resources/Fonts.xml")));
-        root.push(crate::xml::from_craft(craft_idml::designmap_include("Styles", "Resources/Styles.xml")));
-        root.push(crate::xml::from_craft(craft_idml::model::NumberingListValues::default_list().to_el()));
-        root.push(crate::xml::from_craft(craft_idml::designmap_include("Preferences", "Resources/Preferences.xml")));
+        root.push(crate::xml::from_waraq(waraq_idml::designmap_include("Graphic", "Resources/Graphic.xml")));
+        root.push(crate::xml::from_waraq(waraq_idml::designmap_include("Fonts", "Resources/Fonts.xml")));
+        root.push(crate::xml::from_waraq(waraq_idml::designmap_include("Styles", "Resources/Styles.xml")));
+        root.push(crate::xml::from_waraq(waraq_idml::model::NumberingListValues::default_list().to_el()));
+        root.push(crate::xml::from_waraq(waraq_idml::designmap_include("Preferences", "Resources/Preferences.xml")));
         for c in &d.conditions {
-            root.push(crate::xml::from_craft(
-                craft_idml::model::ConditionValues { self_id: None, name: Some(c.name.clone()), indicator_rgb: Some(c.color), visible: c.visible }
+            root.push(crate::xml::from_waraq(
+                waraq_idml::model::ConditionValues { self_id: None, name: Some(c.name.clone()), indicator_rgb: Some(c.color), visible: c.visible }
                     .to_el(),
             ));
         }
         // Variables InDesign's cross-reference page/chapter blocks rely on.
-        for tv in craft_idml::model::default_xref_text_variables() {
-            root.push(crate::xml::from_craft(tv));
+        for tv in waraq_idml::model::default_xref_text_variables() {
+            root.push(crate::xml::from_waraq(tv));
         }
         for v in &d.text_variables {
             root.push(text_variable_el(v));
@@ -64,10 +64,10 @@ impl<'a> Ex<'a> {
             root.push(layer_el(l));
         }
         for (name, _) in masters {
-            root.push(crate::xml::from_craft(craft_idml::designmap_include("MasterSpread", name)));
+            root.push(crate::xml::from_waraq(waraq_idml::designmap_include("MasterSpread", name)));
         }
         for (name, _) in spreads {
-            root.push(crate::xml::from_craft(craft_idml::designmap_include("Spread", name)));
+            root.push(crate::xml::from_waraq(waraq_idml::designmap_include("Spread", name)));
         }
         // Sections.
         let mut secs = d.sections.clone();
@@ -75,7 +75,7 @@ impl<'a> Ex<'a> {
         if secs.is_empty() || secs[0].start != 0 {
             secs.insert(
                 0,
-                designcraft_doc::Section {
+                designwaraq_doc::Section {
                     start: 0,
                     start_number: Some(1),
                     style: Default::default(),
@@ -98,8 +98,8 @@ impl<'a> Ex<'a> {
             let Some(page) = d.page(s.start) else { continue };
             let alternate_layout =
                 alternates.then(|| layouts.iter().rfind(|l| l.start <= s.start).map(|l| (l.name.clone(), l.end.saturating_sub(l.start)))).flatten();
-            root.push(crate::xml::from_craft(
-                craft_idml::model::SectionValues {
+            root.push(crate::xml::from_waraq(
+                waraq_idml::model::SectionValues {
                     self_id: self.fresh(),
                     length: end.saturating_sub(s.start).max(1),
                     name: s.prefix.clone(),
@@ -123,21 +123,21 @@ impl<'a> Ex<'a> {
             root.push(xref_format_el(i, f));
         }
         for (name, _) in stories {
-            root.push(crate::xml::from_craft(craft_idml::designmap_include("Story", name)));
+            root.push(crate::xml::from_waraq(waraq_idml::designmap_include("Story", name)));
         }
         // The document's own hyperlinks (#1446): a destination element, a source element for a
         // page item (a text source is already in its story) and a `Hyperlink` joining them.
         // Stories are written before this, so `link_text_sources` is complete.
         let text_sources: Vec<(String, usize)> = std::mem::take(&mut self.link_text_sources);
         for (i, h) in d.hyperlinks.iter().enumerate() {
-            use designcraft_doc::{HyperlinkDest as De, HyperlinkSource as So};
+            use designwaraq_doc::{HyperlinkDest as De, HyperlinkSource as So};
             // A text destination is already written where its anchor sits.
             let dest = match &h.dest {
                 // Resolved first, as the page branch resolves its page: an anchor whose text was
                 // deleted names no element, so the file would hold a `Hyperlink` whose
                 // `Destination` points at nothing -- import only warns and InDesign may refuse
                 // the file (noted in review).
-                De::Anchor(a) => d.find_anchor(*a).map(|_| craft_idml::model::StoryAnchor::destination_self(*a)),
+                De::Anchor(a) => d.find_anchor(*a).map(|_| waraq_idml::model::StoryAnchor::destination_self(*a)),
                 De::Url(u) => Some(self.url_dest_el(&mut root, u, &h.name)),
                 De::Email(e) => Some(self.url_dest_el(&mut root, &format!("mailto:{e}"), &h.name)),
                 De::Page(p) => d.page(*p).map(|pg| {
@@ -147,7 +147,7 @@ impl<'a> Ex<'a> {
                     // in review).
                     let me = format!("HyperlinkPageDestination/p{}", pg.id.0);
                     if !has_self(&root, "HyperlinkPageDestination", &me) {
-                        root.push(crate::xml::from_craft(craft_idml::model::hyperlink_page_destination_el(&me, &h.name, &uid(pg.id.0))));
+                        root.push(crate::xml::from_waraq(waraq_idml::model::hyperlink_page_destination_el(&me, &h.name, &uid(pg.id.0))));
                     }
                     me
                 }),
@@ -161,22 +161,22 @@ impl<'a> Ex<'a> {
                     // destination, so three links on one frame are three source elements, and
                     // naming them all `i{item}` gave three elements one `Self` (noted in review).
                     let me = format!("HyperlinkPageItemSource/i{}k{i}", id.0);
-                    root.push(crate::xml::from_craft(craft_idml::model::hyperlink_page_item_source_el(&me, &h.name, &uid(id.0))));
+                    root.push(crate::xml::from_waraq(waraq_idml::model::hyperlink_page_item_source_el(&me, &h.name, &uid(id.0))));
                     vec![me]
                 }
                 So::Item { .. } => vec![],
                 So::Text { .. } => text_sources.iter().filter(|(_, k)| *k == i).map(|(me, _)| me.clone()).collect(),
             };
             for src in sources {
-                root.push(crate::xml::from_craft(craft_idml::model::hyperlink_el(&self.fresh(), &h.name, &src, &dest, true, h.id)));
+                root.push(crate::xml::from_waraq(waraq_idml::model::hyperlink_el(&self.fresh(), &h.name, &src, &dest, true, h.id)));
             }
         }
         for (src, target) in self.xref_sources.clone() {
-            root.push(crate::xml::from_craft(craft_idml::model::hyperlink_el(
+            root.push(crate::xml::from_waraq(waraq_idml::model::hyperlink_el(
                 &self.fresh(),
                 "Cross-Reference",
                 &src,
-                &craft_idml::model::StoryAnchor::destination_self(target),
+                &waraq_idml::model::StoryAnchor::destination_self(target),
                 false,
                 target,
             )));
@@ -192,32 +192,32 @@ impl<'a> Ex<'a> {
         }
         let prefix = format!("u{:x}", self.next + 1);
         self.next += 1;
-        root.push(crate::xml::from_craft(craft_idml::model::root_color_group_el(&swatch_ids, &prefix)));
-        craft_idml::designmap_xml(&crate::xml::to_craft(&root))
+        root.push(crate::xml::from_waraq(waraq_idml::model::root_color_group_el(&swatch_ids, &prefix)));
+        waraq_idml::designmap_xml(&crate::xml::to_waraq(&root))
     }
 }
 
-pub(super) const CONTAINER: &str = craft_idml::CONTAINER_XML;
+pub(super) const CONTAINER: &str = waraq_idml::CONTAINER_XML;
 
 /// A cross-reference format as InDesign building blocks.
-fn xref_format_el(i: usize, f: &designcraft_doc::XrefFormat) -> El {
+fn xref_format_el(i: usize, f: &designwaraq_doc::XrefFormat) -> El {
     let me = xref_format_self(i);
-    crate::xml::from_craft(craft_idml::model::CrossReferenceFormatValues::to_el(&me, &f.name, &f.definition))
+    crate::xml::from_waraq(waraq_idml::model::CrossReferenceFormatValues::to_el(&me, &f.name, &f.definition))
 }
 /// Package metadata: the creation and modification times that date variables show.
 pub(super) fn metadata_xmp(d: &Document) -> String {
-    use designcraft_doc::vars::format_date;
+    use designwaraq_doc::vars::format_date;
     let iso = |t: i64| format!("{}:{:02}Z", format_date(t, "yyyy-MM-ddTHH:mm"), t.rem_euclid(60));
     let modified = if d.modified > 0 { d.modified } else { d.created };
-    craft_idml::xmp_metadata(&iso(d.created), &iso(modified))
+    waraq_idml::xmp_metadata(&iso(d.created), &iso(modified))
 }
 
 /// A `MojikumiTable` element with its spacing overrides.
-fn mojikumi_table_el(t: &designcraft_doc::cjk::MojikumiTable) -> El {
+fn mojikumi_table_el(t: &designwaraq_doc::cjk::MojikumiTable) -> El {
     let overrides = t
         .overrides
         .iter()
-        .map(|r| craft_idml::model::MojikumiRow {
+        .map(|r| waraq_idml::model::MojikumiRow {
             target_class: r.target_class,
             side_class: r.side_class,
             after: r.after,
@@ -228,17 +228,17 @@ fn mojikumi_table_el(t: &designcraft_doc::cjk::MojikumiTable) -> El {
             does_not_float: r.does_not_float,
         })
         .collect();
-    crate::xml::from_craft(craft_idml::model::MojikumiTableValues { name: t.name.clone(), based_on: t.based_on.clone(), overrides }.to_el())
+    crate::xml::from_waraq(waraq_idml::model::MojikumiTableValues { name: t.name.clone(), based_on: t.based_on.clone(), overrides }.to_el())
 }
 
 /// A `Layer` element with its colour property.
-fn layer_el(l: &designcraft_doc::Layer) -> El {
+fn layer_el(l: &designwaraq_doc::Layer) -> El {
     let color = match names::layer_color_out(l.color) {
-        Some(n) => craft_idml::model::LayerColorValue::Named(n),
-        None => craft_idml::model::LayerColorValue::Rgb(l.color.map(f64::from)),
+        Some(n) => waraq_idml::model::LayerColorValue::Named(n),
+        None => waraq_idml::model::LayerColorValue::Rgb(l.color.map(f64::from)),
     };
-    crate::xml::from_craft(
-        craft_idml::model::LayerValues {
+    crate::xml::from_waraq(
+        waraq_idml::model::LayerValues {
             self_id: uid(l.id.0),
             name: l.name.clone(),
             visible: l.visible,
@@ -254,9 +254,9 @@ fn layer_el(l: &designcraft_doc::Layer) -> El {
 }
 
 /// A text variable definition with its type's settings element.
-fn text_variable_el(v: &designcraft_doc::vars::TextVariable) -> El {
-    use craft_idml::model::{TextDateKind, TextVariableKind, TextVariableValues};
-    use designcraft_doc::vars::{Use, VarKind};
+fn text_variable_el(v: &designwaraq_doc::vars::TextVariable) -> El {
+    use waraq_idml::model::{TextDateKind, TextVariableKind, TextVariableValues};
+    use designwaraq_doc::vars::{Use, VarKind};
     let kind = match &v.kind {
         VarKind::Custom { text } => TextVariableKind::CustomText { text: text.clone() },
         VarKind::LastPageNumber { section } => TextVariableKind::LastPageNumber { section: *section },
@@ -279,7 +279,7 @@ fn text_variable_el(v: &designcraft_doc::vars::TextVariable) -> El {
             settings: settings.clone(),
         },
     };
-    crate::xml::from_craft(TextVariableValues { self_id: None, name: v.name.clone(), before: v.before.clone(), after: v.after.clone(), kind }.to_el())
+    crate::xml::from_waraq(TextVariableValues { self_id: None, name: v.name.clone(), before: v.before.clone(), after: v.after.clone(), kind }.to_el())
 }
 
 impl Ex<'_> {
@@ -287,7 +287,7 @@ impl Ex<'_> {
     fn url_dest_el(&mut self, root: &mut El, url: &str, name: &str) -> String {
         let me = format!("HyperlinkURLDestination/u{:x}", fnv(url));
         if !has_self(root, "HyperlinkURLDestination", &me) {
-            root.push(crate::xml::from_craft(craft_idml::model::hyperlink_url_destination_el(&me, if name.is_empty() { url } else { name }, url)));
+            root.push(crate::xml::from_waraq(waraq_idml::model::hyperlink_url_destination_el(&me, if name.is_empty() { url } else { name }, url)));
         }
         me
     }
@@ -310,7 +310,7 @@ mod tests {
     use crate::xml::Node;
 
     fn custom_text(definition: &str) -> String {
-        let f = designcraft_doc::XrefFormat { name: "x".into(), definition: definition.into() };
+        let f = designwaraq_doc::XrefFormat { name: "x".into(), definition: definition.into() };
         xref_format_el(0, &f)
             .children
             .iter()

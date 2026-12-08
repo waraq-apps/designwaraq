@@ -22,8 +22,8 @@ struct State {
 // Only this panel's style, query and recent action faces. The exported grid and shared family
 // chooser remain unchanged and retain their own future SDK migration boundary.
 fn panel_style(ui: &mut egui::Ui, language: &str, family: &str, current: &mut String, styles: Vec<String>) {
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
-    use craft_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+    use waraq_ui_widgets::pickers::Select;
 
     let label = crate::i18n::tr(language, "Font Style");
     let entries: Vec<_> = styles.into_iter().map(|style| Entry::new(style.clone(), style)).collect();
@@ -33,9 +33,9 @@ fn panel_style(ui: &mut egui::Ui, language: &str, family: &str, current: &mut St
 }
 
 fn panel_query(ui: &mut egui::Ui, language: &str, query: &mut String) {
-    use craft_theme::ControlSize;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
-    use craft_ui_widgets::text::TextField;
+    use waraq_theme::ControlSize;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::text::TextField;
 
     let label = crate::i18n::tr(language, "Search: character or U+code");
     TextField::new(label, Bind::bound(query))
@@ -45,7 +45,7 @@ fn panel_query(ui: &mut egui::Ui, language: &str, query: &mut String) {
         .placeholder(label)
         .tooltip(label)
         .size(ControlSize::Sm)
-        .sizing(craft_ui_widgets::contract::Sizing::FillWidth)
+        .sizing(waraq_ui_widgets::contract::Sizing::FillWidth)
         .show(ui);
 }
 
@@ -54,9 +54,9 @@ fn recent_name(language: &str, c: char) -> String {
 }
 
 fn panel_recent(ui: &mut egui::Ui, language: &str, target: &Option<String>, c: char) -> bool {
-    use craft_theme::ControlSize;
-    use craft_ui_widgets::buttons::Button;
-    use craft_ui_widgets::contract::{Props as _, Show as _};
+    use waraq_theme::ControlSize;
+    use waraq_ui_widgets::buttons::Button;
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
 
     Button::new(recent_name(language, c))
         .painted(c.to_string())
@@ -68,7 +68,7 @@ fn panel_recent(ui: &mut egui::Ui, language: &str, target: &Option<String>, c: c
 }
 
 pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::runtime::env::{Direction, with_env};
+    use waraq_ui_widgets::runtime::env::{Direction, with_env};
 
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     with_env(ui, |scope| scope.direction = Some(direction), |ui| show_contents(app, ui));
@@ -77,10 +77,10 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 /// The panel on the framework: the font and style choosers in a row, the search field, the recently used characters,
 /// and the glyph grid in a framework scroll area.
 fn show_contents(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::style::TypeRole;
 
     let target = app.session.active().map(|st| format!("{:?}", (st.uid, st.identity_epoch, &st.selection.text, &st.selection.cells)));
     let id = egui::Id::unique("glyphs_panel");
@@ -143,7 +143,7 @@ fn default_font(app: &mut DesignApp, st: &mut State) {
         st.family = a
             .as_ref()
             .and_then(|a| a["chars"]["fontFamily"].as_str().map(str::to_string))
-            .unwrap_or_else(|| designcraft_fonts::DEFAULT_FAMILY.into());
+            .unwrap_or_else(|| designwaraq_fonts::DEFAULT_FAMILY.into());
         st.style = a.as_ref().and_then(|a| a["chars"]["fontStyle"].as_str().map(str::to_string)).unwrap_or_else(|| "Regular".into());
     }
 }
@@ -156,7 +156,7 @@ struct GridModel {
 }
 
 /// The characters of font `family` `style` matching `query`, in as many columns as fit `ui`, and their texture.
-fn grid_model(ui: &mut egui::Ui, db: &designcraft_fonts::ScopedFonts<'_>, scope: u32, family: &str, style: &str, query: &str) -> GridModel {
+fn grid_model(ui: &mut egui::Ui, db: &designwaraq_fonts::ScopedFonts<'_>, scope: u32, family: &str, style: &str, query: &str) -> GridModel {
     let t = Tokens::get(ui.ctx());
     let face = db.face(family, style);
     let q = query.trim();
@@ -183,7 +183,7 @@ fn grid_model(ui: &mut egui::Ui, db: &designcraft_fonts::ScopedFonts<'_>, scope:
     let tex: egui::TextureHandle = match ui.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         Some(t) => t,
         None => {
-            let img = designcraft_render::glyphs::glyph_grid(db, family, style, &chars, cols, cell_px, ink.to_array());
+            let img = designwaraq_render::glyphs::glyph_grid(db, family, style, &chars, cols, cell_px, ink.to_array());
             let ci = egui::ColorImage::from_rgba_premultiplied([img.width as usize, img.height as usize], &img.pixels);
             let h = crate::widgets::load_texture(ui.ctx(), "glyph_grid", ci, egui::TextureOptions::LINEAR);
             ui.data_mut(|d| d.insert_temp(key, h.clone()));
@@ -198,7 +198,7 @@ fn grid_model(ui: &mut egui::Ui, db: &designcraft_fonts::ScopedFonts<'_>, scope:
 /// and how many are shown.
 pub fn grid(
     ui: &mut egui::Ui,
-    db: &designcraft_fonts::ScopedFonts<'_>,
+    db: &designwaraq_fonts::ScopedFonts<'_>,
     scope: u32,
     family: &str,
     style: &str,
@@ -256,13 +256,13 @@ pub(crate) struct FaceQuery<'a> {
 pub(crate) fn framework_grid(
     ui: &mut egui::Ui,
     language: &str,
-    db: &designcraft_fonts::ScopedFonts<'_>,
+    db: &designwaraq_fonts::ScopedFonts<'_>,
     scope: u32,
     face: FaceQuery<'_>,
     max_height: f32,
 ) -> (Option<char>, usize) {
-    use craft_ui_widgets::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
-    use craft_ui_widgets::layout_components::Stack;
+    use waraq_ui_widgets::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
+    use waraq_ui_widgets::layout_components::Stack;
 
     let FaceQuery { family, style, query } = face;
     let GridModel { chars, cols, tex } = grid_model(ui, db, scope, family, style, query);
@@ -283,14 +283,14 @@ pub(crate) fn framework_grid(
 /// has none.
 pub(crate) mod glyph_grid {
     use super::CELL;
-    use craft_behavior::{Metrics, PressPhase, Sense};
-    use craft_ui_widgets::contract::{Common, Component, Cx, Input, MeasureCx, NoValue, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role};
-    use craft_ui_widgets::runtime::env::Label;
-    use craft_ui_widgets::runtime::focus::KeyUse;
-    use craft_ui_widgets::style::{ComponentStyle, StyleCx};
+    use waraq_behavior::{Metrics, PressPhase, Sense};
+    use waraq_ui_widgets::contract::{Common, Component, Cx, Input, MeasureCx, NoValue, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role};
+    use waraq_ui_widgets::runtime::env::Label;
+    use waraq_ui_widgets::runtime::focus::KeyUse;
+    use waraq_ui_widgets::style::{ComponentStyle, StyleCx};
     use egui::{Rect, Vec2, pos2, vec2};
 
-    const AREA: craft_behavior::PartKey = craft_behavior::PartKey::new("glyphs");
+    const AREA: waraq_behavior::PartKey = waraq_behavior::PartKey::new("glyphs");
 
     /// The look of the grid: no surface of its own, the painting is the grid's.
     #[derive(Clone, Debug, PartialEq)]
@@ -318,7 +318,7 @@ pub(crate) mod glyph_grid {
     }
 
     /// The characters of a face in a grid of `cols` columns, drawn from `texture`.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     #[component(content_painter)]
     pub(crate) struct GlyphGrid {
         #[common]
@@ -416,7 +416,7 @@ mod tests {
 
     #[test]
     fn the_grid_leaves_room_for_the_scroll_bar() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let ctx = crate::test_window::context();
         crate::theme::install_fonts(&ctx, "");
@@ -457,7 +457,7 @@ mod tests {
 #[cfg(test)]
 mod framework_actions_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded};
     use egui::{Event, Key, Modifiers, PointerButton, Rect};
     use egui_kittest::{
         Harness,
@@ -473,15 +473,15 @@ mod framework_actions_tests {
     }
 
     fn text_app() -> (DesignApp, Value, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 1, "facingPages": false})).unwrap();
         let first = app.run("frame.create", json!({"rect": [72,72,372,300], "content": "text", "text": "first row\nsecond row"})).unwrap();
         let other = app.run("frame.create", json!({"rect": [390,72,590,300], "content": "text", "text": "other story"})).unwrap();
         app.run("text.select", json!({"story": first["story"], "anchor": 0, "focus": 0})).unwrap();
-        app.run("type.char", json!({"attrs": {"fontFamily": designcraft_fonts::DEFAULT_FAMILY, "fontStyle": "Regular"}})).unwrap();
-        let db = designcraft_fonts::FontDb::global();
-        let face = db.face(designcraft_fonts::DEFAULT_FAMILY, "Regular");
-        assert_eq!(face.family, designcraft_fonts::DEFAULT_FAMILY);
+        app.run("type.char", json!({"attrs": {"fontFamily": designwaraq_fonts::DEFAULT_FAMILY, "fontStyle": "Regular"}})).unwrap();
+        let db = designwaraq_fonts::FontDb::global();
+        let face = db.face(designwaraq_fonts::DEFAULT_FAMILY, "Regular");
+        assert_eq!(face.family, designwaraq_fonts::DEFAULT_FAMILY);
         assert!(!face.is_placeholder());
         for c in ['A', 'B', 'é', '\'', '"', ' '] {
             assert!(face.covers(c), "real fixture requires U+{:04X}", u32::from(c));
@@ -496,7 +496,7 @@ mod framework_actions_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "requires already-installed {family}, no install/tofu/locale skip");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family) && !face.is_placeholder());
@@ -511,7 +511,7 @@ mod framework_actions_tests {
         ];
         let mut covered = std::collections::BTreeSet::new();
         for key in keys {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| designwaraq_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
                 assert!(face.covers(c), "{family} lacks Glyphs U+{:04X} from {key}", u32::from(c));
                 covered.insert(c);
             }
@@ -547,7 +547,7 @@ mod framework_actions_tests {
                     }
                 }
                 let region = ui.scope_id();
-                let (_, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut rig.app, ui));
+                let (_, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut rig.app, ui));
                 rig.parent = ui.min_rect();
                 if recorded.is_some() {
                     rig.recorded = recorded;
@@ -742,7 +742,7 @@ mod framework_actions_tests {
         let before = h.state().app.session.active().unwrap().doc.clone();
         let history = undo_len(&h);
         let start = h.state().app.session.journal.len();
-        assert_eq!(panel_state(&h).family, designcraft_fonts::DEFAULT_FAMILY);
+        assert_eq!(panel_state(&h).family, designwaraq_fonts::DEFAULT_FAMILY);
         assert_eq!(panel_state(&h).style, "Regular");
         let name = label(&h, "Font Style");
         assert!(!component(&h, "Select", &name).facts.unwrap().disabled);
@@ -752,7 +752,7 @@ mod framework_actions_tests {
                 .has_popup()
                 .is_some()
         );
-        let styles = super::super::fonts(&h.state().app).styles(designcraft_fonts::DEFAULT_FAMILY);
+        let styles = super::super::fonts(&h.state().app).styles(designwaraq_fonts::DEFAULT_FAMILY);
         for desired in ["Bold", "Italic"] {
             let at = styles.iter().position(|s| s == desired).expect("real bundled family supplies the fixture style");
             tab_to(&mut h, egui::accesskit::Role::ComboBox, Some(&name));
@@ -866,7 +866,7 @@ mod framework_actions_tests {
         }
         let fonts = super::super::fonts(&h.state().app);
         let ui_face = fonts.face("Source Sans 3", "Regular");
-        let grid_face = fonts.face(designcraft_fonts::DEFAULT_FAMILY, "Regular");
+        let grid_face = fonts.face(designwaraq_fonts::DEFAULT_FAMILY, "Regular");
         assert_eq!(ui_face.family, "Source Sans 3");
         assert!(!ui_face.is_placeholder());
         let absent = ui_face
@@ -1150,7 +1150,7 @@ mod framework_actions_tests {
             let history = app.session.active().unwrap().history.undo.len();
             let h = harness(app);
             let st = panel_state(&h);
-            assert_eq!(st.family, if text_cursor { "Source Sans 3" } else { designcraft_fonts::DEFAULT_FAMILY });
+            assert_eq!(st.family, if text_cursor { "Source Sans 3" } else { designwaraq_fonts::DEFAULT_FAMILY });
             assert_eq!(st.style, if text_cursor { "Italic" } else { "Regular" });
             assert_eq!(undo_len(&h), history);
             assert!(Arc::ptr_eq(&h.state().app.session.active().unwrap().doc, &before));

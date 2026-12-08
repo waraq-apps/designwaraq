@@ -1,4 +1,4 @@
-//! File › New › Document on the craft framework's dialog host: the preset tabs over the cards, the chosen preset's
+//! File › New › Document on the waraq framework's dialog host: the preset tabs over the cards, the chosen preset's
 //! details beside them, and Preview with the status line in the footer. The form edits the same draft fields the
 //! browser window does, so Create and Close go through the host to [`create`](super::create) and the dialog's cancel.
 
@@ -8,28 +8,28 @@ use super::{
 use crate::DesignApp;
 use crate::dialogs::Dialog;
 use crate::dialogs::framework::Form;
-use craft_behavior::ColumnWidth;
-use craft_behavior::{DisplayOrder, ItemSource, Mixed, Selection, SelectionChange, keyed};
-use craft_ui::patterns::form_dialogs::PresetCardLook;
-use craft_ui_panels::sections::Section;
-use craft_ui_widgets::buttons::{Button, IconButton, ToggleButton};
-use craft_ui_widgets::choice::{Checkbox, Segmented};
-use craft_ui_widgets::contract::{
+use waraq_behavior::ColumnWidth;
+use waraq_behavior::{DisplayOrder, ItemSource, Mixed, Selection, SelectionChange, keyed};
+use waraq_ui::patterns::form_dialogs::PresetCardLook;
+use waraq_ui_panels::sections::Section;
+use waraq_ui_widgets::buttons::{Button, IconButton, ToggleButton};
+use waraq_ui_widgets::choice::{Checkbox, Segmented};
+use waraq_ui_widgets::contract::{
     Bind, CollectionEvent, Entry, FieldLayout, Gap, Pad, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
 };
-use craft_ui_widgets::display::{Divider, Shade, Text};
-use craft_ui_widgets::form::Field;
-use craft_ui_widgets::layout::CellAlign;
-use craft_ui_widgets::layout_components::{Grid, Row, Stack};
-use craft_ui_widgets::list::ThumbAspect;
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::popover::Popover;
-use craft_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec};
-use craft_ui_widgets::style::{SurfaceKind, TypeRole, UiTokens};
-use craft_ui_widgets::tabs::{Tab, TabKind, TabStrip};
-use craft_ui_widgets::text::{NumberField, StepArrows, TextField};
-use craft_ui_widgets::tile_grid::{CardText, GridZoom, Tile, TileGrid};
-use designcraft_geom::Unit;
+use waraq_ui_widgets::display::{Divider, Shade, Text};
+use waraq_ui_widgets::form::Field;
+use waraq_ui_widgets::layout::CellAlign;
+use waraq_ui_widgets::layout_components::{Grid, Row, Stack};
+use waraq_ui_widgets::list::ThumbAspect;
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::popover::Popover;
+use waraq_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec};
+use waraq_ui_widgets::style::{SurfaceKind, TypeRole, UiTokens};
+use waraq_ui_widgets::tabs::{Tab, TabKind, TabStrip};
+use waraq_ui_widgets::text::{NumberField, StepArrows, TextField};
+use waraq_ui_widgets::tile_grid::{CardText, GridZoom, Tile, TileGrid};
+use designwaraq_geom::Unit;
 use egui::{Color32, Rect, Ui};
 use serde_json::{Value, json};
 use std::borrow::Cow;
@@ -77,7 +77,7 @@ const CARD_THUMB_SIDE: f32 = 160.0;
 const CARD_ZOOM: f64 = (CARD_PICTURE_SIDE / CARD_THUMB_SIDE) as f64;
 
 /// One of the app's icons, by its name in `crate::icons`.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct AppIcon(&'static str);
 
 impl Glyph for AppIcon {
@@ -266,7 +266,7 @@ fn presets(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> bool {
     let saved = tab == "saved";
     // The cards' look, set at the app's root (`PresetCardLook::OutlineStrong`): the preset's name in the strong body type,
     // as the framework's New Document pattern shows its cards in that look.
-    let card_text = match craft_ui::runtime::env::Env::of(ui).get::<PresetCardLook>() {
+    let card_text = match waraq_ui::runtime::env::Env::of(ui).get::<PresetCardLook>() {
         PresetCardLook::OutlineStrong => CardText::PresetStrong,
         PresetCardLook::Page => CardText::Page,
         _ => CardText::Preset,
@@ -360,7 +360,7 @@ fn measure_text(ui: &mut Ui, d: &mut Dialog, key: &str, label: String) -> bool {
     });
     if let Some(by) = stepped {
         let value = measure(d, key).unwrap_or(0.0) + by;
-        d.fields.insert(key.into(), Value::String(designcraft_geom::units::format_measure(value.max(0.0), unit)));
+        d.fields.insert(key.into(), Value::String(designwaraq_geom::units::format_measure(value.max(0.0), unit)));
         return true;
     }
     changed
@@ -588,7 +588,7 @@ mod tests {
 
     /// New Document open over an installed framework, in English, shown by the app's dialog router every frame.
     fn harness() -> Harness<'static, DesignApp> {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("app.newDocumentDialog", json!({})).unwrap();
         let ctx = egui::Context::default();

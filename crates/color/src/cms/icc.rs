@@ -1,9 +1,9 @@
-//! ICC profiles through `craft-cms` (pure Rust): built-in RGB and CMYK spaces and user-supplied
+//! ICC profiles through `waraq-cms` (pure Rust): built-in RGB and CMYK spaces and user-supplied
 //! `.icc` files.
 
 use std::sync::{Arc, OnceLock};
 
-use craft_cms::{Builtin, ColorSpace, Profile, Transform, TransformOptions};
+use waraq_cms::{Builtin, ColorSpace, Profile, Transform, TransformOptions};
 
 use super::lab::Lab;
 use super::{CmsError, Intent, ProfileKind};
@@ -157,7 +157,7 @@ fn builtin(name: &str, b: Builtin) -> Option<IccProfile> {
     }
 }
 
-/// Built-in RGB working spaces from craft-cms's built-in profiles.
+/// Built-in RGB working spaces from waraq-cms's built-in profiles.
 pub fn builtin_rgb(name: &str) -> Option<IccProfile> {
     let b = match name {
         super::ADOBE_RGB => Builtin::AdobeRgbCompat,

@@ -3,18 +3,18 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
-use craft_idml::model::{TopLevelKind as TopKind, TopLevelNode};
-use designcraft_color::cms::lab;
-use designcraft_color::{Color, ColorType, Gradient, GradientKind, GradientStop, Swatch, SwatchValue, swatch};
-use designcraft_doc::{
+use waraq_idml::model::{TopLevelKind as TopKind, TopLevelNode};
+use designwaraq_color::cms::lab;
+use designwaraq_color::{Color, ColorType, Gradient, GradientKind, GradientStop, Swatch, SwatchValue, swatch};
+use designwaraq_doc::{
     Asset, AssetId, BaselineGrid, CellRange, CharAttrs, CharFormat, CharRun, CharacterStyle, Columns, ColumnsKind, Content, DirectionalFeather,
     DocSettings, Document, DropShadow, Effects, Fill, GradientFeather, GridAlign, GridRelative, Guide, Item, ItemId, Kerning, LAYER_COLORS, Layer,
     LayerId, ListType, Margins, ObjectStyle, Orientation, Page, PageId, PageSide, ParaAttrs, ParaFormat, ParagraphStyle, ParentInfo, RowHeightMode,
     Rule, Section, Shape, SpanColumns, Spread, SpreadId, Story, StoryId, Stroke, Styles, TabStop, Table, TextFrame, TextFrameOptions, TextWrap,
     story as st,
 };
-use designcraft_geom::corners::{Corner, CornerOptions};
-use designcraft_geom::{Affine, Anchor, PathData, Point, Rect, SubPath};
+use designwaraq_geom::corners::{Corner, CornerOptions};
+use designwaraq_geom::{Affine, Anchor, PathData, Point, Rect, SubPath};
 
 use crate::names::{self, CHAR_BUILTINS, OBJECT_BUILTINS, PARA_BUILTINS, unescape_id};
 use crate::xml::El;
@@ -41,7 +41,7 @@ use text_attrs::mojikumi_row;
 use values::{nums, xmp_date};
 
 fn top_el(node: &TopLevelNode) -> El {
-    crate::xml::from_craft(node.to_el())
+    crate::xml::from_waraq(node.to_el())
 }
 
 fn top_els_of(top: &[TopLevelNode], kind: TopKind) -> impl Iterator<Item = El> + '_ {
@@ -99,9 +99,9 @@ pub fn import_idml_report_with_previews(
     if im.repaired_tab_lists > 0 {
         warnings.push(format!(
             "tab lists repaired to fit the limits (at most {} stops, finite positions up to {} in, leaders of at most {} characters, one stop per position): {}",
-            designcraft_doc::MAX_TAB_STOPS,
-            designcraft_doc::MAX_TAB_POSITION / 72.0,
-            designcraft_doc::MAX_TAB_LEADER,
+            designwaraq_doc::MAX_TAB_STOPS,
+            designwaraq_doc::MAX_TAB_POSITION / 72.0,
+            designwaraq_doc::MAX_TAB_LEADER,
             im.repaired_tab_lists,
         ));
     }
@@ -163,18 +163,18 @@ struct Importer<'r> {
     hidden_colors: HashMap<String, Color>,
     /// Unnamed swatches (gradients) added on first use.
     hidden_swatches: HashMap<String, Swatch>,
-    color_groups: Vec<designcraft_doc::ColorGroup>,
-    conditions: Vec<designcraft_doc::Condition>,
+    color_groups: Vec<designwaraq_doc::ColorGroup>,
+    conditions: Vec<designwaraq_doc::Condition>,
     condition_names: HashMap<String, String>,
-    inks: designcraft_doc::InkManager,
-    stroke_styles: Vec<designcraft_doc::StrokeStyleDef>,
+    inks: designwaraq_doc::InkManager,
+    stroke_styles: Vec<designwaraq_doc::StrokeStyleDef>,
     styles: Styles,
     composite_names: HashMap<String, String>,
     mojikumi_names: HashMap<String, String>,
-    kinsoku: HashMap<String, designcraft_doc::cjk::Kinsoku>,
+    kinsoku: HashMap<String, designwaraq_doc::cjk::Kinsoku>,
     para_names: HashMap<String, String>,
     char_names: HashMap<String, String>,
-    lists: Vec<designcraft_doc::NumberedList>,
+    lists: Vec<designwaraq_doc::NumberedList>,
     object_names: HashMap<String, String>,
     cell_names: HashMap<String, String>,
     table_names: HashMap<String, String>,
@@ -202,13 +202,13 @@ struct Importer<'r> {
     item_ids: HashMap<String, ItemId>,
     assets: BTreeMap<AssetId, Arc<Asset>>,
     /// Content lookup for `assets`, so each placed graphic doesn't compare against every earlier one.
-    asset_index: designcraft_doc::AssetIndex,
+    asset_index: designwaraq_doc::AssetIndex,
     /// Assets read from a link path at a page and crop, so later placements of that path, page
     /// and crop reuse them unread.
-    linked_assets: HashMap<(String, u32, designcraft_doc::PdfCrop), AssetId>,
+    linked_assets: HashMap<(String, u32, designwaraq_doc::PdfCrop), AssetId>,
     ctx: ItemCtx,
     sections: Vec<Section>,
-    footnote_options: designcraft_doc::FootnoteOptions,
+    footnote_options: designwaraq_doc::FootnoteOptions,
     /// Text destination Self → anchor id.
     anchor_ids: HashMap<String, u64>,
     /// Cross-reference source Self → (story, index in its cross-references).
@@ -233,12 +233,12 @@ struct Importer<'r> {
     links: Vec<(String, String, String)>,
     /// Cross-reference format Self → name.
     xref_format_names: HashMap<String, String>,
-    xref_formats: Vec<designcraft_doc::XrefFormat>,
+    xref_formats: Vec<designwaraq_doc::XrefFormat>,
     /// Index topic Self → topic path and per-level sort keys; topic cross-references.
-    index_topics: HashMap<String, craft_idml::model::IndexTopicPath>,
-    index_xrefs: Vec<designcraft_doc::IndexRef>,
+    index_topics: HashMap<String, waraq_idml::model::IndexTopicPath>,
+    index_xrefs: Vec<designwaraq_doc::IndexRef>,
     /// The file's text variables (`None`: it defines none) and their Self → index.
-    text_vars: Option<Vec<designcraft_doc::vars::TextVariable>>,
+    text_vars: Option<Vec<designwaraq_doc::vars::TextVariable>>,
     text_var_ids: HashMap<String, usize>,
     /// The Self of each cross-reference page number variable (`XrefPageNumberType`).
     xref_page_vars: HashSet<String>,
@@ -247,12 +247,12 @@ struct Importer<'r> {
     modified: Option<i64>,
     /// Tab lists [`TabStop::sanitized_list`] had to repair (an import warning).
     repaired_tab_lists: usize,
-    toc: Option<designcraft_doc::Toc>,
+    toc: Option<designwaraq_doc::Toc>,
 }
 
 impl<'r> Importer<'r> {
     fn new(read_link: &'r dyn Fn(&str) -> Option<Vec<u8>>, previews: &'r HashMap<String, Arc<Vec<u8>>>) -> Self {
-        let specials: Vec<Swatch> = designcraft_color::default_swatches().into_iter().filter(|s| s.locked).collect();
+        let specials: Vec<Swatch> = designwaraq_color::default_swatches().into_iter().filter(|s| s.locked).collect();
         let mut swatch_names = HashMap::new();
         swatch_names.insert("Swatch/None".to_string(), swatch::NONE.to_string());
         swatch_names.insert("Color/Paper".to_string(), swatch::PAPER.to_string());
@@ -304,7 +304,7 @@ impl<'r> Importer<'r> {
             page_index: HashMap::new(),
             item_ids: HashMap::new(),
             assets: BTreeMap::new(),
-            asset_index: designcraft_doc::AssetIndex::new(),
+            asset_index: designwaraq_doc::AssetIndex::new(),
             linked_assets: HashMap::new(),
             ctx: ItemCtx { threads: Vec::new() },
             sections: Vec::new(),
@@ -319,7 +319,7 @@ impl<'r> Importer<'r> {
             other_dests: HashMap::new(),
             links: Vec::new(),
             xref_format_names: HashMap::new(),
-            xref_formats: designcraft_doc::xref::default_formats(),
+            xref_formats: designwaraq_doc::xref::default_formats(),
             index_topics: HashMap::new(),
             index_xrefs: Vec::new(),
             text_vars: None,
@@ -345,7 +345,7 @@ impl<'r> Importer<'r> {
                 TopKind::DocumentPreference => self.doc_prefs(&e),
                 TopKind::TransparencyPreference => {
                     if let Some(v) = e.get("BlendingSpace") {
-                        self.settings.blend_space = if v == "RGB" { designcraft_doc::BlendSpace::Rgb } else { designcraft_doc::BlendSpace::Cmyk };
+                        self.settings.blend_space = if v == "RGB" { designwaraq_doc::BlendSpace::Rgb } else { designwaraq_doc::BlendSpace::Cmyk };
                     }
                 }
                 TopKind::TextPreference => {
@@ -370,7 +370,7 @@ impl<'r> Importer<'r> {
                         let Some(u) = e.get(attr) else { continue };
                         let unit = names::unit_in(u).unwrap_or_else(|| {
                             self.warnings.push(format!("{ruler} ruler units `{u}` are not available; read as points"));
-                            designcraft_geom::Unit::Points
+                            designwaraq_geom::Unit::Points
                         });
                         if ruler == "horizontal" {
                             self.settings.horizontal_units = unit;
@@ -382,9 +382,9 @@ impl<'r> Importer<'r> {
                         self.settings.keyboard_increment = v;
                     }
                     match e.get("RulerOrigin") {
-                        Some("PageOrigin") => self.settings.ruler_origin = designcraft_doc::RulerOrigin::Page,
-                        Some("SpineOrigin") => self.settings.ruler_origin = designcraft_doc::RulerOrigin::Spine,
-                        Some("SpreadOrigin") => self.settings.ruler_origin = designcraft_doc::RulerOrigin::Spread,
+                        Some("PageOrigin") => self.settings.ruler_origin = designwaraq_doc::RulerOrigin::Page,
+                        Some("SpineOrigin") => self.settings.ruler_origin = designwaraq_doc::RulerOrigin::Spine,
+                        Some("SpreadOrigin") => self.settings.ruler_origin = designwaraq_doc::RulerOrigin::Spread,
                         _ => {}
                     }
                 }
@@ -412,7 +412,7 @@ impl<'r> Importer<'r> {
             }
             let entries = e
                 .find_all("CompositeFontEntry")
-                .map(|c| designcraft_doc::cjk::CompositeFontEntry {
+                .map(|c| designwaraq_doc::cjk::CompositeFontEntry {
                     name: c.get("Name").unwrap_or("").into(),
                     characters: c.get("CustomCharacters").unwrap_or("").into(),
                     family: c.prop("AppliedFont").as_deref().and_then(names::font_family_in).unwrap_or_default(),
@@ -426,7 +426,7 @@ impl<'r> Importer<'r> {
                     scale_option: c.boolean("ScaleOption").unwrap_or(true),
                 })
                 .collect();
-            self.styles.composite_fonts.push(designcraft_doc::cjk::CompositeFont { name, entries });
+            self.styles.composite_fonts.push(designwaraq_doc::cjk::CompositeFont { name, entries });
         }
     }
 
@@ -435,7 +435,7 @@ impl<'r> Importer<'r> {
             if e.get("CantBeginLineChars").is_some() || e.get("CantEndLineChars").is_some() {
                 self.kinsoku.insert(
                     e.get("Self").unwrap_or("").into(),
-                    designcraft_doc::cjk::Kinsoku {
+                    designwaraq_doc::cjk::Kinsoku {
                         name: e.get("Name").unwrap_or("").into(),
                         no_start: e.get("CantBeginLineChars").unwrap_or("").into(),
                         no_end: e.get("CantEndLineChars").unwrap_or("").into(),
@@ -454,7 +454,7 @@ impl<'r> Importer<'r> {
             } else {
                 Vec::new()
             };
-            self.styles.mojikumi_tables.push(designcraft_doc::cjk::MojikumiTable {
+            self.styles.mojikumi_tables.push(designwaraq_doc::cjk::MojikumiTable {
                 name: unescape_id(e.get("Name").unwrap_or("")),
                 based_on: e.get("BasedOnMojikumiSet").unwrap_or("").into(),
                 overrides,
@@ -463,7 +463,7 @@ impl<'r> Importer<'r> {
         Ok(())
     }
 
-    fn run(&mut self, _root: &craft_idml::model::Values, top: &[TopLevelNode]) -> Result<()> {
+    fn run(&mut self, _root: &waraq_idml::model::Values, top: &[TopLevelNode]) -> Result<()> {
         self.read_preferences(top);
         self.read_composite_fonts(top);
         self.read_cjk_tables(top)?;
@@ -521,7 +521,7 @@ impl<'r> Importer<'r> {
         }
         self.read_hyperlinks(top);
         if let Some(ix) = top_els_of(top, TopKind::Index).next() {
-            let index = craft_idml::model::IndexDocument::from_el(&crate::xml::to_craft(&ix));
+            let index = waraq_idml::model::IndexDocument::from_el(&crate::xml::to_waraq(&ix));
             self.index_topics = index.topics;
             for reference in index.cross_references {
                 let target = reference
@@ -530,12 +530,12 @@ impl<'r> Importer<'r> {
                     .and_then(|id| self.index_topics.get(id))
                     .map(|topic| topic.path.join(": "))
                     .unwrap_or_default();
-                use designcraft_doc::index::IndexRange as R;
+                use designwaraq_doc::index::IndexRange as R;
                 let range = match reference.reference_type.as_deref() {
                     Some("SeeAlso") | Some("SeeAlsoHerein") => R::SeeAlso(target),
                     _ => R::See(target),
                 };
-                self.index_xrefs.push(designcraft_doc::IndexRef { topics: reference.from.path, sort: reference.from.sort, range });
+                self.index_xrefs.push(designwaraq_doc::IndexRef { topics: reference.from.path, sort: reference.from.sort, range });
             }
         }
         for e in top_els_of(top, TopKind::TextVariable) {
@@ -566,7 +566,7 @@ impl<'r> Importer<'r> {
             }
         }
         // Parent spreads: ids first (pages reference other parents).
-        let masters: Vec<craft_idml::model::Spread> =
+        let masters: Vec<waraq_idml::model::Spread> =
             top.iter().filter(|node| node.kind == TopKind::MasterSpread).filter_map(|node| node.spread().cloned()).collect();
         let mut master_ids = Vec::new();
         for m in &masters {
@@ -702,9 +702,9 @@ impl<'r> Importer<'r> {
     /// they name have been read. A link whose source or destination is not in the file is
     /// dropped: a source that names no item is nothing to click, and a destination that resolves
     /// to nothing would be a link that goes nowhere.
-    fn hyperlink_list(&mut self) -> Vec<designcraft_doc::Hyperlink> {
-        use designcraft_doc::{HyperlinkDest as D, HyperlinkSource as S};
-        let mut out: Vec<designcraft_doc::Hyperlink> = Vec::new();
+    fn hyperlink_list(&mut self) -> Vec<designwaraq_doc::Hyperlink> {
+        use designwaraq_doc::{HyperlinkDest as D, HyperlinkSource as S};
+        let mut out: Vec<designwaraq_doc::Hyperlink> = Vec::new();
         for (name, src, dest) in std::mem::take(&mut self.links) {
             // A cross-reference's source is its own kind and is joined to its anchor elsewhere.
             if self.xref_srcs.contains_key(&src) {
@@ -767,13 +767,13 @@ impl<'r> Importer<'r> {
                 },
             };
             let name = if name.is_empty() { dest.label() } else { name };
-            out.push(designcraft_doc::Hyperlink { id: self.alloc(), name, source, dest });
+            out.push(designwaraq_doc::Hyperlink { id: self.alloc(), name, source, dest });
         }
         out
     }
 
     /// The finished document, and the warnings raised while finishing it.
-    fn finish(mut self, root: &craft_idml::model::Values) -> Result<(Document, Vec<String>)> {
+    fn finish(mut self, root: &waraq_idml::model::Values) -> Result<(Document, Vec<String>)> {
         let title = root.get("Name").map(|n| n.trim_end_matches(".indd").to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| "Untitled".into());
         if self.spreads.is_empty() {
             return Err(IdmlError::Invalid("document has no spreads".into()));
@@ -807,11 +807,11 @@ impl<'r> Importer<'r> {
             user_words: vec![],
             hyphenation_exceptions: vec![],
             toc: self.toc.take(),
-            text_variables: self.text_vars.take().unwrap_or_else(designcraft_doc::vars::defaults),
+            text_variables: self.text_vars.take().unwrap_or_else(designwaraq_doc::vars::defaults),
             footnote_options: std::mem::take(&mut self.footnote_options),
             xref_formats: std::mem::take(&mut self.xref_formats),
             index: None,
-            created: self.created.unwrap_or_else(designcraft_doc::vars::now),
+            created: self.created.unwrap_or_else(designwaraq_doc::vars::now),
             modified: self.modified.unwrap_or(0),
             next_id: self.next_id,
             font_scope: 0,
@@ -821,7 +821,7 @@ impl<'r> Importer<'r> {
         // to IDML -- but PDF export finds a link's frame among the spreads' items, where an
         // anchored frame is not, so the PDF would leave it out without a word. Say so here.
         for h in &d.hyperlinks {
-            if let designcraft_doc::HyperlinkSource::Item { id } = h.source
+            if let designwaraq_doc::HyperlinkSource::Item { id } = h.source
                 && d.find(id).is_none()
             {
                 self.warnings.push(format!(

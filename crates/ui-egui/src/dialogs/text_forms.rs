@@ -14,21 +14,21 @@
 use super::Dialog;
 use super::framework::Form;
 use crate::DesignApp;
-use craft_behavior::{ColumnWidth, DisplayOrder, EditEvent, ItemSource, Mixed, Selection};
-use craft_theme::variant::Tone;
-use craft_ui_panels::sections::GroupBox;
-use craft_ui_widgets::choice::{Checkbox, Segmented};
-use craft_ui_widgets::contract::{Bind, Entry, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
-use craft_ui_widgets::display::{Shade, Text};
-use craft_ui_widgets::form::{Field, FieldGroup};
-use craft_ui_widgets::layout::empty_cell;
-use craft_ui_widgets::layout_components::{Grid, Row, Stack};
-use craft_ui_widgets::list::{List, ListRow};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::style::SurfaceKind;
-use craft_ui_widgets::text::{NumberField, StepArrows, TextField};
-use craft_ui_widgets::value_drag::Slider;
-use designcraft_geom::{Unit, format_measure, units::parse_measure};
+use waraq_behavior::{ColumnWidth, DisplayOrder, EditEvent, ItemSource, Mixed, Selection};
+use waraq_theme::variant::Tone;
+use waraq_ui_panels::sections::GroupBox;
+use waraq_ui_widgets::choice::{Checkbox, Segmented};
+use waraq_ui_widgets::contract::{Bind, Entry, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
+use waraq_ui_widgets::display::{Shade, Text};
+use waraq_ui_widgets::form::{Field, FieldGroup};
+use waraq_ui_widgets::layout::empty_cell;
+use waraq_ui_widgets::layout_components::{Grid, Row, Stack};
+use waraq_ui_widgets::list::{List, ListRow};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::style::SurfaceKind;
+use waraq_ui_widgets::text::{NumberField, StepArrows, TextField};
+use waraq_ui_widgets::value_drag::Slider;
+use designwaraq_geom::{Unit, format_measure, units::parse_measure};
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -295,15 +295,15 @@ pub(super) fn choice(ui: &mut Ui, d: &mut Dialog, a: &Attrs, key: &str, label: &
 /// with its colour chip.
 pub(super) struct Swatches<'a> {
     options: Vec<(Value, String)>,
-    doc: Option<&'a designcraft_doc::Document>,
+    doc: Option<&'a designwaraq_doc::Document>,
 }
 
 impl<'a> Swatches<'a> {
     /// The visible swatches of `doc`; `text_color` names the entry for the text's own colour when there is one.
-    pub(super) fn new(doc: Option<&'a designcraft_doc::Document>, text_color: Option<String>) -> Self {
+    pub(super) fn new(doc: Option<&'a designwaraq_doc::Document>, text_color: Option<String>) -> Self {
         let mut options = Vec::new();
         if let Some(caption) = text_color {
-            options.push((json!(designcraft_doc::TEXT_COLOR), caption));
+            options.push((json!(designwaraq_doc::TEXT_COLOR), caption));
         }
         options.extend(doc.into_iter().flat_map(|doc| doc.swatches.iter().filter(|w| !w.hidden).map(|w| (json!(w.name), w.name.clone()))));
         Swatches { options, doc }
@@ -312,7 +312,7 @@ impl<'a> Swatches<'a> {
 
 impl<'a> Swatches<'a> {
     /// The visible swatches of `doc` after `first`, entries of the menu's own (a blank one, the text's own colour).
-    pub(super) fn with_entries(doc: Option<&'a designcraft_doc::Document>, first: Vec<(Value, String)>) -> Self {
+    pub(super) fn with_entries(doc: Option<&'a designwaraq_doc::Document>, first: Vec<(Value, String)>) -> Self {
         let mut menu = Swatches::new(doc, None);
         menu.options.splice(0..0, first);
         menu
@@ -333,7 +333,7 @@ pub(super) fn swatch_value(ui: &mut Ui, salt: &str, label: &str, menu: &Swatches
         .options
         .iter()
         .map(|(value, _)| {
-            let name = value.as_str().filter(|name| *name != designcraft_doc::TEXT_COLOR)?;
+            let name = value.as_str().filter(|name| *name != designwaraq_doc::TEXT_COLOR)?;
             menu.doc.map(|doc| crate::widgets::swatch_colors(doc, name, 1.0))
         })
         .collect();
@@ -341,7 +341,7 @@ pub(super) fn swatch_value(ui: &mut Ui, salt: &str, label: &str, menu: &Swatches
         .keeps_name(true)
         .id_salt(("text_form_swatch", salt.to_owned()))
         .enabled(enabled)
-        .picture(move |index: &usize, cx: &craft_ui_widgets::primitives::ContentPainterCx, rect: egui::Rect| {
+        .picture(move |index: &usize, cx: &waraq_ui_widgets::primitives::ContentPainterCx, rect: egui::Rect| {
             if let Some(Some((color, gradient))) = chips.get(*index) {
                 crate::widgets::paint_chip(&cx.painter, rect, *color, *gradient);
             }
@@ -382,12 +382,12 @@ pub(super) fn line(ui: &mut Ui, text: &str) {
 
 /// A bold heading over a group of controls.
 pub(super) fn heading(ui: &mut Ui, text: &str) {
-    Text::new(text.to_owned()).role(craft_ui_widgets::style::TypeRole::BodyStrong).show(ui);
+    Text::new(text.to_owned()).role(waraq_ui_widgets::style::TypeRole::BodyStrong).show(ui);
 }
 
 /// A push button; whether it was clicked.
 pub(super) fn push(ui: &mut Ui, salt: &str, label: &str, enabled: bool) -> bool {
-    craft_ui_widgets::buttons::Button::new(label.to_owned()).id_salt(("text_form_button", salt.to_owned())).enabled(enabled).show(ui).clicked()
+    waraq_ui_widgets::buttons::Button::new(label.to_owned()).id_salt(("text_form_button", salt.to_owned())).enabled(enabled).show(ui).clicked()
 }
 
 /// A picker over `options` as (value, caption) for the current `value`; the value picked in this pass. A value none of them
@@ -492,8 +492,8 @@ fn style_options(app: &DesignApp, character: bool) -> Vec<(Value, String)> {
             }
         })
         .unwrap_or_default();
-    if character && !names.iter().any(|n| n == designcraft_doc::NO_CHAR_STYLE) {
-        names.insert(0, designcraft_doc::NO_CHAR_STYLE.to_owned());
+    if character && !names.iter().any(|n| n == designwaraq_doc::NO_CHAR_STYLE) {
+        names.insert(0, designwaraq_doc::NO_CHAR_STYLE.to_owned());
     }
     names.into_iter().map(|name| (json!(name), crate::i18n::style_name(lang, &name).to_string())).collect()
 }
@@ -617,7 +617,7 @@ fn paragraph_rules(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<b
 /// `current` holds the resolved `ruleAbove` and `ruleBelow`; each edit is stored as `{prefix}{rule}.{field}`, so OK changes
 /// only the fields edited.
 pub(crate) fn rules_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, prefix: &str, current: &Value) {
-    use designcraft_doc::StrokeType;
+    use designwaraq_doc::StrokeType;
     let lang = app.ui.language.as_str();
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let (h_units, v_units) =
@@ -647,7 +647,7 @@ pub(crate) fn rules_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, prefix: &
     let colors = Swatches::new(doc.map(|d| &**d), Some(tr("Text Color")));
     let swatches = Swatches::new(doc.map(|d| &**d), None);
     let gaps = !matches!(kind, StrokeType::Solid);
-    let gap_color = a.get(d, "gapColor").as_str().unwrap_or(designcraft_color::swatch::NONE).to_owned();
+    let gap_color = a.get(d, "gapColor").as_str().unwrap_or(designwaraq_color::swatch::NONE).to_owned();
     let widths = [(json!(true), tr("Column")), (json!(false), tr("Text"))];
     let tint = |value: Value| value.as_f64().map(|t| (t * 100.0).round() / 100.0);
     Stack::new().id_salt(("paragraph_rules", prefix.to_owned())).fill_width().show(ui, |ui, _| {
@@ -707,7 +707,7 @@ pub(crate) fn rules_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, prefix: &
                 field(ui, &tr("Gap Tint:"), "gapTint", |ui| {
                     // A full gap tint is left out of the rule's JSON: it reads 100%.
                     let shown = Some(a.get(d, "gapTint").as_f64().unwrap_or(1.0));
-                    let enabled = on && gaps && gap_color != designcraft_color::swatch::NONE;
+                    let enabled = on && gaps && gap_color != designwaraq_color::swatch::NONE;
                     if let Some(Some(v)) =
                         number_edit(ui, &a.field("gapTint"), &tr("Gap Tint:"), shown, &Spec::whole(0.0, 100.0).scaled(100.0).unit("%"), enabled)
                     {
@@ -906,7 +906,7 @@ fn insert_xref(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool>
             if cur_style != all && st.paras[pi].style != cur_style {
                 continue;
             }
-            let text = designcraft_doc::xref::clean(&st.text[r]);
+            let text = designwaraq_doc::xref::clean(&st.text[r]);
             if text.is_empty() {
                 continue;
             }
@@ -970,7 +970,7 @@ mod tests {
     /// The resolved Words with at Least of the paragraph `at` of the story.
     fn min_word(h: &Harness<'_, DesignApp>, story: u64, at: usize) -> u32 {
         let doc = &h.state().session.doc().unwrap().doc;
-        doc.styles.resolve_para(&doc.story(designcraft_doc::StoryId(story)).unwrap().paras[at]).0.hyph_min_word
+        doc.styles.resolve_para(&doc.story(designwaraq_doc::StoryId(story)).unwrap().paras[at]).0.hyph_min_word
     }
 
     /// Guards the Justification port: a percent typed in the framework form is stored as the fraction the attribute holds,

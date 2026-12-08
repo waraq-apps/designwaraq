@@ -4,12 +4,12 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use designcraft_color::BlendMode;
-use designcraft_doc::{
+use designwaraq_color::BlendMode;
+use designwaraq_doc::{
     AssetId, Content, Document, Effects, Fill, Guide, GuideSel, Item, ItemId, ItemLoc, Orientation, ParaFormat, Selection, Shape, SpreadRef, Story,
     StoryId, Stroke, TextFrame, TextFrameOptions, TextSel,
 };
-use designcraft_geom::{Affine, Point, Rect, Vec2, shapes};
+use designwaraq_geom::{Affine, Point, Rect, Vec2, shapes};
 use serde_json::{Value, json};
 
 use super::{
@@ -20,7 +20,7 @@ use crate::{Result, Session};
 
 /// `name` must be a swatch of the document: an unknown name would paint nothing. The error names
 /// the swatch it was probably meant to be (`Paper` → `[Paper]`, a different case).
-pub(crate) fn known_swatch(doc: &designcraft_doc::Document, name: &str, cmd: &str, key: &str) -> Result<()> {
+pub(crate) fn known_swatch(doc: &designwaraq_doc::Document, name: &str, cmd: &str, key: &str) -> Result<()> {
     if doc.swatch(name).is_some() {
         return Ok(());
     }
@@ -46,18 +46,18 @@ pub(crate) fn check_stroke_type_fields(v: &Value, base_kind: Option<&str>, cmd: 
 }
 
 /// A stroke type a command may set: a dash pattern as [`StrokeType::valid_dash_pattern`]
-/// accepts, 1 to [`MAX_DASH_ENTRIES`](designcraft_doc::MAX_DASH_ENTRIES) stripes that each
+/// accepts, 1 to [`MAX_DASH_ENTRIES`](designwaraq_doc::MAX_DASH_ENTRIES) stripes that each
 /// start at 0 or later, have a width above 0 and end inside the weight, or a stroke style
 /// the document defines whose own dash pattern or stripes pass the same checks.
-pub(crate) fn check_stroke_kind(doc: &Document, kind: &designcraft_doc::StrokeType, cmd: &str) -> Result<()> {
-    use designcraft_doc::StrokeType;
+pub(crate) fn check_stroke_kind(doc: &Document, kind: &designwaraq_doc::StrokeType, cmd: &str) -> Result<()> {
+    use designwaraq_doc::StrokeType;
     match kind {
         StrokeType::Dashed { pattern } if !StrokeType::valid_dash_pattern(pattern) => {
             Err(bad(cmd, "type: a dash `pattern` needs 1 to 64 lengths, each 0 or 0.1 to 10000 pt, not all 0"))
         }
         StrokeType::Stripes { bands }
             if bands.is_empty()
-                || bands.len() > designcraft_doc::MAX_DASH_ENTRIES
+                || bands.len() > designwaraq_doc::MAX_DASH_ENTRIES
                 || !bands
                     .iter()
                     .all(|(start, width)| start.is_finite() && width.is_finite() && *start >= 0.0 && *width > 0.0 && start + width <= 1.0 + 1e-9) =>
@@ -282,7 +282,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     return set_new_object(s, |c| {
                         std::mem::swap(&mut c.fill, &mut c.stroke);
                         std::mem::swap(&mut c.fill_tint, &mut c.stroke_tint);
-                        if c.stroke != designcraft_color::swatch::NONE && c.stroke_weight <= 0.0 {
+                        if c.stroke != designwaraq_color::swatch::NONE && c.stroke_weight <= 0.0 {
                             c.stroke_weight = Stroke::default().weight;
                         }
                     });
@@ -301,7 +301,7 @@ pub fn specs() -> Vec<CommandSpec> {
             |s, p| {
                 if nothing_targeted(s, p)? {
                     return set_new_object(s, |c| {
-                        let d = designcraft_doc::NewObjectColors::default();
+                        let d = designwaraq_doc::NewObjectColors::default();
                         (c.fill, c.fill_tint, c.stroke, c.stroke_tint) = (d.fill, d.fill_tint, d.stroke, d.stroke_tint);
                         if c.stroke_weight <= 0.0 {
                             c.stroke_weight = d.stroke_weight;
@@ -320,7 +320,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{swatch?, tint?: 0–1, weight?: 0–1000 pt, align?: center|inside|outside, type?: {kind: solid|dashed|dotted|thickThin|thinThick|thinThin|thickThick|thinThickThin|thickThinThick|wavy|hashed|stripes|style, pattern?: [dash, gap, …] (dashed: required, 1 to 64 lengths in points, each 0 or 0.1 to 10000, not all 0), bands?: [[start, width], …] (stripes: required, 1 to 64 bands as fractions of stroke weight, width above 0, ending inside 0–1), name?: string (style: required, a stroke style of the document)} (other kinds take no extra fields; unknown type fields are errors), cap?: butt|round|projecting, join?: miter|round|bevel, miterLimit?: 1–500, start?, end?: none|simple|simpleWide|triangle|triangleWide|barbed|curved|circle|circleSolid|square|squareSolid|bar, gapSwatch?, gapTint?: 0–1, gapOverprint?: bool, ids?} (a value out of range or not listed is an error). With nothing selected: the stroke of new shapes",
             has_doc,
             |s, p| {
-                let kind: Option<designcraft_doc::StrokeType> = p
+                let kind: Option<designwaraq_doc::StrokeType> = p
                     .get("type")
                     .map(|v| {
                         check_stroke_type_fields(v, None, "object.stroke")?;
@@ -388,7 +388,7 @@ pub fn specs() -> Vec<CommandSpec> {
                             || end.is_some());
                     return set_new_object(s, |c| {
                         let mut st = c.to_stroke();
-                        if st.swatch == designcraft_color::swatch::NONE && sw.is_none() && activates_stroke {
+                        if st.swatch == designwaraq_color::swatch::NONE && sw.is_none() && activates_stroke {
                             let def = Stroke::default();
                             st.swatch = def.swatch;
                             st.tint = def.tint;
@@ -400,7 +400,7 @@ pub fn specs() -> Vec<CommandSpec> {
                             st.swatch = sw.clone();
                             st.tint = 1.0;
                         }
-                        if st.swatch != designcraft_color::swatch::NONE {
+                        if st.swatch != designwaraq_color::swatch::NONE {
                             st.tint = tint.unwrap_or(st.tint);
                         }
                         st.weight = weight.unwrap_or(st.weight);
@@ -882,7 +882,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     }
                 }
                 let sel: Vec<ItemId> = ids.iter().filter_map(Value::as_u64).map(ItemId).collect();
-                s.doc_mut()?.selection = designcraft_doc::Selection::items(sel);
+                s.doc_mut()?.selection = designwaraq_doc::Selection::items(sel);
                 Ok(json!({"ids": ids}))
             }
         ),
@@ -1074,7 +1074,7 @@ pub(crate) fn nothing_targeted(s: &Session, p: &Value) -> Result<bool> {
 }
 
 /// Change the fill and stroke defaults new shapes are drawn with (one undo step).
-pub(crate) fn set_new_object(s: &mut Session, f: impl FnOnce(&mut designcraft_doc::NewObjectColors)) -> Result<Value> {
+pub(crate) fn set_new_object(s: &mut Session, f: impl FnOnce(&mut designwaraq_doc::NewObjectColors)) -> Result<Value> {
     s.edit(|d, _| {
         f(&mut d.settings.new_object);
         let c = &d.settings.new_object;
@@ -1092,9 +1092,9 @@ pub(crate) fn set_new_object(s: &mut Session, f: impl FnOnce(&mut designcraft_do
 
 /// A new shape's fill and stroke: the document's defaults for new objects (a swatch deleted
 /// since leaves the shape's own).
-fn new_object_colors(d: &designcraft_doc::Document, it: &mut Item) {
+fn new_object_colors(d: &designwaraq_doc::Document, it: &mut Item) {
     let c = &d.settings.new_object;
-    let known = |sw: &str| sw == designcraft_color::swatch::NONE || d.swatches.iter().any(|w| w.name == sw);
+    let known = |sw: &str| sw == designwaraq_color::swatch::NONE || d.swatches.iter().any(|w| w.name == sw);
     if known(&c.fill) {
         it.fill = Fill { swatch: c.fill.clone(), tint: c.fill_tint, ..it.fill.clone() };
     }
@@ -1104,7 +1104,7 @@ fn new_object_colors(d: &designcraft_doc::Document, it: &mut Item) {
         st.tint = it.stroke.tint;
     }
     if !known(&st.gap_swatch) {
-        st.gap_swatch = designcraft_color::swatch::NONE.into();
+        st.gap_swatch = designwaraq_color::swatch::NONE.into();
         st.gap_tint = 1.0;
     }
     it.stroke = st;
@@ -1174,7 +1174,7 @@ fn frame_create(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// A polygon (or, with a star inset, a star with `sides` points) fitted to `r`.
-pub(crate) fn polygon_in(r: Rect, sides: u32, inset: f64) -> designcraft_geom::PathData {
+pub(crate) fn polygon_in(r: Rect, sides: u32, inset: f64) -> designwaraq_geom::PathData {
     let c = r.center();
     let mut p =
         if inset > 0.0 { shapes::star(Point::ZERO, 1.0, (1.0 - inset).max(0.0), sides, 0.0) } else { shapes::polygon(Point::ZERO, 1.0, sides, 0.0) };
@@ -1225,7 +1225,7 @@ pub(super) fn duplicate_from_with_story_map(
         let mut copy = it.clone();
         copy.xf = Affine::translate(off) * copy.xf;
         if !renumber_in(dst, src, &mut copy, &mut story_map, 0, true, &mut item_ids) {
-            return Err(designcraft_doc::DocError::Invalid(format!("{id} nests groups or tables too deeply to copy")).into());
+            return Err(designwaraq_doc::DocError::Invalid(format!("{id} nests groups or tables too deeply to copy")).into());
         }
         if dst.layer(copy.layer).is_none() {
             copy.layer = dst.default_layer();
@@ -1316,13 +1316,13 @@ fn renumber_in(
                     st.id = n;
                     let marked = renumber_marks(dst, &mut st);
                     let mut assets = HashMap::new();
-                    for a in designcraft_doc::story_asset_refs(&st) {
+                    for a in designwaraq_doc::story_asset_refs(&st) {
                         let na = adopt_or_dangle(dst, src, a);
                         if na != a {
                             assets.insert(a, na);
                         }
                     }
-                    designcraft_doc::remap_story_assets(&mut st, &assets);
+                    designwaraq_doc::remap_story_assets(&mut st, &assets);
                     st.frames.clear();
                     // Mapped first: the map is the seen-set that stops story recursion.
                     stories.insert(tf.story, n);
@@ -1539,7 +1539,7 @@ fn transform_move(s: &mut Session, p: &Value) -> Result<Value> {
             }
             // A nested item moves in its container's space.
             let v = d.find(*id).map_or(Vec2::new(dx, dy), |l| linear_inverse(d.parent_xf(&l), Vec2::new(dx, dy)));
-            let it = d.item_mut(*id).ok_or(designcraft_doc::DocError::NoItem(*id))?;
+            let it = d.item_mut(*id).ok_or(designwaraq_doc::DocError::NoItem(*id))?;
             if it.locked {
                 continue;
             }
@@ -1574,9 +1574,9 @@ fn move_content(s: &mut Session, ids: &[ItemId], d: Vec2) -> Result<Value> {
     s.edit(|doc, _| {
         let mut moved = Vec::new();
         for id in ids {
-            let loc = doc.find(*id).ok_or(designcraft_doc::DocError::NoItem(*id))?;
+            let loc = doc.find(*id).ok_or(designwaraq_doc::DocError::NoItem(*id))?;
             let parent = doc.parent_xf(&loc);
-            let it = doc.item_mut(*id).ok_or(designcraft_doc::DocError::NoItem(*id))?;
+            let it = doc.item_mut(*id).ok_or(designwaraq_doc::DocError::NoItem(*id))?;
             if it.locked {
                 continue;
             }
@@ -1636,7 +1636,7 @@ fn transform_resize(s: &mut Session, p: &Value) -> Result<Value> {
     let strokes = s.prefs.scale_strokes;
     s.edit(|d, _| {
         for id in &ids {
-            let it = d.item_mut(*id).ok_or(designcraft_doc::DocError::NoItem(*id))?;
+            let it = d.item_mut(*id).ok_or(designwaraq_doc::DocError::NoItem(*id))?;
             if it.locked {
                 continue;
             }
@@ -1675,10 +1675,10 @@ fn resize_container(it: &mut Item, m: Affine) {
     let after = it.inner_bounds();
     if let Some(f) = it.flex.as_mut() {
         if (after.width() - before.width()).abs() > 1e-6 {
-            f.width = designcraft_doc::FlexSize::Fixed;
+            f.width = designwaraq_doc::FlexSize::Fixed;
         }
         if (after.height() - before.height()).abs() > 1e-6 {
-            f.height = designcraft_doc::FlexSize::Fixed;
+            f.height = designwaraq_doc::FlexSize::Fixed;
         }
     }
 }
@@ -1797,8 +1797,8 @@ fn scale_text_frame(d: &mut Document, id: ItemId, m: Affine, k: f64, strokes: bo
         st.format_chars(r, |f| {
             let o = &mut f.over;
             o.size = Some(cp.size * sy);
-            if let designcraft_doc::Leading::Points(v) = cp.leading {
-                o.leading = Some(designcraft_doc::Leading::Points(v * sy));
+            if let designwaraq_doc::Leading::Points(v) = cp.leading {
+                o.leading = Some(designwaraq_doc::Leading::Points(v * sy));
             }
             if cp.baseline_shift != 0.0 {
                 o.baseline_shift = Some(cp.baseline_shift * sy);
@@ -1895,7 +1895,7 @@ fn apply_about_ref(s: &mut Session, p: &Value, a: Affine) -> Result<Value> {
         let single = ids.first().copied().filter(|first| ids.iter().all(|id| id == first));
         let c = match (rf, single.and_then(|id| d.item(id))) {
             (4, Some(it)) => it.xf * it.local_bounds().center(),
-            _ => designcraft_geom::reference_point(union_bounds(d, &ids), rf),
+            _ => designwaraq_geom::reference_point(union_bounds(d, &ids), rf),
         };
         let m = Affine::translate(c.to_vec2()) * a * Affine::translate(-c.to_vec2());
         for id in &ids {
@@ -1914,7 +1914,7 @@ fn transform_rotate(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The transform an item's panel values are measured from: its own (relative to its container)
 /// or, with Transformations are Totals, the whole chain to the pasteboard.
-fn measured_xf(d: &designcraft_doc::Document, id: ItemId, totals: bool) -> Option<(Affine, Affine)> {
+fn measured_xf(d: &designwaraq_doc::Document, id: ItemId, totals: bool) -> Option<(Affine, Affine)> {
     let loc = d.find(id)?;
     let it = d.item_at(&loc)?;
     let parent = if totals { d.parent_xf(&loc) } else { Affine::IDENTITY };
@@ -1922,7 +1922,7 @@ fn measured_xf(d: &designcraft_doc::Document, id: ItemId, totals: bool) -> Optio
 }
 
 fn values_json(m: Affine) -> Value {
-    let v = designcraft_geom::decompose::decompose(m);
+    let v = designwaraq_geom::decompose::decompose(m);
     let r = |x: f64| (x * 1e4).round() / 1e4;
     json!({"scaleX": r(v.scale_x * 100.0), "scaleY": r(v.scale_y * 100.0), "rotation": r(v.rotation), "shear": r(v.shear)})
 }
@@ -1972,9 +1972,9 @@ fn transform_values(s: &mut Session, p: &Value, ids: &[ItemId], rf: usize) -> Re
             let Some(it) = d.item(*id) else { continue };
             // The reference point, on the pasteboard, then in the measuring space.
             let full = d.find(*id).map_or(Affine::IDENTITY, |l| d.parent_xf(&l));
-            let spread_a = designcraft_geom::reference_point(it.transform_bounds_under(full), rf);
+            let spread_a = designwaraq_geom::reference_point(it.transform_bounds_under(full), rf);
             let a = if totals { spread_a } else { full.inverse() * spread_a };
-            let v = designcraft_geom::decompose::decompose(cur);
+            let v = designwaraq_geom::decompose::decompose(cur);
             let mut t = v;
             if let Some(r) = rot {
                 t.rotation = r;
@@ -1986,10 +1986,10 @@ fn transform_values(s: &mut Session, p: &Value, ids: &[ItemId], rf: usize) -> Re
                 let c = m.as_coeffs();
                 Affine::new([c[0], c[1], c[2], c[3], 0.0, 0.0])
             };
-            let delta = designcraft_geom::decompose::compose(&t) * lin(cur).inverse();
+            let delta = designwaraq_geom::decompose::compose(&t) * lin(cur).inverse();
             // Δ in measuring space about `a`, brought into the item's container space.
             let m = parent.inverse() * Affine::translate(a.to_vec2()) * delta * Affine::translate(-a.to_vec2()) * parent;
-            let it = d.item_mut(*id).ok_or(designcraft_doc::DocError::NoItem(*id))?;
+            let it = d.item_mut(*id).ok_or(designwaraq_doc::DocError::NoItem(*id))?;
             it.xf = m * it.xf;
             // Scale: relative to what is shown (frames show 100% — their scale lives in the geometry).
             if sx.is_some() || sy.is_some() {
@@ -2033,7 +2033,7 @@ fn transform_set(s: &mut Session, p: &Value) -> Result<Value> {
         let pad = (geom.x0 - from.x0, geom.y0 - from.y0, from.x1 - geom.x1, from.y1 - geom.y1);
         let w = f64_or(p, "width", from.width()).max(0.01);
         let h = f64_or(p, "height", from.height()).max(0.01);
-        let anchor = designcraft_geom::reference_point(from, rf);
+        let anchor = designwaraq_geom::reference_point(from, rf);
         // New rect keeping the reference point fixed, then moved so the ref point lands on x/y.
         let fx = [0.0, 0.5, 1.0][rf % 3];
         let fy = [0.0, 0.5, 1.0][(rf / 3).min(2)];
@@ -2117,8 +2117,8 @@ fn transform_content(s: &mut Session, p: &Value, ids: &[ItemId]) -> Result<Value
                 Affine::new([c[0], c[1], c[2], c[3], 0.0, 0.0])
             };
             if rot.is_some() || shear.is_some() || sx.is_some() || sy.is_some() {
-                let a = designcraft_geom::reference_point(cur.transform_rect_bbox(rect), rf).to_vec2();
-                let v = designcraft_geom::decompose::decompose(cur);
+                let a = designwaraq_geom::reference_point(cur.transform_rect_bbox(rect), rf).to_vec2();
+                let v = designwaraq_geom::decompose::decompose(cur);
                 let mut t = v;
                 if let Some(r) = rot {
                     t.rotation = r;
@@ -2132,7 +2132,7 @@ fn transform_content(s: &mut Session, p: &Value, ids: &[ItemId]) -> Result<Value
                 if let Some(y) = sy {
                     t.scale_y = y / 100.0;
                 }
-                let delta = designcraft_geom::decompose::compose(&t) * lin(cur).inverse();
+                let delta = designwaraq_geom::decompose::compose(&t) * lin(cur).inverse();
                 cur = Affine::translate(a) * delta * Affine::translate(-a) * cur;
             }
             let mut gx = q.inverse() * cur;
@@ -2150,7 +2150,7 @@ fn transform_content(s: &mut Session, p: &Value, ids: &[ItemId]) -> Result<Value
             // Position and size: the graphic's bounds on the page.
             if x.is_some() || y.is_some() || w.is_some() || h.is_some() {
                 let b = (frame * gx).transform_rect_bbox(rect);
-                let a = designcraft_geom::reference_point(b, rf);
+                let a = designwaraq_geom::reference_point(b, rf);
                 let (fx, fy) = (w.map_or(1.0, |w| w / b.width().max(1e-9)), h.map_or(1.0, |h| h / b.height().max(1e-9)));
                 // x/y are measured from the rulers' zero point, as for a frame.
                 let o = d.ruler_origin(loc.spread, b.center().x).unwrap_or(Point::ORIGIN);
@@ -2236,10 +2236,10 @@ fn opt_u64(p: &Value, cmd: &str, key: &str) -> Result<Option<u64>> {
     }
 }
 
-/// Mutable handle to either a spread's top-level [`designcraft_doc::ItemList`] or a group's
+/// Mutable handle to either a spread's top-level [`designwaraq_doc::ItemList`] or a group's
 /// `Vec<Arc<Item>>`.
 enum SiblingsMut<'a> {
-    Top(&'a mut designcraft_doc::ItemList),
+    Top(&'a mut designwaraq_doc::ItemList),
     Group(&'a mut Vec<Arc<Item>>),
 }
 
@@ -2339,7 +2339,7 @@ fn reorder(s: &mut Session, p: &Value) -> Result<Value> {
     let above = opt_u64(p, C, "above")?.map(ItemId);
     let below = opt_u64(p, C, "below")?.map(ItemId);
     let index = opt_u64(p, C, "index")?;
-    let layer = opt_u64(p, C, "layer")?.map(designcraft_doc::LayerId);
+    let layer = opt_u64(p, C, "layer")?.map(designwaraq_doc::LayerId);
     if [above.is_some(), below.is_some(), index.is_some()].into_iter().filter(|b| *b).count() > 1 {
         return Err(bad(C, "give only one of above, below and index"));
     }
@@ -2362,7 +2362,7 @@ fn reorder(s: &mut Session, p: &Value) -> Result<Value> {
         }
         let in_group = !parent.is_empty();
         let group_layer = if in_group {
-            let g = d.item_at(&designcraft_doc::ItemLoc { spread: loc.spread, path: parent.clone() }).ok_or_else(|| no_object(first))?;
+            let g = d.item_at(&designwaraq_doc::ItemLoc { spread: loc.spread, path: parent.clone() }).ok_or_else(|| no_object(first))?;
             if !g.states.is_empty() {
                 return Err(bad(C, "the states of a multi-state object are reordered in the Object States panel"));
             }
@@ -2454,7 +2454,7 @@ fn reorder(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Sets the layer of `it` and its group members (nesting is bounded).
-fn set_layer_deep(it: &mut Item, l: designcraft_doc::LayerId, depth: usize) {
+fn set_layer_deep(it: &mut Item, l: designwaraq_doc::LayerId, depth: usize) {
     it.layer = l;
     if depth < 64
         && let Some(kids) = it.children_mut()
@@ -2468,7 +2468,7 @@ fn set_layer_deep(it: &mut Item, l: designcraft_doc::LayerId, depth: usize) {
 /// `object.setLayer`: moves the objects, or the top-level groups of group members, to a layer.
 fn set_layer(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.setLayer";
-    let l = designcraft_doc::LayerId(p.get("layer").and_then(Value::as_u64).ok_or_else(|| bad(C, "missing layer"))?);
+    let l = designwaraq_doc::LayerId(p.get("layer").and_then(Value::as_u64).ok_or_else(|| bad(C, "missing layer"))?);
     let ids = targets(s, p)?;
     s.edit(|d, _| {
         if d.layer(l).is_none() {
@@ -2557,7 +2557,7 @@ fn group(s: &mut Session, p: &Value) -> Result<Value> {
         }
         kids.reverse();
         let gid = ItemId(d.alloc());
-        let mut g = Item::new(gid, layer, Shape::Group, designcraft_geom::PathData::default());
+        let mut g = Item::new(gid, layer, Shape::Group, designwaraq_geom::PathData::default());
         let at = (front + 1).saturating_sub(kids.len());
         g.content = Content::Group { items: kids };
         let mut siblings = siblings_mut(d, plan.spread, &plan.parent).ok_or_else(missing)?;
@@ -2600,7 +2600,7 @@ fn ungroup(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn text_wrap(s: &mut Session, p: &Value) -> Result<Value> {
-    use designcraft_doc::{ContourType, WrapMode, WrapSide};
+    use designwaraq_doc::{ContourType, WrapMode, WrapSide};
     let side: Option<WrapSide> = match p.get("side") {
         Some(v) => Some(serde_json::from_value(v.clone()).map_err(|_| bad("object.textWrap", "unknown side"))?),
         None => None,
@@ -2681,7 +2681,7 @@ fn text_wrap(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn corner_options(s: &mut Session, p: &Value) -> Result<Value> {
-    use designcraft_geom::corners::{Corner, CornerOptions, CornerShape};
+    use designwaraq_geom::corners::{Corner, CornerOptions, CornerShape};
     let opts = match p.get("corners") {
         Some(v) => {
             let corners: [Option<Corner>; 4] = serde_json::from_value(v.clone())
@@ -2714,7 +2714,7 @@ fn corner_options(s: &mut Session, p: &Value) -> Result<Value> {
 /// `object.matchAttributes`: the selected objects (or `ids`) take `from`'s appearance.
 pub(super) fn match_attributes(s: &mut Session, p: &Value) -> Result<Value> {
     let from = super::id_param(p, "from").ok_or_else(|| bad("object.matchAttributes", "missing from"))?;
-    let src = s.doc()?.doc.item(from).cloned().ok_or(designcraft_doc::DocError::NoItem(from))?;
+    let src = s.doc()?.doc.item(from).cloned().ok_or(designwaraq_doc::DocError::NoItem(from))?;
     set_flag(
         s,
         p,
@@ -2746,7 +2746,7 @@ fn merge_json(base: &mut Value, patch: &Value) {
 }
 
 /// Keep effect values in their ranges: opacities 0–1, sizes and distances ≥ 0, percentages 0–100.
-fn sanitize_effects(e: &mut designcraft_doc::Effects) -> Result<()> {
+fn sanitize_effects(e: &mut designwaraq_doc::Effects) -> Result<()> {
     const ID: &str = "object.effects";
     let len = |v: &mut f64| -> Result<()> {
         if !v.is_finite() {
@@ -2865,7 +2865,7 @@ fn effects_all(s: &mut Session, p: &Value) -> Result<Value> {
                     }
                 }
                 merge_json(&mut cur, patch);
-                let mut fx: designcraft_doc::Effects = serde_json::from_value(cur).map_err(|e| bad(ID, format!("effects: {e}")))?;
+                let mut fx: designwaraq_doc::Effects = serde_json::from_value(cur).map_err(|e| bad(ID, format!("effects: {e}")))?;
                 sanitize_effects(&mut fx)?;
                 it.effects = fx;
             }
@@ -2903,7 +2903,7 @@ fn unlocked(d: &Document, it: &Item) -> bool {
 
 /// Refuses a path edit on `id` when it, a group it sits in, or its layer is locked.
 pub(super) fn path_editable(d: &Document, id: ItemId, cmd: &str) -> Result<()> {
-    let loc = d.find(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+    let loc = d.find(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
     let Some((&first, rest)) = loc.path.split_first() else {
         return Ok(());
     };
@@ -2953,7 +2953,7 @@ fn edit_unlocked(s: &mut Session, p: &Value, f: impl Fn(&mut Item)) -> Result<Va
 
 /// A stroke that gets a colour needs a weight to show it.
 fn visible_weight(st: &mut Stroke) {
-    if st.swatch != designcraft_color::swatch::NONE && st.weight <= 0.0 {
+    if st.swatch != designwaraq_color::swatch::NONE && st.weight <= 0.0 {
         st.weight = Stroke::default().weight;
     }
 }
@@ -2967,8 +2967,8 @@ fn swap_fill_stroke(it: &mut Item) {
 }
 
 fn default_fill_stroke(it: &mut Item) {
-    it.fill = Fill { swatch: designcraft_color::swatch::NONE.into(), tint: 1.0, ..it.fill.clone() };
-    it.stroke.swatch = designcraft_color::swatch::BLACK.into();
+    it.fill = Fill { swatch: designwaraq_color::swatch::NONE.into(), tint: 1.0, ..it.fill.clone() };
+    it.stroke.swatch = designwaraq_color::swatch::BLACK.into();
     it.stroke.tint = 1.0;
     visible_weight(&mut it.stroke);
 }
@@ -3123,13 +3123,13 @@ fn text_frame_options(s: &mut Session, p: &Value) -> Result<Value> {
     let column_rule = flag("columnRule")?;
     let vertical = flag("vertical")?;
     let inset = frame_inset_param(p)?;
-    let vertical_justification: Option<designcraft_doc::VerticalJustification> =
+    let vertical_justification: Option<designwaraq_doc::VerticalJustification> =
         frame_choice_param(p, "verticalJustification", "top|center|bottom|justify")?;
-    let first_baseline: Option<designcraft_doc::FirstBaseline> =
+    let first_baseline: Option<designwaraq_doc::FirstBaseline> =
         frame_choice_param(p, "firstBaseline", "ascent|capHeight|leading|xHeight|fixed|emboxHeight")?;
-    let auto_size: Option<designcraft_doc::AutoSize> =
+    let auto_size: Option<designwaraq_doc::AutoSize> =
         frame_choice_param(p, "autoSize", "off|heightOnly|widthOnly|heightAndWidth|heightAndWidthProportionally")?;
-    let columns_kind: Option<designcraft_doc::ColumnsKind> = frame_choice_param(p, "columnsKind", "fixedNumber|fixedWidth|flexibleWidth")?;
+    let columns_kind: Option<designwaraq_doc::ColumnsKind> = frame_choice_param(p, "columnsKind", "fixedNumber|fixedWidth|flexibleWidth")?;
     let reference = match p.get("autoSizeReference") {
         None | Some(Value::Null) => None,
         Some(v) => Some(
@@ -3157,7 +3157,7 @@ fn text_frame_options(s: &mut Session, p: &Value) -> Result<Value> {
                 None | Some(Value::Null) => None,
                 Some(v) => Some(
                     v.as_str()
-                        .and_then(designcraft_doc::FrameGridRelative::from_name)
+                        .and_then(designwaraq_doc::FrameGridRelative::from_name)
                         .ok_or_else(|| bad(ID, format!("baselineGrid.relativeTo must be page|margin|frame|inset, not {v}")))?,
                 ),
             };
@@ -3169,10 +3169,10 @@ fn text_frame_options(s: &mut Session, p: &Value) -> Result<Value> {
     let doc_grid = {
         let g = &st.doc.settings.baseline_grid;
         let relative_to = match g.relative_to {
-            designcraft_doc::GridRelative::TopOfPage => designcraft_doc::FrameGridRelative::TopOfPage,
-            designcraft_doc::GridRelative::TopMargin => designcraft_doc::FrameGridRelative::TopMargin,
+            designwaraq_doc::GridRelative::TopOfPage => designwaraq_doc::FrameGridRelative::TopOfPage,
+            designwaraq_doc::GridRelative::TopMargin => designwaraq_doc::FrameGridRelative::TopMargin,
         };
-        designcraft_doc::FrameBaselineGrid { start: g.start, increment: g.increment, relative_to }
+        designwaraq_doc::FrameBaselineGrid { start: g.start, increment: g.increment, relative_to }
     };
     let rule_color = match p.get("columnRuleColor") {
         None | Some(Value::Null) => None,
@@ -3264,7 +3264,7 @@ fn text_frame_options(s: &mut Session, p: &Value) -> Result<Value> {
             apply_custom_frame_grid(o, custom_grid, doc_grid);
             // Fixed Width columns set the frame's width: n columns, the gutters between them and
             // the left and right insets.
-            let fixed_width = o.columns_kind == designcraft_doc::ColumnsKind::FixedWidth && o.column_width > 0.0;
+            let fixed_width = o.columns_kind == designwaraq_doc::ColumnsKind::FixedWidth && o.column_width > 0.0;
             let width = f64::from(o.columns.max(1)) * o.column_width + f64::from(o.columns.max(1) - 1) * o.gutter + o.inset[1] + o.inset[3];
             if fixed_width
                 && ["columnsKind", "columnWidth", "columns", "gutter", "inset"].iter().any(|k| p.get(*k).is_some())
@@ -3318,11 +3318,11 @@ fn text_selection_frames(s: &Session, t: &TextSel) -> Vec<ItemId> {
     // frame that shows the footnote reference or the table's anchor character.
     if let Some(c) = t.cell {
         let (drawn, anchor) = match c.footnote_id() {
-            Some(id) => (designcraft_compose::find_note(&cs, id).map(|(fi, _)| fi), story.note_anchor(id)),
-            None => (designcraft_compose::find_cell(&cs, c.table, c.row, c.col).map(|(fi, ..)| fi), story.table_anchor(c.table)),
+            Some(id) => (designwaraq_compose::find_note(&cs, id).map(|(fi, _)| fi), story.note_anchor(id)),
+            None => (designwaraq_compose::find_cell(&cs, c.table, c.row, c.col).map(|(fi, ..)| fi), story.table_anchor(c.table)),
         };
         return drawn
-            .or_else(|| anchor.and_then(|a| designcraft_compose::caret(&cs, a)).map(|(fi, ..)| fi))
+            .or_else(|| anchor.and_then(|a| designwaraq_compose::caret(&cs, a)).map(|(fi, ..)| fi))
             .and_then(|fi| cs.frames.get(fi))
             .map(|f| f.frame)
             .or_else(|| t.frame.filter(|f| story.frames.contains(f)))
@@ -3334,14 +3334,14 @@ fn text_selection_frames(s: &Session, t: &TextSel) -> Vec<ItemId> {
     // The frame the caret at the start is drawn in; the caret's stored frame only when no line
     // holds it.
     let caret_frame = || {
-        designcraft_compose::caret(&cs, r.start)
+        designwaraq_compose::caret(&cs, r.start)
             .and_then(|(fi, ..)| cs.frames.get(fi))
             .map(|f| f.frame)
             .or_else(|| t.frame.filter(|f| story.frames.contains(f) && cs.overset_at.is_none_or(|o| r.start < o)))
     };
     // A frame's range stops before the paragraph return that ends its last line; the return
     // belongs to that frame.
-    let end_of = |f: &designcraft_compose::FrameText| f.range.end + usize::from(story.text.as_bytes().get(f.range.end) == Some(&b'\n'));
+    let end_of = |f: &designwaraq_compose::FrameText| f.range.end + usize::from(story.text.as_bytes().get(f.range.end) == Some(&b'\n'));
     let mut frames: Vec<ItemId> = if t.is_caret() {
         caret_frame().into_iter().collect()
     } else {
@@ -3405,8 +3405,8 @@ fn stroke_choice_param<T: serde::de::DeserializeOwned>(p: &Value, key: &str, nam
 
 fn apply_custom_frame_grid(
     options: &mut TextFrameOptions,
-    custom: Option<Option<(Option<f64>, Option<f64>, Option<designcraft_doc::FrameGridRelative>)>>,
-    document_grid: designcraft_doc::FrameBaselineGrid,
+    custom: Option<Option<(Option<f64>, Option<f64>, Option<designwaraq_doc::FrameGridRelative>)>>,
+    document_grid: designwaraq_doc::FrameBaselineGrid,
 ) {
     match custom {
         Some(Some((start, increment, relative_to))) => {
@@ -3477,19 +3477,19 @@ fn clipping_path(s: &mut Session, p: &Value) -> Result<Value> {
     let threshold = p.get("threshold").and_then(Value::as_f64).unwrap_or(25.0).clamp(0.0, 255.0);
     let tol = p.get("tolerance").and_then(Value::as_f64).unwrap_or(2.0).max(0.1);
     // Trace each graphic (outside the edit: decoding is the slow part).
-    let mut paths: Vec<(ItemId, designcraft_geom::PathData)> = Vec::new();
+    let mut paths: Vec<(ItemId, designwaraq_geom::PathData)> = Vec::new();
     {
         let d = &s.doc()?.doc;
         for id in &ids {
             let Some(it) = d.item(*id) else { continue };
             let Some(g) = it.graphic() else { continue };
             let Some(asset) = d.assets.get(&g.asset) else { continue };
-            let Some(px) = asset.data.load().ok().and_then(|b| designcraft_render::decode_pixmap_page(&b, asset.page)) else { continue };
+            let Some(px) = asset.data.load().ok().and_then(|b| designwaraq_render::decode_pixmap_page(&b, asset.page)) else { continue };
             // A placed PDF cropped to a box: trace that box, which graphic space spans.
-            let px = match designcraft_render::shown_box(asset) {
+            let px = match designwaraq_render::shown_box(asset) {
                 // A crop too big to trace is skipped, as a graphic that fails to decode is: tracing
                 // the whole page instead would trace something else than the box.
-                Some(frac) => match designcraft_render::crop_pixmap(&px, frac) {
+                Some(frac) => match designwaraq_render::crop_pixmap(&px, frac) {
                     Some(cropped) => cropped,
                     None => continue,
                 },
@@ -3514,7 +3514,7 @@ fn clipping_path(s: &mut Session, p: &Value) -> Result<Value> {
                 })
                 .collect();
             // The tolerance is in image pixels; the grid cells are `step` pixels.
-            let rings = designcraft_geom::trace::trace(&mask, w, h, tol / step, 4.0);
+            let rings = designwaraq_geom::trace::trace(&mask, w, h, tol / step, 4.0);
             if rings.is_empty() {
                 return Err(bad(ID, "nothing to trace (the image is empty at this threshold)"));
             }
@@ -3523,10 +3523,10 @@ fn clipping_path(s: &mut Session, p: &Value) -> Result<Value> {
                 .into_iter()
                 .map(|r| {
                     let pts: Vec<Point> = r.into_iter().map(|q| g.xf * Point::new(q.x * sx, q.y * sy)).collect();
-                    designcraft_geom::path::SubPath::polyline(&pts, true)
+                    designwaraq_geom::path::SubPath::polyline(&pts, true)
                 })
                 .collect();
-            paths.push((*id, designcraft_geom::PathData::new(subpaths)));
+            paths.push((*id, designwaraq_geom::PathData::new(subpaths)));
         }
     }
     if paths.is_empty() {
@@ -3540,7 +3540,7 @@ fn clipping_path(s: &mut Session, p: &Value) -> Result<Value> {
                 it.shape = Shape::Path;
                 it.corners = Default::default();
                 if let Content::Graphic(g) = &mut it.content {
-                    g.auto_fit = designcraft_doc::Fitting::None;
+                    g.auto_fit = designwaraq_doc::Fitting::None;
                 }
             }
         }
@@ -3605,8 +3605,8 @@ fn clipping_path_options(s: &mut Session, p: &Value) -> Result<Value> {
     })
 }
 
-fn fitting_mode(s: &str) -> Option<designcraft_doc::Fitting> {
-    use designcraft_doc::Fitting as F;
+fn fitting_mode(s: &str) -> Option<designwaraq_doc::Fitting> {
+    use designwaraq_doc::Fitting as F;
     Some(match s {
         "none" => F::None,
         "fillProportionally" => F::FillProportionally,
@@ -3648,11 +3648,11 @@ fn fitting_options(s: &mut Session, p: &Value) -> Result<Value> {
             let mode = fitting.unwrap_or(g.auto_fit);
             if let Some(a) = auto {
                 g.auto_fit = if a {
-                    if mode == designcraft_doc::Fitting::None { designcraft_doc::Fitting::FillProportionally } else { mode }
+                    if mode == designwaraq_doc::Fitting::None { designwaraq_doc::Fitting::FillProportionally } else { mode }
                 } else {
-                    designcraft_doc::Fitting::None
+                    designwaraq_doc::Fitting::None
                 };
-            } else if fitting.is_some() && g.auto_fit != designcraft_doc::Fitting::None {
+            } else if fitting.is_some() && g.auto_fit != designwaraq_doc::Fitting::None {
                 g.auto_fit = mode;
             }
             // Turning Auto-Fit off alone leaves the picture where the user put it.
@@ -3673,7 +3673,7 @@ fn clear_fitting_options(s: &mut Session, p: &Value) -> Result<Value> {
     // options are already clear are left out; with nothing to change, no edit (and no empty undo
     // step).
     let doc = &s.doc()?.doc;
-    let set = |g: &designcraft_doc::Graphic| g.auto_fit != designcraft_doc::Fitting::None || g.crop != [0.0; 4] || g.fit_align != 4;
+    let set = |g: &designwaraq_doc::Graphic| g.auto_fit != designwaraq_doc::Fitting::None || g.crop != [0.0; 4] || g.fit_align != 4;
     let ids: Vec<ItemId> = targets(s, p)?
         .into_iter()
         .filter(|id| doc.item(*id).is_some_and(|it| unlocked(doc, it) && matches!(&it.content, Content::Graphic(g) if set(g))))
@@ -3686,7 +3686,7 @@ fn clear_fitting_options(s: &mut Session, p: &Value) -> Result<Value> {
         for id in &ids {
             let Some(it) = d.item_mut(*id) else { continue };
             let Content::Graphic(g) = &mut it.content else { continue };
-            g.auto_fit = designcraft_doc::Fitting::None;
+            g.auto_fit = designwaraq_doc::Fitting::None;
             g.crop = [0.0; 4];
             g.fit_align = 4;
             n += 1;
@@ -3749,7 +3749,7 @@ fn fit(s: &mut Session, p: &Value) -> Result<Value> {
                 continue;
             }
             let m = fitting_mode(&mode)
-                .filter(|m| *m != designcraft_doc::Fitting::None)
+                .filter(|m| *m != designwaraq_doc::Fitting::None)
                 .ok_or_else(|| bad("object.fit", format!("unknown mode `{mode}`")))?;
             if let Some(xf) = g.fitted(r, m) {
                 g.xf = xf;
@@ -3782,9 +3782,9 @@ fn fit_text_anchors(tf: &TextFrame, ref_pt: Option<usize>) -> FitAnchors {
         return FitAnchors { x: side(r % 3), y: side(r / 3) };
     }
     let y = match tf.options.vertical_justification {
-        designcraft_doc::VerticalJustification::Bottom => FitSide::End,
-        designcraft_doc::VerticalJustification::Center => FitSide::Center,
-        designcraft_doc::VerticalJustification::Top | designcraft_doc::VerticalJustification::Justify => FitSide::Start,
+        designwaraq_doc::VerticalJustification::Bottom => FitSide::End,
+        designwaraq_doc::VerticalJustification::Center => FitSide::Center,
+        designwaraq_doc::VerticalJustification::Top | designwaraq_doc::VerticalJustification::Justify => FitSide::Start,
     };
     FitAnchors { x: FitSide::Start, y }
 }
@@ -3811,7 +3811,7 @@ fn rect_with_height(cur: Rect, height: f64, side: FitSide) -> Rect {
     Rect::new(cur.x0, y0, cur.x1, y1)
 }
 
-fn line_h_indents(d: &Document, story: &designcraft_doc::Story, para_idx: usize, first_in_para: bool) -> (f64, f64) {
+fn line_h_indents(d: &Document, story: &designwaraq_doc::Story, para_idx: usize, first_in_para: bool) -> (f64, f64) {
     let Some(pf) = story.paras.get(para_idx) else {
         return (0.0, 0.0);
     };
@@ -3819,7 +3819,7 @@ fn line_h_indents(d: &Document, story: &designcraft_doc::Story, para_idx: usize,
     let left = if pp.left_indent.is_finite() { pp.left_indent } else { 0.0 };
     let right = if pp.right_indent.is_finite() { pp.right_indent } else { 0.0 };
     let first = if first_in_para && pp.first_line_indent.is_finite() { pp.first_line_indent } else { 0.0 };
-    if pp.direction == designcraft_doc::TextDirection::RightToLeft {
+    if pp.direction == designwaraq_doc::TextDirection::RightToLeft {
         let ind_r = right + first;
         (left.max(0.0), if ind_r.is_finite() { ind_r.max(0.0) } else { 0.0 })
     } else {
@@ -3832,8 +3832,8 @@ fn line_h_indents(d: &Document, story: &designcraft_doc::Story, para_idx: usize,
 /// `ind_l` and `ind_r`): as far as it hangs out on the right. Zero for any other line, also one
 /// whose glyphs sit left of the slot for another reason (a negative first-line indent, optical
 /// margin alignment).
-fn centred_overhang(d: &Document, story: &designcraft_doc::Story, l: &designcraft_compose::Line, ind_l: f64, ind_r: f64) -> f64 {
-    use designcraft_doc::Align;
+fn centred_overhang(d: &Document, story: &designwaraq_doc::Story, l: &designwaraq_compose::Line, ind_l: f64, ind_r: f64) -> f64 {
+    use designwaraq_doc::Align;
     let Some(pf) = story.paras.get(l.para) else { return 0.0 };
     let (pp, _) = d.styles.resolve_para(pf);
     if !(pp.align == Align::Center || pp.align == Align::CenterJustified && l.last_in_para) {
@@ -3854,7 +3854,7 @@ fn centred_overhang(d: &Document, story: &designcraft_doc::Story, l: &designcraf
 fn fitted_text_frame(d: &Document, id: ItemId, height: bool, width: bool, ref_pt: Option<usize>) -> Result<Option<Rect>> {
     let Some(it) = d.item(id) else { return Ok(None) };
     let Some(tf) = it.text_frame() else { return Ok(None) };
-    if tf.options.auto_size != designcraft_doc::AutoSize::Off {
+    if tf.options.auto_size != designwaraq_doc::AutoSize::Off {
         return Ok(None);
     }
     if d.frame_vertical(it) || tf.options.path.is_some() {
@@ -3883,7 +3883,7 @@ fn fitted_text_frame(d: &Document, id: ItemId, height: bool, width: bool, ref_pt
     // Keep trial layouts out of the session cache. Search with the actual columns and frame
     // options: measuring a very tall frame collapses columns and includes vertical alignment's
     // extra space. A fitting trial must compose all the text, regardless of its justification.
-    let cache = designcraft_compose::Cache::new();
+    let cache = designwaraq_compose::Cache::new();
     let mut trial = d.clone();
     let mut compose = |rect| {
         if let Some(it) = trial.item_mut(id) {
@@ -3961,7 +3961,7 @@ fn fit_text_height(
     id: ItemId,
     inset_bottom: f64,
     anchor_y: FitSide,
-    compose: &mut impl FnMut(Rect) -> Arc<designcraft_compose::ComposedStory>,
+    compose: &mut impl FnMut(Rect) -> Arc<designwaraq_compose::ComposedStory>,
 ) -> Result<Rect> {
     let mut low = 1.0;
     let limit = 20_000.0;
@@ -4007,11 +4007,11 @@ pub(crate) trait RemoveKeep {
 /// Detach an item without touching story threads (moving between spreads, grouping).
 impl RemoveKeep for Document {
     fn remove_item_keep_story(&mut self, id: ItemId) -> Result<Item> {
-        let loc = self.find(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+        let loc = self.find(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
         if loc.path.len() != 1 {
             return Err(bad("object", "nested items can't be detached"));
         }
-        let sp = self.spread_mut(loc.spread).ok_or(designcraft_doc::DocError::NoItem(id))?;
+        let sp = self.spread_mut(loc.spread).ok_or(designwaraq_doc::DocError::NoItem(id))?;
         Ok(Arc::unwrap_or_clone(sp.items.remove(loc.path[0])))
     }
 }
@@ -4138,7 +4138,7 @@ fn distribute(s: &mut Session, p: &Value) -> Result<Value> {
     })
 }
 
-fn anchor_from(v: &Value) -> Option<designcraft_geom::Anchor> {
+fn anchor_from(v: &Value) -> Option<designwaraq_geom::Anchor> {
     let pt = |k: &str| -> Option<Point> {
         let a = v.get(k)?.as_array()?;
         Some(Point::new(a.first()?.as_f64()?, a.get(1)?.as_f64()?))
@@ -4147,16 +4147,16 @@ fn anchor_from(v: &Value) -> Option<designcraft_geom::Anchor> {
     let h_in = pt("in").unwrap_or(p);
     let h_out = pt("out").unwrap_or(p);
     let smooth = (h_in - p).hypot() > 1e-9 || (h_out - p).hypot() > 1e-9;
-    Some(designcraft_geom::Anchor {
+    Some(designwaraq_geom::Anchor {
         p,
         h_in,
         h_out,
-        kind: if smooth { designcraft_geom::AnchorKind::Smooth } else { designcraft_geom::AnchorKind::Corner },
+        kind: if smooth { designwaraq_geom::AnchorKind::Smooth } else { designwaraq_geom::AnchorKind::Corner },
     })
 }
 
 fn path_create(s: &mut Session, p: &Value) -> Result<Value> {
-    let anchors: Vec<designcraft_geom::Anchor> =
+    let anchors: Vec<designwaraq_geom::Anchor> =
         p.get("anchors").and_then(Value::as_array).map(|a| a.iter().filter_map(anchor_from).collect()).unwrap_or_default();
     if anchors.len() < 2 {
         return Err(bad("path.create", "a path needs at least two anchors"));
@@ -4167,7 +4167,7 @@ fn path_create(s: &mut Session, p: &Value) -> Result<Value> {
     s.edit(|d, sel| {
         let id = ItemId(d.alloc());
         let shape = if anchors.len() == 2 && !closed { Shape::GraphicLine } else { Shape::Path };
-        let mut it = Item::new(id, lid, shape, designcraft_geom::PathData::single(designcraft_geom::SubPath::new(anchors, closed)));
+        let mut it = Item::new(id, lid, shape, designwaraq_geom::PathData::single(designwaraq_geom::SubPath::new(anchors, closed)));
         it.stroke = Stroke::default();
         new_object_colors(d, &mut it);
         d.insert_item(sr, it, None)?;
@@ -4192,9 +4192,9 @@ fn path_append(s: &mut Session, p: &Value) -> Result<Value> {
     };
     s.edit(|d, sel| {
         path_editable(d, id, "path.appendAnchor")?;
-        let loc = d.find(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+        let loc = d.find(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
         let inv = (d.parent_xf(&loc) * d.item_at(&loc).map(|i| i.xf).unwrap_or_default()).inverse();
-        let it = d.item_mut(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+        let it = d.item_mut(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
         let si = match subpath {
             Some(i) => usize::try_from(i).ok().filter(|i| *i < it.path.subpaths.len()).ok_or_else(|| bad("path.appendAnchor", "no such subpath"))?,
             None => it.path.subpaths.len().checked_sub(1).ok_or_else(|| bad("path.appendAnchor", "empty path"))?,
@@ -4235,9 +4235,9 @@ fn path_set_anchor(s: &mut Session, p: &Value) -> Result<Value> {
     let which = p.get("anchor").cloned().unwrap_or(Value::Null);
     s.edit(|d, _| {
         path_editable(d, id, ID)?;
-        let loc = d.find(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+        let loc = d.find(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
         let inv = (d.parent_xf(&loc) * d.item_at(&loc).map(|i| i.xf).unwrap_or_default()).inverse();
-        let it = d.item_mut(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+        let it = d.item_mut(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
         let sp = match subpath {
             Some(i) => usize::try_from(i).ok().and_then(|i| it.path.subpaths.get_mut(i)),
             None => it.path.subpaths.last_mut(),
@@ -4265,7 +4265,7 @@ fn path_set_anchor(s: &mut Session, p: &Value) -> Result<Value> {
         if new_in.is_some() && new_out.is_some() {
             let (i, o) = (a.h_in - a.p, a.h_out - a.p);
             let collinear = (i.x * o.y - i.y * o.x).abs() <= 1e-6 * i.hypot().max(1.0) * o.hypot().max(1.0) && i.dot(o) <= 0.0;
-            a.kind = if collinear { designcraft_geom::AnchorKind::Smooth } else { designcraft_geom::AnchorKind::Corner };
+            a.kind = if collinear { designwaraq_geom::AnchorKind::Smooth } else { designwaraq_geom::AnchorKind::Corner };
         }
         ok()
     })
@@ -4319,7 +4319,7 @@ fn path_close(s: &mut Session, p: &Value) -> Result<Value> {
     let only = p.get("subpath").and_then(Value::as_u64).map(|i| usize::try_from(i).unwrap_or(usize::MAX));
     s.edit(|d, _| {
         path_editable(d, id, "path.close")?;
-        let it = d.item_mut(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+        let it = d.item_mut(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
         if only.is_some_and(|i| i >= it.path.subpaths.len()) {
             return Err(bad("path.close", "no such subpath"));
         }
@@ -4377,25 +4377,25 @@ fn path_move_anchors(s: &mut Session, p: &Value) -> Result<Value> {
         }
         for (id, which) in &targets {
             let id = *id;
-            let loc = d.find(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+            let loc = d.find(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
             let m = d.parent_xf(&loc) * d.item_at(&loc).map(|i| i.xf).unwrap_or_default();
             // Spread-space delta → inner-space delta (linear part only).
             let inv = m.inverse();
             let inner = |d: Vec2| (inv * Point::new(d.x, d.y)) - (inv * Point::ZERO);
-            let it = d.item_mut(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+            let it = d.item_mut(id).ok_or(designwaraq_doc::DocError::NoItem(id))?;
             for (si, ai, own) in which {
                 let dv = inner(own.unwrap_or(d0));
                 let Some(a) = it.path.anchor_mut(*si, *ai) else { continue };
                 match handle.as_deref() {
                     Some("in") => {
                         a.h_in += dv;
-                        if a.kind == designcraft_geom::AnchorKind::Smooth {
+                        if a.kind == designwaraq_geom::AnchorKind::Smooth {
                             a.h_out = a.p - (a.h_in - a.p);
                         }
                     }
                     Some("out") => {
                         a.h_out += dv;
-                        if a.kind == designcraft_geom::AnchorKind::Smooth {
+                        if a.kind == designwaraq_geom::AnchorKind::Smooth {
                             a.h_in = a.p - (a.h_out - a.p);
                         }
                     }
@@ -4787,7 +4787,7 @@ mod step_repeat_tests {
         s.execute("object.fill", &json!({"swatch": "[Paper]"})).unwrap();
         assert_eq!(s.doc().unwrap().doc.settings.new_object.fill, "[Paper]");
         s.execute("object.defaultFillStroke", &json!({})).unwrap();
-        assert_eq!(s.doc().unwrap().doc.settings.new_object, designcraft_doc::NewObjectColors::default());
+        assert_eq!(s.doc().unwrap().doc.settings.new_object, designwaraq_doc::NewObjectColors::default());
         // One undo step each.
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(s.doc().unwrap().doc.settings.new_object.fill, "[Paper]");
@@ -4803,8 +4803,8 @@ mod step_repeat_tests {
     /// altering existing items.
     #[test]
     fn with_nothing_selected_stroke_defaults_apply_to_pencil_pen_line_and_shapes() {
-        use designcraft_doc::{Arrowhead, Cap, Join, StrokeAlign, StrokeType};
-        use designcraft_tools::{PointerEvent, PointerKind};
+        use designwaraq_doc::{Arrowhead, Cap, Join, StrokeAlign, StrokeType};
+        use designwaraq_tools::{PointerEvent, PointerKind};
 
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
@@ -4876,7 +4876,7 @@ mod step_repeat_tests {
         assert_eq!(s.doc().unwrap().doc.settings.new_object.stroke_weight, 6.0);
 
         // Save/load round-trips the stroke defaults.
-        let reloaded = designcraft_format::load(&designcraft_format::save(&s.doc().unwrap().doc).unwrap()).unwrap();
+        let reloaded = designwaraq_format::load(&designwaraq_format::save(&s.doc().unwrap().doc).unwrap()).unwrap();
         assert_eq!(reloaded.settings.new_object, s.doc().unwrap().doc.settings.new_object);
 
         // Undo/redo restores and re-applies default stroke changes.
@@ -4922,8 +4922,8 @@ mod step_repeat_tests {
         let c = &s.doc().unwrap().doc.settings.new_object;
         assert_eq!((c.fill.as_str(), c.fill_tint, c.stroke.as_str(), c.stroke_tint), ("[None]", 1.0, "[Black]", 1.0));
         assert_eq!(c.stroke_weight, 6.0);
-        assert_eq!(c.stroke_cap, designcraft_doc::Cap::Round);
-        assert_eq!(c.stroke_type, designcraft_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
+        assert_eq!(c.stroke_cap, designwaraq_doc::Cap::Round);
+        assert_eq!(c.stroke_type, designwaraq_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
 
         // Visible-weight rule: resetting to a black stroke restores a 0 pt default weight to 1 pt
         // while keeping the other stroke attributes intact.
@@ -4931,8 +4931,8 @@ mod step_repeat_tests {
         s.execute("object.defaultFillStroke", &json!({})).unwrap();
         let c = &s.doc().unwrap().doc.settings.new_object;
         assert_eq!(c.stroke_weight, 1.0);
-        assert_eq!(c.stroke_cap, designcraft_doc::Cap::Round);
-        assert_eq!(c.stroke_type, designcraft_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
+        assert_eq!(c.stroke_cap, designwaraq_doc::Cap::Round);
+        assert_eq!(c.stroke_type, designwaraq_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
     }
 
     #[test]
@@ -4959,8 +4959,8 @@ mod step_repeat_tests {
         assert_eq!(c.stroke, "[Paper]");
         assert_eq!(c.stroke_tint, 0.5);
         assert_eq!(c.stroke_weight, 6.0);
-        assert_eq!(c.stroke_cap, designcraft_doc::Cap::Round);
-        assert_eq!(c.stroke_type, designcraft_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
+        assert_eq!(c.stroke_cap, designwaraq_doc::Cap::Round);
+        assert_eq!(c.stroke_type, designwaraq_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
 
         let shape_id =
             ItemId(s.execute("frame.create", &json!({"rect": [10, 10, 90, 90], "content": "unassigned"})).unwrap()["id"].as_u64().unwrap());
@@ -4968,8 +4968,8 @@ mod step_repeat_tests {
         assert_eq!(st.swatch, "[Paper]");
         assert_eq!(st.tint, 0.5);
         assert_eq!(st.weight, 6.0);
-        assert_eq!(st.cap, designcraft_doc::Cap::Round);
-        assert_eq!(st.kind, designcraft_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
+        assert_eq!(st.cap, designwaraq_doc::Cap::Round);
+        assert_eq!(st.kind, designwaraq_doc::StrokeType::Dashed { pattern: vec![8.0, 3.0] });
     }
 
     #[test]
@@ -5238,7 +5238,7 @@ mod scale_tests {
         (ItemId(r["id"].as_u64().unwrap()), StoryId(r["story"].as_u64().unwrap()))
     }
 
-    fn props_at(s: &Session, story: StoryId, pos: usize) -> (designcraft_doc::ParaProps, designcraft_doc::CharProps) {
+    fn props_at(s: &Session, story: StoryId, pos: usize) -> (designwaraq_doc::ParaProps, designwaraq_doc::CharProps) {
         let d = &s.doc().unwrap().doc;
         let st = d.story(story).unwrap();
         let (pp, base) = d.styles.resolve_para(&st.paras[st.para_at(pos)]);
@@ -5262,7 +5262,7 @@ mod scale_tests {
         let (pp, cp) = props_at(&s, story, 0);
         assert_eq!(
             (cp.size, cp.leading, cp.baseline_shift, cp.tracking, cp.h_scale),
-            (40.0, designcraft_doc::Leading::Points(48.0), 4.0, -50.0, 1.0)
+            (40.0, designwaraq_doc::Leading::Points(48.0), 4.0, -50.0, 1.0)
         );
         assert_eq!((pp.left_indent, pp.space_after), (8.0, 12.0));
         // The second paragraph's size came from the paragraph style: it is set too.
@@ -5353,7 +5353,7 @@ mod gradient_tests {
 
     #[test]
     fn swatches_dropped_on_stops_keep_their_cmyk() {
-        use designcraft_color::Color;
+        use designwaraq_color::Color;
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [100, 100, 300, 200]})).unwrap();
@@ -5370,7 +5370,7 @@ mod gradient_tests {
             )
             .unwrap();
         let d = &s.doc().unwrap().doc;
-        let g = designcraft_color::swatch::resolve_gradient(&d.swatches, r["swatch"].as_str().unwrap()).unwrap();
+        let g = designwaraq_color::swatch::resolve_gradient(&d.swatches, r["swatch"].as_str().unwrap()).unwrap();
         assert_eq!(d.item(id).unwrap().fill.swatch, r["swatch"].as_str().unwrap());
         assert_eq!(g.stops[0].color, Color::cmyk(0.0, 1.0, 0.0, 0.0));
         assert_eq!(g.stops[1].color, Color::cmyk(1.0, 0.0, 0.0, 0.0));
@@ -5504,7 +5504,7 @@ mod reference_point_tests {
                 .unwrap(),
         );
         s.execute("transform.rotate", &json!({"angle": -45, "ids": [rtri.0]})).unwrap();
-        let bottom_before = designcraft_geom::reference_point(s.doc().unwrap().doc.item(rtri).unwrap().bounds(), 7);
+        let bottom_before = designwaraq_geom::reference_point(s.doc().unwrap().doc.item(rtri).unwrap().bounds(), 7);
         assert!((bottom_before - Point::new(50.0, 50.0)).hypot() < 1e-6, "{bottom_before:?}");
         let xf_before = s.doc().unwrap().doc.item(rtri).unwrap().xf;
         let inner_at_bottom = xf_before.inverse() * bottom_before;
@@ -5726,8 +5726,8 @@ mod attributes_tests {
         let it = s.doc().unwrap().doc.item(ItemId(a)).unwrap().clone();
         assert!(it.fill.overprint && it.stroke.gap_overprint && it.nonprinting && !it.stroke.overprint);
         // IDML keeps them.
-        let bytes = designcraft_idml::export_idml(&s.doc().unwrap().doc);
-        let back = designcraft_idml::import_idml(&bytes).unwrap();
+        let bytes = designwaraq_idml::export_idml(&s.doc().unwrap().doc);
+        let back = designwaraq_idml::import_idml(&bytes).unwrap();
         let it = back.spreads.iter().flat_map(|sp| sp.items.iter()).find(|i| i.fill.overprint).expect("overprint fill survives");
         assert!(it.stroke.gap_overprint);
     }
@@ -5745,7 +5745,7 @@ mod fitting_tests {
         s.execute("object.fill", &json!({"swatch": "C=100 M=0 Y=0 K=0", "ids": [id]})).unwrap();
         let shot = |s: &Session| {
             let d = s.doc().unwrap().doc.clone();
-            let mut rr = designcraft_render::Renderer::new();
+            let mut rr = designwaraq_render::Renderer::new();
             rr.threads = 0;
             rr.render_page(&d, &s.cache, 0, 1.0, false, &Default::default()).unwrap()
         };
@@ -5853,7 +5853,7 @@ mod fitting_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         // A 40×20 pt image placed into a 200×200 frame.
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        let png = designwaraq_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 300, 300]})).unwrap()["id"].as_u64().unwrap();
         s.execute("file.place", &json!({"base64": super::super::file::base64_encode(&png), "name": "a.png", "frame": f})).unwrap();
         let content = |s: &Session| {
@@ -5875,9 +5875,9 @@ mod fitting_tests {
         let c = content(&s);
         assert!((c.width() - 400.0).abs() < 1e-6, "fills the wider frame: {c:?}");
         // IDML keeps the options.
-        let back = designcraft_idml::import_idml(&designcraft_idml::export_idml(&s.doc().unwrap().doc)).unwrap();
+        let back = designwaraq_idml::import_idml(&designwaraq_idml::export_idml(&s.doc().unwrap().doc)).unwrap();
         let g = back.spreads.iter().flat_map(|sp| sp.items.iter()).find_map(|i| i.graphic().cloned()).unwrap();
-        assert_eq!(g.auto_fit, designcraft_doc::Fitting::FillProportionally);
+        assert_eq!(g.auto_fit, designwaraq_doc::Fitting::FillProportionally);
     }
 
     /// Turning Auto-Fit off by itself keeps a moved picture where it is.
@@ -5886,13 +5886,13 @@ mod fitting_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 300, 300]})).unwrap()["id"].as_u64().unwrap();
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        let png = designwaraq_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
         s.execute("file.place", &json!({"base64": crate::cmd::base64_encode(&png), "name": "p.png", "frame": f})).unwrap();
         s.execute("object.fittingOptions", &json!({"ids": [f], "autoFit": true, "fitting": "fitProportionally"})).unwrap();
-        let xf = |s: &Session| s.doc().unwrap().doc.item(designcraft_doc::ItemId(f)).unwrap().graphic().unwrap().xf;
+        let xf = |s: &Session| s.doc().unwrap().doc.item(designwaraq_doc::ItemId(f)).unwrap().graphic().unwrap().xf;
         s.edit(|d, _| {
             if let Some(Content::Graphic(g)) = d.item_mut(ItemId(f)).map(|it| &mut it.content) {
-                g.xf = designcraft_geom::Affine::translate((7.0, 9.0)) * g.xf;
+                g.xf = designwaraq_geom::Affine::translate((7.0, 9.0)) * g.xf;
             }
             Ok(Value::Null)
         })
@@ -5909,15 +5909,15 @@ mod fitting_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let f = s.execute("frame.create", &json!({"rect": [72, 72, 272, 172]})).unwrap()["id"].as_u64().unwrap();
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        let png = designwaraq_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
         s.execute("file.place", &json!({"base64": crate::cmd::base64_encode(&png), "name": "p.png", "frame": f})).unwrap();
         s.execute("object.fittingOptions", &json!({"ids": [f], "autoFit": true, "fitting": "fitProportionally", "crop": 10, "align": 0})).unwrap();
-        let graphic = |s: &Session| s.doc().unwrap().doc.item(designcraft_doc::ItemId(f)).unwrap().graphic().unwrap().clone();
+        let graphic = |s: &Session| s.doc().unwrap().doc.item(designwaraq_doc::ItemId(f)).unwrap().graphic().unwrap().clone();
         let before = graphic(&s);
-        assert_ne!(before.auto_fit, designcraft_doc::Fitting::None);
+        assert_ne!(before.auto_fit, designwaraq_doc::Fitting::None);
         s.execute("object.clearFittingOptions", &json!({"ids": [f]})).unwrap();
         let g = graphic(&s);
-        assert_eq!(g.auto_fit, designcraft_doc::Fitting::None);
+        assert_eq!(g.auto_fit, designwaraq_doc::Fitting::None);
         assert_eq!(g.crop, [0.0; 4]);
         assert_eq!(g.fit_align, 4, "the centre reference point");
         assert_eq!(g.xf, before.xf, "the picture stays where it is");
@@ -5972,7 +5972,7 @@ mod clipping_tests {
                 }
             }
         }
-        let png = designcraft_render::Rendered { width: 40, height: 40, pixels: px }.to_png();
+        let png = designwaraq_render::Rendered { width: 40, height: 40, pixels: px }.to_png();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 140, 140]})).unwrap()["id"].as_u64().unwrap();
         s.execute("file.place", &json!({"base64": super::super::file::base64_encode(&png), "name": "disc.png", "frame": f})).unwrap();
         s.execute("object.clippingPath", &json!({"ids": [f], "tolerance": 0.5})).unwrap();
@@ -6022,19 +6022,19 @@ mod clipping_tests {
     fn clipping_path_options_report_invert_and_remove_the_clip() {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
-        let png = designcraft_render::Rendered { width: 4, height: 4, pixels: vec![255; 64] }.to_png();
+        let png = designwaraq_render::Rendered { width: 4, height: 4, pixels: vec![255; 64] }.to_png();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 140, 140]})).unwrap()["id"].as_u64().unwrap();
         s.execute("file.place", &json!({"base64": super::super::file::base64_encode(&png), "name": "white.png", "frame": f})).unwrap();
         let get = |s: &mut Session| s.execute("object.clippingPathOptions", &json!({"ids": [f]})).unwrap()["items"][0].clone();
         assert_eq!(get(&mut s)["type"], "none");
         // As an imported file would carry it.
-        let triangle = designcraft_geom::PathData::single(designcraft_geom::path::SubPath::polyline(
+        let triangle = designwaraq_geom::PathData::single(designwaraq_geom::path::SubPath::polyline(
             &[Point::new(0.0, 4.0), Point::new(2.0, 0.0), Point::new(4.0, 4.0)],
             true,
         ));
         s.edit(|d, _| {
             if let Some(Content::Graphic(g)) = d.item_mut(ItemId(f)).map(|it| &mut it.content) {
-                g.clip = Some(Arc::new(designcraft_doc::ClippingPath::new(designcraft_doc::ClippingKind::PhotoshopPath, triangle)));
+                g.clip = Some(Arc::new(designwaraq_doc::ClippingPath::new(designwaraq_doc::ClippingKind::PhotoshopPath, triangle)));
             }
             Ok(json!({}))
         })
@@ -6081,7 +6081,7 @@ mod line_end_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [36, 36, 300, 300], "content": "text", "text": "One\rTwo\r\nThree"})).unwrap();
-        let sid = designcraft_doc::StoryId(r["story"].as_u64().unwrap());
+        let sid = designwaraq_doc::StoryId(r["story"].as_u64().unwrap());
         let story = |s: &Session| s.doc().unwrap().doc.story(sid).unwrap().clone();
         assert_eq!(story(&s).text, "One\nTwo\nThree");
         assert_eq!(story(&s).paras.len(), 3);
@@ -6110,7 +6110,7 @@ mod line_end_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [36, 36, 300, 300], "content": "text", "text": "One\u{B}Two"})).unwrap();
-        let sid = designcraft_doc::StoryId(r["story"].as_u64().unwrap());
+        let sid = designwaraq_doc::StoryId(r["story"].as_u64().unwrap());
         let story = |s: &Session| s.doc().unwrap().doc.story(sid).unwrap().clone();
         assert_eq!((story(&s).text.as_str(), story(&s).paras.len()), ("One\u{2028}Two", 1));
         s.execute("text.insert", &json!({"text": "\u{B}Three", "raw": true})).unwrap();
@@ -6155,7 +6155,7 @@ mod named_target_tests {
 #[cfg(test)]
 mod type_tool_frame_options_tests {
     use super::*;
-    use designcraft_doc::VerticalJustification;
+    use designwaraq_doc::VerticalJustification;
 
     /// One story threaded through two frames, with text in both: (first frame, second frame, story).
     fn two_frame_thread(s: &mut Session) -> (ItemId, ItemId, StoryId) {
@@ -6171,7 +6171,7 @@ mod type_tool_frame_options_tests {
 
     /// The story bytes `frame` shows.
     fn shown(s: &Session, sid: StoryId, frame: ItemId) -> std::ops::Range<usize> {
-        let cs = designcraft_compose::compose_story(&s.doc().unwrap().doc, sid, &Default::default());
+        let cs = designwaraq_compose::compose_story(&s.doc().unwrap().doc, sid, &Default::default());
         cs.frame(frame).unwrap().range.clone()
     }
 
@@ -6219,8 +6219,8 @@ mod type_tool_frame_options_tests {
         let mut s = Session::new();
         let (a, b, sid) = two_frame_thread(&mut s);
         let rb = shown(&s, sid, b);
-        let cs = designcraft_compose::compose_story(&s.doc().unwrap().doc, sid, &Default::default());
-        let drawn = designcraft_compose::caret(&cs, rb.start).and_then(|(fi, ..)| cs.frames.get(fi)).map(|f| f.frame);
+        let cs = designwaraq_compose::compose_story(&s.doc().unwrap().doc, sid, &Default::default());
+        let drawn = designwaraq_compose::caret(&cs, rb.start).and_then(|(fi, ..)| cs.frames.get(fi)).map(|f| f.frame);
         assert_eq!(drawn, Some(b), "the caret at the boundary is drawn in the second frame");
         s.doc_mut().unwrap().selection = Selection::text(TextSel { story: sid, anchor: rb.start, focus: rb.start, frame: Some(a), cell: None });
         s.execute("object.textFrameOptions", &json!({"columns": 2})).unwrap();
@@ -6384,7 +6384,7 @@ mod type_tool_frame_options_tests {
         let t = s.doc().unwrap().selection.text.unwrap();
         let table = t.cell.unwrap().table;
         let footer = s.doc().unwrap().doc.story(sid).unwrap().tables.get(&table).unwrap().nrows() - 1;
-        let cs = designcraft_compose::compose_story(&s.doc().unwrap().doc, sid, &Default::default());
+        let cs = designwaraq_compose::compose_story(&s.doc().unwrap().doc, sid, &Default::default());
         let placed = |f: ItemId| {
             cs.frame(f)
                 .unwrap()
@@ -6397,7 +6397,7 @@ mod type_tool_frame_options_tests {
         };
         assert_eq!((placed(a), placed(b)), (vec![true], vec![false]), "the footer repeats in the first frame and ends the table in the second");
         s.doc_mut().unwrap().selection =
-            Selection::text(TextSel { cell: Some(designcraft_doc::CellAddr { table, row: footer, col: 0 }), anchor: 0, focus: 0, frame: None, ..t });
+            Selection::text(TextSel { cell: Some(designwaraq_doc::CellAddr { table, row: footer, col: 0 }), anchor: 0, focus: 0, frame: None, ..t });
         s.execute("object.textFrameOptions", &json!({"columns": 2})).unwrap();
         assert_eq!((options(&s, a).columns, options(&s, b).columns), (1, 2));
     }
@@ -6476,7 +6476,7 @@ mod column_rule_tests {
 
 #[cfg(test)]
 mod blend_mode_tests {
-    use designcraft_color::BlendMode;
+    use designwaraq_color::BlendMode;
 
     use super::*;
 
@@ -6694,7 +6694,7 @@ mod content_move_tests {
     fn placed() -> (Session, ItemId) {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        let png = designwaraq_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 300, 300], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
         s.execute("place.load", &json!({"base64": super::super::base64_encode(&png)})).unwrap();
         s.execute("place.drop", &json!({"frame": f})).unwrap();
@@ -6942,7 +6942,7 @@ mod stroke_type_tests {
     /// was; a stroke style that draws is still accepted.
     #[test]
     fn stroke_styles_that_cannot_draw_are_refused() {
-        use designcraft_doc::{ItemId, StrokeStyleDef, StrokeType};
+        use designwaraq_doc::{ItemId, StrokeStyleDef, StrokeType};
         let mut s = crate::Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let id = s.execute("frame.create", &json!({"rect": [0, 0, 100, 100]})).unwrap()["id"].clone();
@@ -7007,8 +7007,8 @@ mod stroke_type_tests {
         ] {
             let result = s.execute("object.stroke", &json!({"ids": [id], "type": kind})).unwrap();
             assert_eq!(result["changed"], 1);
-            let item = s.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap();
-            assert_eq!(item.stroke.kind, serde_json::from_value::<designcraft_doc::StrokeType>(kind).unwrap());
+            let item = s.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap();
+            assert_eq!(item.stroke.kind, serde_json::from_value::<designwaraq_doc::StrokeType>(kind).unwrap());
         }
     }
 
@@ -7049,13 +7049,13 @@ mod stroke_type_tests {
             "align": "outside", "cap": "projecting", "join": "bevel", "start": "simpleWide", "end": "bar",
         });
         assert_eq!(s.execute("object.stroke", &settings).unwrap()["changed"], 1);
-        let st = s.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().stroke.clone();
+        let st = s.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().stroke.clone();
         assert_eq!((st.tint, st.weight, st.miter_limit, st.gap_tint, st.gap_overprint), (0.0, 1000.0, 500.0, 1.0, true));
         assert_eq!(
             (st.align, st.cap, st.join),
-            (designcraft_doc::StrokeAlign::Outside, designcraft_doc::Cap::Projecting, designcraft_doc::Join::Bevel)
+            (designwaraq_doc::StrokeAlign::Outside, designwaraq_doc::Cap::Projecting, designwaraq_doc::Join::Bevel)
         );
-        assert_eq!((st.start, st.end), (designcraft_doc::Arrowhead::SimpleWide, designcraft_doc::Arrowhead::Bar));
+        assert_eq!((st.start, st.end), (designwaraq_doc::Arrowhead::SimpleWide, designwaraq_doc::Arrowhead::Bar));
     }
 }
 
@@ -7107,7 +7107,7 @@ mod copy_ids_tests {
         assert_eq!(ids(&s.execute("transform.move", &json!({"dx": 5, "dy": 0, "ids": [a], "content": true})).unwrap()), [a]);
         let r = s.execute("transform.move", &json!({"dx": 100, "dy": 0, "copy": true, "ids": [a]})).unwrap();
         let copy = ids(&r);
-        assert!(copy.len() == 1 && copy[0] != a && s.doc().unwrap().doc.item(designcraft_doc::ItemId(copy[0])).is_some(), "{r}");
+        assert!(copy.len() == 1 && copy[0] != a && s.doc().unwrap().doc.item(designwaraq_doc::ItemId(copy[0])).is_some(), "{r}");
         assert_eq!(selected(&s), copy);
         // Edit › Duplicate.
         let r = s.execute("edit.duplicate", &json!({})).unwrap();
@@ -7117,15 +7117,15 @@ mod copy_ids_tests {
         // Step and Repeat: every copy.
         let r = s.execute("edit.stepAndRepeat", &json!({"count": 3, "dx": 0, "dy": 60, "ids": [a]})).unwrap();
         assert_eq!((r["created"].as_u64(), ids(&r).len()), (Some(3), 3), "{r}");
-        assert!(ids(&r).iter().all(|i| s.doc().unwrap().doc.item(designcraft_doc::ItemId(*i)).is_some()));
+        assert!(ids(&r).iter().all(|i| s.doc().unwrap().doc.item(designwaraq_doc::ItemId(*i)).is_some()));
     }
 
     /// A selected text frame whose story holds a paragraph anchor, a cross-reference to it and a table.
-    fn marked_frame(s: &mut crate::Session) -> (u64, designcraft_doc::StoryId) {
+    fn marked_frame(s: &mut crate::Session) -> (u64, designwaraq_doc::StoryId) {
         s.execute("file.new", &json!({"pages": 1, "facingPages": false})).unwrap();
         let text = json!({"rect": [72, 72, 400, 400], "content": "text", "text": "Results\nSee "});
         let f = s.execute("frame.create", &text).unwrap()["id"].as_u64().unwrap();
-        let sid = s.doc().unwrap().doc.item(designcraft_doc::ItemId(f)).unwrap().text_frame().unwrap().story;
+        let sid = s.doc().unwrap().doc.item(designwaraq_doc::ItemId(f)).unwrap().text_frame().unwrap().story;
         s.execute("text.select", &json!({"story": sid.0, "anchor": 12, "focus": 12})).unwrap();
         s.execute("xref.insert", &json!({"paragraph": "Results"})).unwrap();
         s.execute("table.insert", &json!({"rows": 1, "cols": 2})).unwrap();
@@ -7135,9 +7135,9 @@ mod copy_ids_tests {
 
     /// The copy of story `orig` made for item `copy` has a text anchor and a table of its own, and its cross-reference
     /// points at its own anchor. A table command naming the copy's table changes the copy alone.
-    fn assert_own_marks(s: &mut crate::Session, orig: designcraft_doc::StoryId, copy: u64) {
+    fn assert_own_marks(s: &mut crate::Session, orig: designwaraq_doc::StoryId, copy: u64) {
         let d = s.doc().unwrap().doc.clone();
-        let sid = d.item(designcraft_doc::ItemId(copy)).unwrap().text_frame().unwrap().story;
+        let sid = d.item(designwaraq_doc::ItemId(copy)).unwrap().text_frame().unwrap().story;
         assert_ne!(sid, orig);
         let (o, c) = (d.story(orig).unwrap(), d.story(sid).unwrap());
         let (oa, ca) = (o.anchors[0].id, c.anchors[0].id);
@@ -7150,9 +7150,9 @@ mod copy_ids_tests {
         assert_eq!(c.paras.iter().filter_map(|pf| pf.table).collect::<Vec<_>>(), [ct], "the copied paragraph holds the copied table");
         d.check().unwrap();
         // The table commands are enabled with the insertion point in a table: here the original's.
-        let cell = designcraft_doc::CellAddr { table: ot, row: 0, col: 0 };
+        let cell = designwaraq_doc::CellAddr { table: ot, row: 0, col: 0 };
         s.edit(|_, sel| {
-            sel.text = Some(designcraft_doc::TextSel { story: orig, anchor: 0, focus: 0, frame: None, cell: Some(cell) });
+            sel.text = Some(designwaraq_doc::TextSel { story: orig, anchor: 0, focus: 0, frame: None, cell: Some(cell) });
             Ok(())
         })
         .unwrap();
@@ -7194,7 +7194,7 @@ mod copy_ids_tests {
     fn copied_text_gives_tables_in_its_cells_ids_of_their_own() {
         use std::sync::Arc;
 
-        fn table_ids(st: &designcraft_doc::Story, out: &mut Vec<u64>) {
+        fn table_ids(st: &designwaraq_doc::Story, out: &mut Vec<u64>) {
             for (id, t) in &st.tables {
                 out.push(*id);
                 for c in &t.cells {
@@ -7202,12 +7202,12 @@ mod copy_ids_tests {
                 }
             }
         }
-        let cell = |st: &designcraft_doc::Story| st.tables.values().next().unwrap().cells[0].text.clone();
+        let cell = |st: &designwaraq_doc::Story| st.tables.values().next().unwrap().cells[0].text.clone();
         let mut s = crate::Session::new();
         let (f, sid) = marked_frame(&mut s);
         // The table's first cell holds a table.
         let d = Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-        let inner = designcraft_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
+        let inner = designwaraq_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
         let st = d.story_mut(sid).unwrap();
         let text = &mut Arc::make_mut(st.tables.values_mut().next().unwrap()).cells[0].text;
         text.insert_table(text.len(), inner);
@@ -7218,7 +7218,7 @@ mod copy_ids_tests {
             }
             let copy = s.execute(copy_cmd, &json!({})).unwrap()["ids"][0].as_u64().unwrap();
             let d = &s.doc().unwrap().doc;
-            let csid = d.item(designcraft_doc::ItemId(copy)).unwrap().text_frame().unwrap().story;
+            let csid = d.item(designwaraq_doc::ItemId(copy)).unwrap().text_frame().unwrap().story;
             let (o, c) = (d.story(sid).unwrap(), d.story(csid).unwrap());
             let (oc, cc) = (cell(o), cell(c));
             let (oi, ci) = (*oc.tables.keys().next().unwrap(), *cc.tables.keys().next().unwrap());
@@ -7245,7 +7245,7 @@ mod copy_ids_tests {
             g = s.execute("object.group", &json!({"ids": [g, other]})).unwrap()["id"].as_u64().unwrap();
         }
         let text = s.execute("frame.create", &json!({"rect": [100, 100, 300, 300], "content": "text", "text": "Host"})).unwrap()["id"].as_u64();
-        let sid = s.doc().unwrap().doc.item(designcraft_doc::ItemId(text.unwrap())).unwrap().text_frame().unwrap().story;
+        let sid = s.doc().unwrap().doc.item(designwaraq_doc::ItemId(text.unwrap())).unwrap().text_frame().unwrap().story;
         let before = s.doc().unwrap().doc.clone();
         assert!(s.execute("transform.move", &json!({"dx": 10, "dy": 0, "copy": true, "ids": [g]})).is_err());
         assert_eq!(s.doc().unwrap().doc, before, "nothing is copied");
@@ -7266,9 +7266,9 @@ mod copy_ids_tests {
             let mut s = crate::Session::new();
             let (f, sid) = marked_frame(&mut s);
             let d = Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-            let mut chain: Option<designcraft_doc::Table> = None;
+            let mut chain: Option<designwaraq_doc::Table> = None;
             for _ in 0..n {
-                let mut t = designcraft_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
+                let mut t = designwaraq_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
                 if let Some(inner) = chain.take() {
                     t.cells[0].text.insert_table(0, inner);
                 }
@@ -7303,17 +7303,17 @@ mod copy_ids_tests {
             let (f, sid) = marked_frame(&mut s);
             let leaf = s.execute("frame.create", &json!({"rect": [0, 0, 10, 10]})).unwrap()["id"].as_u64().unwrap();
             let d = Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-            let item = d.item(designcraft_doc::ItemId(leaf)).cloned().unwrap();
+            let item = d.item(designwaraq_doc::ItemId(leaf)).cloned().unwrap();
             Arc::make_mut(&mut d.spreads[0]).items.retain(|i| i.id.0 != leaf);
-            let mut chain: Option<designcraft_doc::Table> = None;
+            let mut chain: Option<designwaraq_doc::Table> = None;
             for _ in 0..n {
-                let mut t = designcraft_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
+                let mut t = designwaraq_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
                 match chain.take() {
                     Some(inner) => {
                         t.cells[0].text.insert_table(0, inner);
                     }
                     None => {
-                        t.cells[0].text.insert_object(0, designcraft_doc::AnchoredObject::new(item.clone(), Default::default()));
+                        t.cells[0].text.insert_object(0, designwaraq_doc::AnchoredObject::new(item.clone(), Default::default()));
                     }
                 }
                 chain = Some(t);
@@ -7340,7 +7340,7 @@ mod copy_ids_tests {
         s.execute("file.new", &json!({})).unwrap();
         let frame = |s: &mut crate::Session, rect: [f64; 4], text: &str| {
             let id = s.execute("frame.create", &json!({"rect": rect, "content": "text", "text": text})).unwrap()["id"].as_u64().unwrap();
-            (id, s.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().story)
+            (id, s.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().text_frame().unwrap().story)
         };
         // Each story refers to the other, so one of the two is pasted before its destination.
         let (a, first) = frame(&mut s, [72.0, 72.0, 300.0, 200.0], "Methods, see ");
@@ -7359,7 +7359,7 @@ mod copy_ids_tests {
         s.execute("selection.set", &json!({"ids": []})).unwrap();
         let ids = s.execute("edit.paste", &json!({})).unwrap()["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect::<Vec<_>>();
         let d = &s.doc().unwrap().doc;
-        let story = |id: u64| d.story(d.item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().story).unwrap();
+        let story = |id: u64| d.story(d.item(designwaraq_doc::ItemId(id)).unwrap().text_frame().unwrap().story).unwrap();
         for (refers, dest) in [(story(ids[0]), story(ids[1])), (story(ids[1]), story(ids[0]))] {
             assert_eq!(refers.xrefs[0].target, dest.anchors[0].id, "the cross-reference points at the pasted destination");
             assert_eq!(d.find_anchor(refers.xrefs[0].target).map(|(at, _)| at), Some(dest.id));
@@ -7378,7 +7378,7 @@ mod copy_ids_tests {
         .unwrap();
         let frame = |s: &mut crate::Session, rect: [f64; 4], text: &str| {
             let id = s.execute("frame.create", &json!({"rect": rect, "content": "text", "text": text})).unwrap()["id"].as_u64().unwrap();
-            (designcraft_doc::ItemId(id), s.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().story)
+            (designwaraq_doc::ItemId(id), s.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().text_frame().unwrap().story)
         };
         let (a, first) = frame(&mut s, [72.0, 72.0, 300.0, 200.0], "Methods, see ");
         let (b, second) = frame(&mut s, [72.0, 300.0, 300.0, 400.0], "Results");
@@ -7394,8 +7394,8 @@ mod copy_ids_tests {
         let mut dst = t.doc().unwrap().doc.as_ref().clone();
         assert!(dst.next_id < second.0 - 2);
         dst.next_id = second.0 - 2;
-        let ids = super::duplicate_from(&mut dst, &src, &[a, b], designcraft_doc::SpreadRef::Doc(0), designcraft_geom::Vec2::ZERO).unwrap();
-        let story = |id: designcraft_doc::ItemId| dst.story(dst.item(id).unwrap().text_frame().unwrap().story).unwrap();
+        let ids = super::duplicate_from(&mut dst, &src, &[a, b], designwaraq_doc::SpreadRef::Doc(0), designwaraq_geom::Vec2::ZERO).unwrap();
+        let story = |id: designwaraq_doc::ItemId| dst.story(dst.item(id).unwrap().text_frame().unwrap().story).unwrap();
         let (one, two) = (story(ids[0]), story(ids[1]));
         assert_eq!(one.id, second);
         assert_eq!(one.xrefs[0].target, one.anchors[0].id, "the copy still refers to its own paragraph");
@@ -7418,7 +7418,7 @@ mod tint_alone_tests {
         s.execute("object.stroke", &json!({"swatch": "[None]", "ids": [a, b]})).unwrap();
         // Fill tint on both: each keeps its swatch.
         s.execute("object.fill", &json!({"tint": 0.25, "ids": [a, b]})).unwrap();
-        let item = |s: &crate::Session, id: u64| s.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().clone();
+        let item = |s: &crate::Session, id: u64| s.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().clone();
         assert_eq!((item(&s, a).fill.swatch.as_str(), item(&s, a).fill.tint), ("[Black]", 0.25));
         assert_eq!((item(&s, b).fill.swatch.as_str(), item(&s, b).fill.tint), ("C=100 M=0 Y=0 K=0", 0.25));
         // A swatch alone is 100%.
@@ -7442,7 +7442,7 @@ mod content_transform_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 300, 300], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
-        let png = designcraft_render::Rendered { width: 200, height: 100, pixels: vec![200u8; 200 * 100 * 4] }.to_png();
+        let png = designwaraq_render::Rendered { width: 200, height: 100, pixels: vec![200u8; 200 * 100 * 4] }.to_png();
         s.execute("file.place", &json!({"base64": crate::cmd::file::base64_encode(&png), "name": "a.png", "frame": f})).unwrap();
         s.execute("transform.rotate", &json!({"ids": [f], "angle": -45})).unwrap();
         s.execute("selection.set", &json!({"ids": [f], "content": true})).unwrap();
@@ -7454,12 +7454,12 @@ mod content_transform_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 200, 200], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
-        let png = designcraft_render::Rendered { width: 200, height: 100, pixels: vec![200u8; 200 * 100 * 4] }.to_png();
+        let png = designwaraq_render::Rendered { width: 200, height: 100, pixels: vec![200u8; 200 * 100 * 4] }.to_png();
         s.execute("file.place", &json!({"base64": crate::cmd::file::base64_encode(&png), "name": "a.png", "frame": f})).unwrap();
         let bounds = |s: &Session| {
-            let it = s.doc().unwrap().doc.item(designcraft_doc::ItemId(f)).unwrap().clone();
+            let it = s.doc().unwrap().doc.item(designwaraq_doc::ItemId(f)).unwrap().clone();
             let g = it.graphic().unwrap().clone();
-            (it.bounds(), (it.xf * g.xf).transform_rect_bbox(designcraft_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1)))
+            (it.bounds(), (it.xf * g.xf).transform_rect_bbox(designwaraq_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1)))
         };
         let (frame0, _) = bounds(&s);
         // The handles' drag: the image to (20, 40)–(420, 240), one undo step; the frame stays.
@@ -7521,18 +7521,18 @@ mod content_transform_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let f = s.execute("frame.create", &json!({"rect": [100, 100, 300, 300], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
-        let png = designcraft_render::Rendered { width: 200, height: 100, pixels: vec![200u8; 200 * 100 * 4] }.to_png();
+        let png = designwaraq_render::Rendered { width: 200, height: 100, pixels: vec![200u8; 200 * 100 * 4] }.to_png();
         s.execute("file.place", &json!({"base64": crate::cmd::file::base64_encode(&png), "name": "a.png", "frame": f})).unwrap();
         s.execute("view.zeroPoint", &json!({"at": [72, 36]})).unwrap();
         s.execute("selection.set", &json!({"ids": [f], "content": true})).unwrap();
         s.execute("transform.set", &json!({"x": 10, "y": 20, "ref": 0})).unwrap();
         // The graphic's top-left, measured from the zero point (what the Transform fields show).
         let d = &s.doc().unwrap().doc;
-        let id = designcraft_doc::ItemId(f);
+        let id = designwaraq_doc::ItemId(f);
         let loc = d.find(id).unwrap();
         let it = d.item(id).unwrap();
         let g = it.graphic().unwrap();
-        let b = (d.parent_xf(&loc) * it.xf * g.xf).transform_rect_bbox(designcraft_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
+        let b = (d.parent_xf(&loc) * it.xf * g.xf).transform_rect_bbox(designwaraq_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
         let o = d.ruler_origin(loc.spread, b.center().x).unwrap();
         assert!(o.x > 0.0 && o.y > 0.0, "the zero point moved: {o:?}");
         assert!((b.x0 - o.x - 10.0).abs() < 1e-6 && (b.y0 - o.y - 20.0).abs() < 1e-6, "{b:?} from {o:?}");
@@ -7655,7 +7655,7 @@ mod fit_text_frame_tests {
 
     #[test]
     fn fitting_text_keeps_columns_and_vertical_justification() {
-        use designcraft_doc::VerticalJustification::{Bottom, Center, Justify, Top};
+        use designwaraq_doc::VerticalJustification::{Bottom, Center, Justify, Top};
         for columns in [1, 2] {
             for justification in [Top, Bottom, Center, Justify] {
                 let mut s = Session::new();
@@ -7689,7 +7689,7 @@ mod fit_text_frame_tests {
                 s.execute("file.new", &json!({})).unwrap();
                 let id = frame(&mut s, [100.0, 100.0, 500.0, 300.0], "Fit me");
                 if graphic {
-                    let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+                    let png = designwaraq_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
                     s.execute("file.place", &json!({"base64": super::super::file::base64_encode(&png), "name": "test.png", "frame": id.0})).unwrap();
                     let it = Arc::make_mut(&mut s.doc_mut().unwrap().doc).item_mut(id).unwrap();
                     let Content::Graphic(g) = &mut it.content else { panic!("graphic") };
@@ -7924,7 +7924,7 @@ mod fit_text_frame_tests {
         assert!((tb.x1 - 500.0).abs() < 1e-9 && tb.width() < 250.0, "{tb:?}");
 
         // Stretchy right-indent tab still allows shrinking down to the visible content width.
-        let rtab_text = format!("{}SHORT", designcraft_doc::story::RIGHT_INDENT_TAB);
+        let rtab_text = format!("{}SHORT", designwaraq_doc::story::RIGHT_INDENT_TAB);
         let rtab = frame(&mut s, [100.0, 100.0, 500.0, 145.0], &rtab_text);
         s.execute("object.fit", &json!({"mode": "fitFrameToContent", "axis": "width", "ref": 5, "ids": [rtab.0]})).unwrap();
         let rb = bounds(&s, rtab);
@@ -8109,8 +8109,8 @@ mod spread_target_tests {
 
 #[cfg(test)]
 mod path_edit_tests {
-    use designcraft_doc::ItemId;
-    use designcraft_geom::Point;
+    use designwaraq_doc::ItemId;
+    use designwaraq_geom::Point;
     use serde_json::json;
 
     fn session_with_path() -> (crate::Session, u64) {
@@ -8127,7 +8127,7 @@ mod path_edit_tests {
         (s, id)
     }
 
-    fn anchors(s: &crate::Session, id: u64) -> Vec<designcraft_geom::Anchor> {
+    fn anchors(s: &crate::Session, id: u64) -> Vec<designwaraq_geom::Anchor> {
         let d = &s.doc().unwrap().doc;
         let it = d.item(ItemId(id)).unwrap();
         let xf = d.parent_xf(&d.find(ItemId(id)).unwrap()) * it.xf;
@@ -8157,7 +8157,7 @@ mod path_edit_tests {
         // Direction lines on the last anchor: collinear and opposite make it smooth.
         s.execute("path.setAnchor", &json!({"id": id, "anchor": "last", "in": [380, 230], "out": [420, 270]})).unwrap();
         let last = *anchors(&s, id).last().unwrap();
-        assert_eq!((last.h_in, last.h_out, last.kind), (Point::new(380.0, 230.0), Point::new(420.0, 270.0), designcraft_geom::AnchorKind::Smooth));
+        assert_eq!((last.h_in, last.h_out, last.kind), (Point::new(380.0, 230.0), Point::new(420.0, 270.0), designwaraq_geom::AnchorKind::Smooth));
         s.execute("path.setAnchor", &json!({"id": id, "anchor": 0, "p": [90, 110]})).unwrap();
         assert_eq!(anchors(&s, id)[0].p, Point::new(90.0, 110.0));
         assert!(s.execute("path.setAnchor", &json!({"id": id, "anchor": 9, "p": [0, 0]})).is_err());
@@ -8235,7 +8235,7 @@ mod path_edit_tests {
 
 #[cfg(test)]
 mod effects_command_tests {
-    use designcraft_doc::ItemId;
+    use designwaraq_doc::ItemId;
     use serde_json::json;
 
     #[test]
@@ -8258,14 +8258,14 @@ mod effects_command_tests {
         let it = st.doc.item(ItemId(id)).unwrap();
         let e = &it.effects;
         assert!(e.inner_shadow.on && e.inner_shadow.angle == 120.0 && e.inner_shadow.size == 7.0);
-        assert_eq!(e.inner_shadow.mode, designcraft_color::BlendMode::Multiply, "a patch without a mode keeps the default");
+        assert_eq!(e.inner_shadow.mode, designwaraq_color::BlendMode::Multiply, "a patch without a mode keeps the default");
         assert!(e.drop_shadow.on && e.drop_shadow.distance == 10.0 && e.drop_shadow.size == 9.0, "untouched fields stay");
-        assert_eq!((e.feather, it.opacity, it.blend), (4.0, 0.5, designcraft_color::BlendMode::Multiply));
+        assert_eq!((e.feather, it.opacity, it.blend), (4.0, 0.5, designwaraq_color::BlendMode::Multiply));
         // Out of range values are kept in range; garbage changes nothing.
         s.execute("object.effects", &json!({"ids": [id], "effects": {"outerGlow": {"on": true, "opacity": 3, "spread": 400, "size": -5}}})).unwrap();
         let og = s.doc().unwrap().doc.item(ItemId(id)).unwrap().effects.outer_glow.clone();
         assert_eq!((og.opacity, og.spread, og.size), (1.0, 100.0, 0.0));
-        assert_eq!(og.mode, designcraft_color::BlendMode::Screen);
+        assert_eq!(og.mode, designwaraq_color::BlendMode::Screen);
         let before = s.doc().unwrap().doc.clone();
         for bad in [json!({"effects": {"dropShadow": {"distance": "far"}}}), json!({"effects": 5}), json!({"blend": "loud"}), json!({"opacity": "x"})]
         {
@@ -8351,13 +8351,13 @@ mod glow_feather_options_tests {
             &json!({"ids": [id], "effects": {"innerGlow": {"on": true, "mode": "Multiply", "technique": "precise"}, "feather": 4.5, "featherOptions": {"choke": 140, "corners": "sharp"}}}),
         )
         .unwrap();
-        let e = s.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().effects.clone();
-        assert_eq!((e.inner_glow.mode, e.inner_glow.technique), (designcraft_color::BlendMode::Multiply, designcraft_doc::GlowTechnique::Precise));
-        assert_eq!((e.feather_options.choke, e.feather_options.corners), (100.0, designcraft_doc::FeatherCorners::Sharp), "choke is a percentage");
+        let e = s.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().effects.clone();
+        assert_eq!((e.inner_glow.mode, e.inner_glow.technique), (designwaraq_color::BlendMode::Multiply, designwaraq_doc::GlowTechnique::Precise));
+        assert_eq!((e.feather_options.choke, e.feather_options.corners), (100.0, designwaraq_doc::FeatherCorners::Sharp), "choke is a percentage");
         // InDesign's defaults: Screen and Softer; Diffused corners, no choke.
-        let d = designcraft_doc::Effects::default();
-        assert_eq!((d.inner_glow.mode, d.inner_glow.technique), (designcraft_color::BlendMode::Screen, designcraft_doc::GlowTechnique::Softer));
-        assert_eq!((d.feather_options.choke, d.feather_options.corners), (0.0, designcraft_doc::FeatherCorners::Diffused));
+        let d = designwaraq_doc::Effects::default();
+        assert_eq!((d.inner_glow.mode, d.inner_glow.technique), (designwaraq_color::BlendMode::Screen, designwaraq_doc::GlowTechnique::Softer));
+        assert_eq!((d.feather_options.choke, d.feather_options.corners), (0.0, designwaraq_doc::FeatherCorners::Diffused));
     }
 }
 
@@ -8397,7 +8397,7 @@ mod fill_tint_tests {
 #[cfg(test)]
 mod frame_baseline_grid_tests {
     use super::*;
-    use designcraft_doc::{FrameBaselineGrid, FrameGridRelative};
+    use designwaraq_doc::{FrameBaselineGrid, FrameGridRelative};
 
     #[test]
     fn text_frame_options_set_a_custom_baseline_grid_relative_to() {
@@ -8472,11 +8472,11 @@ mod frame_baseline_grid_tests {
         s.execute("object.textFrameOptions", &json!({"ids": [id.0], "inset": [0, null, 15552, 4.5], "verticalJustification": "bottom"})).unwrap();
         let o = options(&s);
         assert_eq!(o.inset, [0.0, before.inset[1], 15552.0, 4.5]);
-        assert_eq!(o.vertical_justification, designcraft_doc::VerticalJustification::Bottom);
+        assert_eq!(o.vertical_justification, designwaraq_doc::VerticalJustification::Bottom);
         s.execute("object.textFrameOptions", &json!({"ids": [id.0], "inset": 6, "firstBaseline": "capHeight"})).unwrap();
         let o = options(&s);
         assert_eq!(o.inset, [6.0; 4]);
-        assert_eq!(o.first_baseline, designcraft_doc::FirstBaseline::CapHeight);
+        assert_eq!(o.first_baseline, designwaraq_doc::FirstBaseline::CapHeight);
         s.execute("object.textFrameOptions", &json!({"ids": [id.0], "columns": 3, "gutter": 15552, "balanceColumns": true, "ignoreWrap": true}))
             .unwrap();
         let o = options(&s);
@@ -8513,10 +8513,10 @@ mod anchored_copy_tests {
         s.execute("file.new", &json!({})).unwrap();
         let host =
             s.execute("frame.create", &json!({"rect": [72, 72, 400, 400], "content": "text", "text": "Before after and more words."})).unwrap();
-        let host_sid = designcraft_doc::StoryId(host["story"].as_u64().unwrap());
+        let host_sid = designwaraq_doc::StoryId(host["story"].as_u64().unwrap());
         let first = s.execute("frame.create", &json!({"rect": [0, 0, 60, 40], "content": "text", "text": "One\nTwo\nThree\nFour"})).unwrap();
         let first_id = ItemId(first["id"].as_u64().unwrap());
-        let story = designcraft_doc::StoryId(first["story"].as_u64().unwrap());
+        let story = designwaraq_doc::StoryId(first["story"].as_u64().unwrap());
         let second = s.execute("frame.create", &json!({"rect": [300, 400, 500, 600], "content": "unassigned"})).unwrap();
         let second_id = ItemId(second["id"].as_u64().unwrap());
         s.execute("text.thread", &json!({"from": first_id.0, "to": second_id.0})).unwrap();
@@ -8552,14 +8552,14 @@ mod anchored_copy_tests {
         s.execute("text.select", &json!({"story": host["story"], "anchor": 0, "focus": 0})).unwrap();
         s.execute("edit.paste", &json!({})).unwrap();
         let d = &s.doc().unwrap().doc;
-        let objects = &d.story(designcraft_doc::StoryId(host["story"].as_u64().unwrap())).unwrap().objects;
+        let objects = &d.story(designwaraq_doc::StoryId(host["story"].as_u64().unwrap())).unwrap().objects;
         let story = objects[0].item.text_frame().unwrap().story;
         assert_eq!(d.story(story).unwrap().frames, [objects[1].item.id, objects[0].item.id]);
         d.check().unwrap();
     }
 
     use super::*;
-    use designcraft_doc::AnchoredObject;
+    use designwaraq_doc::AnchoredObject;
 
     /// A text frame with an inline rectangle; returns the frame and the anchored item's id.
     fn frame_with_inline_box(s: &mut Session) -> (ItemId, ItemId) {
@@ -8574,7 +8574,7 @@ mod anchored_copy_tests {
 
     fn assert_reopens(doc: &Document) {
         doc.check().unwrap();
-        designcraft_format::load(&designcraft_format::save(doc).unwrap()).unwrap();
+        designwaraq_format::load(&designwaraq_format::save(doc).unwrap()).unwrap();
     }
 
     // #1522: the copy kept the anchored object's id, and the saved file no longer opened.
@@ -8605,7 +8605,7 @@ mod anchored_copy_tests {
     // IDML import can anchor a text frame; its story is copied too, with the copy in its thread.
     #[test]
     fn an_anchored_text_frame_gets_its_own_story_copy() {
-        let mut d = Document::new(&designcraft_doc::build::NewDocument::default());
+        let mut d = Document::new(&designwaraq_doc::build::NewDocument::default());
         let layer = d.default_layer();
         let (host, host_sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(0.0, 0.0, 300.0, 300.0), layer, "Host", ParaFormat::default()).unwrap();
         let (inner, inner_sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(0.0, 0.0, 50.0, 50.0), layer, "Inner", ParaFormat::default()).unwrap();
@@ -8630,7 +8630,7 @@ mod anchored_copy_tests {
     // Each story refers to an anchor in the story anchored in it, which is copied after it.
     #[test]
     fn cross_references_into_anchored_stories_follow_their_copies() {
-        let mut d = Document::new(&designcraft_doc::build::NewDocument::default());
+        let mut d = Document::new(&designwaraq_doc::build::NewDocument::default());
         let layer = d.default_layer();
         let mut frame =
             |text: &str| d.add_text_frame(SpreadRef::Doc(0), Rect::new(0.0, 0.0, 50.0, 50.0), layer, text, ParaFormat::default()).unwrap();
@@ -8640,7 +8640,7 @@ mod anchored_copy_tests {
         for (into, (id, sid)) in [(inner_sid, (deep, deep_sid)), (host_sid, (inner, inner_sid))] {
             let target = d.story_mut(sid).unwrap().insert_anchor(0, "Here");
             let st = d.story_mut(into).unwrap();
-            st.insert_xref(st.len(), designcraft_doc::CrossRef { target, ..Default::default() });
+            st.insert_xref(st.len(), designwaraq_doc::CrossRef { target, ..Default::default() });
             let item = d.item(id).unwrap().clone();
             let story = d.stories.get(&sid).unwrap().clone();
             d.remove_item(id).unwrap();

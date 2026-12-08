@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?ifndef HasWaraqFontLicences ?>
+  <?define HasWaraqFontLicences=0 ?>
+  <?endif?>
+  <Package Name="DesignWaraq" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="49E87D30-BB68-4896-AA1D-F45C833CFC3C" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="DesignWaraq page layout and publishing" Manufacturer="Learning Machines LLC" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of DesignWaraq is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="DesignwaraqIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="DesignwaraqIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://waraqapps.com/apps/designwaraq" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://waraqapps.com/apps/designwaraq" />
+    <Property Id="ARPHELPLINK" Value="https://waraqapps.com" />
+
+    <!-- Shared native setup UI, including install/uninstall completion. -->
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="WaraqSuiteFolder" Name="Waraq">
+        <Directory Id="INSTALLFOLDER" Name="DesignWaraq" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="DesignWaraq" Level="1">
+      <?if $(var.HasWaraqFontLicences) = 1 ?>
+      <ComponentGroupRef Id="WaraqFontLicences" />
+      <?endif?>
+      <ComponentGroupRef Id="DesignwaraqFiles" />
+      <ComponentGroupRef Id="WaraqInstallerSettings" />
+    </Feature>
+    <!-- Shared full UI; app installation policy remains below. -->
+    <UIRef Id="WaraqInstallerUI" />
+  </Package>
+
+  <Fragment>
+    <?if $(var.HasWaraqFontLicences) = 1 ?>
+    <ComponentGroup Id="WaraqFontLicences" Directory="INSTALLFOLDER">
+      <Files Include="$(var.DocsDir)\**" />
+    </ComponentGroup>
+    <?endif?>
+    <ComponentGroup Id="DesignwaraqFiles" Directory="INSTALLFOLDER">
+      <Component Id="DesignwaraqNotice">
+        <File Id="DesignwaraqNoticeFile" Source="$(var.BinDir)\NOTICE" KeyPath="yes" />
+      </Component>
+      <Component Id="DesignwaraqApp" Guid="DE018EF3-EE87-4E36-9F76-0B7B060A195E">
+        <File Id="DesignwaraqExe" Source="$(var.BinDir)\designwaraq.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="DesignWaraq" Description="DesignWaraq page layout and publishing" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="DesignwaraqIcon.ico" IconIndex="0" />
+        </File>
+
+        <!-- .designwaraq: DesignWaraq's own format; DesignWaraq is its default app. -->
+        <ProgId Id="Designwaraq.Document" Description="DesignWaraq Document" Icon="DesignwaraqExe" IconIndex="0">
+          <Extension Id="designwaraq" ContentType="application/x-designwaraq">
+            <Verb Id="open" Command="Open" TargetFile="DesignwaraqExe" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <!-- IDML: offered under "Open with", never forced as the default. -->
+        <ProgId Id="Designwaraq.Idml" Description="IDML Document" Icon="DesignwaraqExe" IconIndex="0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Designwaraq.Idml\shell\open\command" Value="&quot;[#DesignwaraqExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.idml\OpenWithProgids" Name="Designwaraq.Idml" Value="" Type="string" />
+
+        <!-- "Open with" app list and the Run dialog (Win+R "designwaraq"). -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\designwaraq.exe" Name="FriendlyAppName" Value="DesignWaraq" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\designwaraq.exe\shell\open\command" Value="&quot;[#DesignwaraqExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\designwaraq.exe\SupportedTypes" Name=".designwaraq" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\designwaraq.exe\SupportedTypes" Name=".idml" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\designwaraq.exe" Value="[#DesignwaraqExe]" Type="string" />
+      <RegistryValue Root="HKMU" Key="Software\DesignWaraq" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <Component Id="DesignwaraqCli">
+        <File Id="DesignwaraqCliExe" Source="$(var.BinDir)\designwaraq-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

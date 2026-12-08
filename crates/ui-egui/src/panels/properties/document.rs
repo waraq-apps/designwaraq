@@ -32,13 +32,13 @@ const MARGIN_FIELDS: [(&str, &str, &str, f32, f32); 4] = [
 ];
 
 /// The margins `m` in the order of [`MARGIN_FIELDS`].
-fn margin_values(m: &designcraft_doc::Margins) -> [f64; 4] {
+fn margin_values(m: &designwaraq_doc::Margins) -> [f64; 4] {
     [m.top, m.bottom, m.outside, m.inside]
 }
 
 /// The page or parent page the Margins fields change: while parent spreads are edited, the parent page in view (they
 /// used to show and change the document pages instead, so nothing changed on the parent); else the current page.
-fn margin_target(app: &DesignApp, d: &designcraft_doc::Document) -> (Option<(usize, usize)>, Option<designcraft_doc::Page>) {
+fn margin_target(app: &DesignApp, d: &designwaraq_doc::Document) -> (Option<(usize, usize)>, Option<designwaraq_doc::Page>) {
     let parent_target = crate::canvas::current_parent_page(app);
     let shown = match parent_target {
         Some((pi, qi)) => d.parents.get(pi).and_then(|s| s.pages.get(qi)).cloned(),
@@ -48,7 +48,7 @@ fn margin_target(app: &DesignApp, d: &designcraft_doc::Document) -> (Option<(usi
 }
 
 /// Runs `layout.marginsAndColumns` with the margins `m` for the target [`margin_target`] found.
-fn set_margins(app: &mut DesignApp, parent_target: Option<(usize, usize)>, m: designcraft_doc::Margins) {
+fn set_margins(app: &mut DesignApp, parent_target: Option<(usize, usize)>, m: designwaraq_doc::Margins) {
     let params = match parent_target {
         Some((pi, qi)) => json!({"margins": m, "parent": pi, "pages": [qi]}),
         None => json!({"margins": m}),
@@ -57,8 +57,8 @@ fn set_margins(app: &mut DesignApp, parent_target: Option<(usize, usize)>, m: de
 }
 
 /// Leaves the Page tool's page settings: out of parent editing, no page selected, the Selection tool.
-fn leave_page(app: &mut DesignApp, spread: designcraft_doc::SpreadRef) {
-    if matches!(spread, designcraft_doc::SpreadRef::Parent(_)) {
+fn leave_page(app: &mut DesignApp, spread: designwaraq_doc::SpreadRef) {
+    if matches!(spread, designwaraq_doc::SpreadRef::Parent(_)) {
         let _ = app.run("layout.parents.edit", json!({"on": false}));
     }
     let _ = app.run("layout.selectPage", json!({"page": null}));
@@ -66,10 +66,10 @@ fn leave_page(app: &mut DesignApp, spread: designcraft_doc::SpreadRef) {
 }
 
 /// The page names the Page Size section's page list shows for `spread`, and the one of `page`.
-fn page_names(app: &DesignApp, d: &designcraft_doc::Document, spread: designcraft_doc::SpreadRef, page: usize) -> (Vec<String>, usize) {
+fn page_names(app: &DesignApp, d: &designwaraq_doc::Document, spread: designwaraq_doc::SpreadRef, page: usize) -> (Vec<String>, usize) {
     match spread {
-        designcraft_doc::SpreadRef::Doc(si) => ((0..d.page_count()).map(|i| app.session.page_label(i)).collect(), d.first_page_of_spread(si) + page),
-        designcraft_doc::SpreadRef::Parent(_) => {
+        designwaraq_doc::SpreadRef::Doc(si) => ((0..d.page_count()).map(|i| app.session.page_label(i)).collect(), d.first_page_of_spread(si) + page),
+        designwaraq_doc::SpreadRef::Parent(_) => {
             let Some(sp) = d.spread(spread) else { return (Vec::new(), page) };
             ((0..sp.pages.len()).map(|i| format!("{} · {}", sp.parent.as_ref().map(|p| p.label()).unwrap_or_default(), i + 1)).collect(), page)
         }
@@ -77,13 +77,13 @@ fn page_names(app: &DesignApp, d: &designcraft_doc::Document, spread: designcraf
 }
 
 /// Shows page `p` of the Page Size section's list for `spread`.
-fn pick_page(app: &mut DesignApp, d: &designcraft_doc::Document, spread: designcraft_doc::SpreadRef, p: usize) {
+fn pick_page(app: &mut DesignApp, d: &designwaraq_doc::Document, spread: designwaraq_doc::SpreadRef, p: usize) {
     match spread {
-        designcraft_doc::SpreadRef::Doc(_) => {
+        designwaraq_doc::SpreadRef::Doc(_) => {
             let _ = app.run("layout.selectPage", json!({"page": p + 1}));
             crate::canvas::go_to_page(app, p);
         }
-        designcraft_doc::SpreadRef::Parent(_) => {
+        designwaraq_doc::SpreadRef::Parent(_) => {
             if let Some(sp) = d.spread(spread) {
                 let _ = app.run("layout.selectParentPage", json!({"parent": sp.id.0, "page": p}));
             }
@@ -92,19 +92,19 @@ fn pick_page(app: &mut DesignApp, d: &designcraft_doc::Document, spread: designc
 }
 
 /// Opens Margins and Columns for `page` of `spread`, shown first.
-fn margins_and_columns(app: &mut DesignApp, d: &designcraft_doc::Document, spread: designcraft_doc::SpreadRef, page: usize) {
+fn margins_and_columns(app: &mut DesignApp, d: &designwaraq_doc::Document, spread: designwaraq_doc::SpreadRef, page: usize) {
     match spread {
-        designcraft_doc::SpreadRef::Doc(si) => crate::canvas::go_to_page(app, d.first_page_of_spread(si) + page),
-        designcraft_doc::SpreadRef::Parent(_) => crate::canvas::show_spread(app, spread),
+        designwaraq_doc::SpreadRef::Doc(si) => crate::canvas::go_to_page(app, d.first_page_of_spread(si) + page),
+        designwaraq_doc::SpreadRef::Parent(_) => crate::canvas::show_spread(app, spread),
     }
     crate::menus::activate(app, "layout.marginsAndColumns", &Value::Null);
 }
 
 /// Sets `page` of `spread` to `size`, about the reference point.
-fn set_page_size(app: &mut DesignApp, d: &designcraft_doc::Document, spread: designcraft_doc::SpreadRef, page: usize, size: (f64, f64)) {
+fn set_page_size(app: &mut DesignApp, d: &designwaraq_doc::Document, spread: designwaraq_doc::SpreadRef, page: usize, size: (f64, f64)) {
     let (w, h) = size;
     if let Some((cmd, params)) =
-        designcraft_tools::layout::page_size_command(d, spread, page, json!({"width": w, "height": h, "anchor": app.ui.ref_point.min(8)}))
+        designwaraq_tools::layout::page_size_command(d, spread, page, json!({"width": w, "height": h, "anchor": app.ui.ref_point.min(8)}))
     {
         let _ = app.run(cmd, params);
     }
@@ -118,7 +118,7 @@ pub(crate) fn preset_name(w: f64, h: f64) -> &'static str {
 /// Properties with the Page tool (Properties › Edit Page), as InDesign's: a "Page" band with Back,
 /// Page Size for this page alone (which page, preset, orientation, W/H), Margins and Columns and
 /// Quick Actions. Back leaves parent editing and returns to the Selection tool and document properties.
-pub(super) fn page_sections(app: &mut DesignApp, ui: &mut Ui, spread: designcraft_doc::SpreadRef, page: usize) {
+pub(super) fn page_sections(app: &mut DesignApp, ui: &mut Ui, spread: designwaraq_doc::SpreadRef, page: usize) {
     framework::page_sections(app, ui, spread, page)
 }
 
@@ -133,9 +133,9 @@ fn resize_document(app: &mut DesignApp, n: usize, nv: f64) {
 }
 
 /// The margins after field `k` (top, bottom, outside, inside) is set to `nv`; all four when linked.
-fn edited_margins(mut m: designcraft_doc::Margins, linked: bool, k: usize, nv: f64) -> designcraft_doc::Margins {
+fn edited_margins(mut m: designwaraq_doc::Margins, linked: bool, k: usize, nv: f64) -> designwaraq_doc::Margins {
     if linked {
-        return designcraft_doc::Margins { top: nv, bottom: nv, inside: nv, outside: nv };
+        return designwaraq_doc::Margins { top: nv, bottom: nv, inside: nv, outside: nv };
     }
     match k {
         0 => m.top = nv,
@@ -150,7 +150,7 @@ pub(super) fn document_sections(app: &mut DesignApp, ui: &mut Ui) {
     framework::document_sections(app, ui)
 }
 
-/// The Document, Page and Margins sections on the craft UI framework: every control a framework component over the layout
+/// The Document, Page and Margins sections on the waraq UI framework: every control a framework component over the layout
 /// and view commands.
 mod framework {
     use super::{
@@ -159,8 +159,8 @@ mod framework {
         set_temp_bool, sub, temp_bool, units, vec2, widgets,
     };
     use crate::framework_transform::{Number, Quantity, button, caption, check, choice, icon_button, icon_number, icon_toggle, number_field};
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
-    use craft_ui_widgets::text::link_toggle;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::text::link_toggle;
 
     /// The id of the control `key` of the section the `ui` shows.
     fn cid(ui: &Ui, key: impl std::hash::Hash + std::fmt::Debug) -> egui::Id {
@@ -192,7 +192,7 @@ mod framework {
 
     /// The W and H fields of a page size in the document's unit, in block `b`: the new (width, height) when one was
     /// committed.
-    fn size_fields(ui: &mut Ui, lang: &str, key: &str, b: Rect, size: (f64, f64), u: designcraft_geom::Unit) -> Option<(f64, f64)> {
+    fn size_fields(ui: &mut Ui, lang: &str, key: &str, b: Rect, size: (f64, f64), u: designwaraq_geom::Unit) -> Option<(f64, f64)> {
         let (w, h) = size;
         let mut set = None;
         for (row, (label, name, v)) in [("W:", "Width", w), ("H:", "Height", h)].into_iter().enumerate() {
@@ -225,7 +225,7 @@ mod framework {
         clicked
     }
 
-    pub(super) fn page_sections(app: &mut DesignApp, ui: &mut Ui, spread: designcraft_doc::SpreadRef, page: usize) {
+    pub(super) fn page_sections(app: &mut DesignApp, ui: &mut Ui, spread: designwaraq_doc::SpreadRef, page: usize) {
         let u = units(app);
         let lang = app.ui.language.clone();
         let Some(st) = app.session.active() else { return };
@@ -234,8 +234,8 @@ mod framework {
         let Some(pg) = sp.pages.get(page).cloned() else { return };
         // The band: "Page", and Back at its end.
         let band = block(ui, 33.0);
-        craft_ui_widgets::display::Text::new(crate::i18n::tr(&lang, "Page").to_owned())
-            .role(craft_ui_widgets::style::TypeRole::BodyStrong)
+        waraq_ui_widgets::display::Text::new(crate::i18n::tr(&lang, "Page").to_owned())
+            .role(waraq_ui_widgets::style::TypeRole::BodyStrong)
             .show_at(ui, Rect::from_min_max(band.min, pos2(band.max.x - 62.0, band.max.y)));
         let id = cid(ui, "back");
         let back = button(
@@ -274,7 +274,7 @@ mod framework {
         if let Some(s) = size {
             set_page_size(app, &d, spread, page, s);
         }
-        if matches!(spread, designcraft_doc::SpreadRef::Parent(_)) {
+        if matches!(spread, designwaraq_doc::SpreadRef::Parent(_)) {
             margin_section(app, ui);
         }
         ui.add_space(6.0);
@@ -491,7 +491,7 @@ mod framework_tests {
         crate::panels::properties::show(app, ui);
     }
 
-    fn settings(h: &Window) -> designcraft_doc::DocSettings {
+    fn settings(h: &Window) -> designwaraq_doc::DocSettings {
         h.state().session.active().expect("a document").doc.settings.clone()
     }
 

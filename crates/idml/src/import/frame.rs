@@ -4,7 +4,7 @@ use super::{Columns, ColumnsKind, El, Margins, TextFrameOptions, TextWrap, names
 /// Drop-shadow angle (degrees) from IDML offsets (inverse of export's mapping).
 /// A `TextWrapPreference` element (of a page item or a placed graphic).
 pub(super) fn text_wrap(w: &El) -> TextWrap {
-    let model = craft_idml::model::TextWrapPreference::from_el(&crate::xml::to_craft(w));
+    let model = waraq_idml::model::TextWrapPreference::from_el(&crate::xml::to_waraq(w));
     let mut tw = TextWrap {
         mode: names::wrap_mode_in(model.mode().unwrap_or("None")),
         invert: model.inverse(),
@@ -19,32 +19,32 @@ pub(super) fn text_wrap(w: &El) -> TextWrap {
     tw
 }
 
-pub(super) fn margins_of(m: &craft_idml::model::MarginPreference) -> (Margins, Columns) {
+pub(super) fn margins_of(m: &waraq_idml::model::MarginPreference) -> (Margins, Columns) {
     let margins = Margins {
         top: m.top().unwrap_or(36.0),
         bottom: m.bottom().unwrap_or(36.0),
         inside: m.left().unwrap_or(36.0),
         outside: m.right().unwrap_or(36.0),
     };
-    let count = m.column_count().unwrap_or(1.0).clamp(1.0, f64::from(designcraft_doc::MAX_COLUMNS)) as u32;
+    let count = m.column_count().unwrap_or(1.0).clamp(1.0, f64::from(designwaraq_doc::MAX_COLUMNS)) as u32;
     let gutter = m.column_gutter().unwrap_or(12.0);
     let positions = m.column_positions(2 * count as usize + 1).and_then(|pos| custom_columns(&pos, count, gutter));
     (margins, Columns { count, gutter, positions })
 }
 
 pub(super) fn margins_of_el(m: &El) -> (Margins, Columns) {
-    margins_of(&craft_idml::model::MarginPreference::from_el(&crate::xml::to_craft(m)))
+    margins_of(&waraq_idml::model::MarginPreference::from_el(&crate::xml::to_waraq(m)))
 }
 
 /// `ColumnsPositions` when the column guides have been dragged off the even split: `2 × count`
-/// offsets from the margin box's left edge, valid as [`designcraft_doc::valid_column_positions`]
+/// offsets from the margin box's left edge, valid as [`designwaraq_doc::valid_column_positions`]
 /// over the box they span. InDesign writes the attribute whether or not they have been moved, so
 /// an even set is dropped: `positions` means "custom", and keeping an even copy would freeze the
 /// columns against a later change of count or gutter. Anything malformed is the even split; at
 /// most one number past `2 × count` is parsed, so a long list costs nothing.
 fn custom_columns(pos: &[f64], count: u32, gutter: f64) -> Option<Vec<f64>> {
     let width = *pos.last()?;
-    if !designcraft_doc::valid_column_positions(pos, count, width) {
+    if !designwaraq_doc::valid_column_positions(pos, count, width) {
         return None;
     }
     let even = Columns { count, gutter, positions: None }.edges(width);
@@ -64,9 +64,9 @@ pub(super) fn fit_columns(mut columns: Columns, margins: &Margins, page_width: f
 
 /// Text Frame Options from `TextFramePreference` elements: each attribute from the first that sets it.
 pub(super) fn text_frame_options(prefs: &[&El]) -> TextFrameOptions {
-    let elements: Vec<_> = prefs.iter().map(|pref| crate::xml::to_craft(pref)).collect();
+    let elements: Vec<_> = prefs.iter().map(|pref| crate::xml::to_waraq(pref)).collect();
     let model_elements: Vec<_> = elements.iter().collect();
-    let e = craft_idml::model::TextFramePreferences::from_elements(&model_elements);
+    let e = waraq_idml::model::TextFramePreferences::from_elements(&model_elements);
     let mut o = TextFrameOptions::default();
     if let Some(v) = e.column_count {
         o.columns = v.clamp(1.0, 216.0) as u32;
@@ -280,9 +280,9 @@ mod frame_preference_safety_tests {
         let o = text_frame_options(&[&local, &base]);
         assert_eq!(o.columns_kind, ColumnsKind::FlexibleWidth);
         assert!(o.balance_columns && o.ignore_wrap && o.column_rule);
-        assert_eq!(o.vertical_justification, designcraft_doc::VerticalJustification::Bottom);
-        assert_eq!(o.first_baseline, designcraft_doc::FirstBaseline::Fixed);
-        assert_eq!(o.auto_size, designcraft_doc::AutoSize::HeightAndWidth);
+        assert_eq!(o.vertical_justification, designwaraq_doc::VerticalJustification::Bottom);
+        assert_eq!(o.first_baseline, designwaraq_doc::FirstBaseline::Fixed);
+        assert_eq!(o.auto_size, designwaraq_doc::AutoSize::HeightAndWidth);
         assert_eq!(o.auto_size_ref, 8);
         let fixed = pref(&[], &[("UseFixedColumnWidth", "true")]);
         assert_eq!(text_frame_options(&[&fixed, &local, &base]).columns_kind, ColumnsKind::FixedWidth);
@@ -406,9 +406,9 @@ mod frame_preference_scalar_tests {
             let expected = text_frame_options(&[&clean]);
             assert_eq!(expected.columns_kind, if fixed { ColumnsKind::FixedWidth } else { ColumnsKind::FlexibleWidth });
             assert!(expected.balance_columns && expected.ignore_wrap && expected.column_rule);
-            assert_eq!(expected.vertical_justification, designcraft_doc::VerticalJustification::Bottom);
-            assert_eq!(expected.first_baseline, designcraft_doc::FirstBaseline::Fixed);
-            assert_eq!(expected.auto_size, designcraft_doc::AutoSize::HeightAndWidth);
+            assert_eq!(expected.vertical_justification, designwaraq_doc::VerticalJustification::Bottom);
+            assert_eq!(expected.first_baseline, designwaraq_doc::FirstBaseline::Fixed);
+            assert_eq!(expected.auto_size, designwaraq_doc::AutoSize::HeightAndWidth);
             assert_eq!(expected.auto_size_ref, 8);
             for properties in [false, true] {
                 let padded = preference(properties, true, fixed);

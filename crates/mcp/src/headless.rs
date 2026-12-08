@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use designcraft_engine::file_access::{self, AutomationRoots};
-use designcraft_engine::{Session, ViewInfo};
-use designcraft_geom::Point;
-use designcraft_render::{RenderOptions, Renderer};
-use designcraft_tools::{Mods, PointerEvent, PointerKind, TOOL_GROUPS, ToolKey};
+use designwaraq_engine::file_access::{self, AutomationRoots};
+use designwaraq_engine::{Session, ViewInfo};
+use designwaraq_geom::Point;
+use designwaraq_render::{RenderOptions, Renderer};
+use designwaraq_tools::{Mods, PointerEvent, PointerKind, TOOL_GROUPS, ToolKey};
 use serde_json::{Value, json};
 
 use crate::backend::Backend;
@@ -16,7 +16,7 @@ pub struct Headless {
     pub session: Session,
     pub renderer: Renderer,
     roots: Option<Arc<AutomationRoots>>,
-    /// Plain `designcraft-cli mcp` went headless: a tool that needs the window says there is none
+    /// Plain `designwaraq-cli mcp` went headless: a tool that needs the window says there is none
     /// here rather than how to start one by hand.
     no_window: bool,
 }
@@ -29,11 +29,11 @@ impl Default for Headless {
 
 /// Hint appended to errors for methods that need a window.
 pub(crate) const NEEDS_APP: &str = "it needs the open DesignWaraq window: open DesignWaraq and turn on the \
-launcher's Settings › AI agents switch, then run plain `designcraft-cli mcp`";
+launcher's Settings › AI agents switch, then run plain `designwaraq-cli mcp`";
 
 /// The same for plain `mcp`'s headless session, which looked for the window and found none.
 pub(crate) const NO_WINDOW: &str = "this session has no DesignWaraq window: open DesignWaraq and turn on the \
-launcher's Settings › AI agents switch, or start `designcraft-cli mcp --when-closed launch`";
+launcher's Settings › AI agents switch, or start `designwaraq-cli mcp --when-closed launch`";
 
 const VIEW: ViewInfo = ViewInfo::at_zoom(1.0);
 
@@ -108,7 +108,7 @@ impl Headless {
     }
 
     /// Confine every file the session's commands read and write to `roots`
-    /// (`designcraft-cli mcp --automation-read-root … --automation-write-root …`).
+    /// (`designwaraq-cli mcp --automation-read-root … --automation-write-root …`).
     pub fn with_automation_roots(mut self, roots: Option<Arc<AutomationRoots>>) -> Self {
         self.roots = roots;
         self
@@ -125,10 +125,10 @@ impl Headless {
 
     fn exec(&mut self, id: &str, params: &Value) -> Result<Value, String> {
         // A key the command's description doesn't name is an error, not a default (#776).
-        designcraft_engine::check_params(id, params).map_err(|e| e.to_string())?;
+        designwaraq_engine::check_params(id, params).map_err(|e| e.to_string())?;
         let r = self.session.execute(id, params).map_err(|e| {
             let ui_only = ["app.", "view.", "window."].iter().any(|p| id.starts_with(p));
-            if ui_only && designcraft_engine::find_command(id).is_none() {
+            if ui_only && designwaraq_engine::find_command(id).is_none() {
                 format!("`{id}` is a UI command; {}", self.needs_app())
             } else {
                 e.to_string()
@@ -182,7 +182,7 @@ impl Headless {
         // While typing, plain keys are text, not shortcuts.
         let plain = !mods.cmd && !mods.ctrl && !mods.alt;
         if !(typing && plain)
-            && let Some(c) = designcraft_engine::command_specs().iter().find(|c| c.shortcut.is_some_and(|sc| shortcut_matches(sc, key, mods)))
+            && let Some(c) = designwaraq_engine::command_specs().iter().find(|c| c.shortcut.is_some_and(|sc| shortcut_matches(sc, key, mods)))
         {
             let r = self.exec(c.id, &json!({}))?;
             return Ok(json!({"handledBy": "command", "command": c.id, "result": r}));
@@ -263,10 +263,10 @@ impl Headless {
         let png = img.to_png();
         match s(p, "path") {
             Some(path) => {
-                designcraft_engine::io::write_file(path, &png)?;
+                designwaraq_engine::io::write_file(path, &png)?;
                 Ok(json!({"path": path, "width": img.width, "height": img.height}))
             }
-            None => Ok(json!({"width": img.width, "height": img.height, "pngBase64": designcraft_engine::cmd::base64_encode(&png)})),
+            None => Ok(json!({"width": img.width, "height": img.height, "pngBase64": designwaraq_engine::cmd::base64_encode(&png)})),
         }
     }
 
@@ -281,9 +281,9 @@ impl Headless {
             .renderer
             .render_page(&st.doc, &self.session.cache, page, scale, false, &RenderOptions { printing_only: true, ..Default::default() })
             .ok_or_else(|| format!("no page {page}"))?;
-        let jpeg = craft_file_formats::detect(path, &[]) == Some(craft_file_formats::Format::Jpeg);
+        let jpeg = waraq_file_formats::detect(path, &[]) == Some(waraq_file_formats::Format::Jpeg);
         let bytes = if jpeg { img.to_jpeg(90) } else { img.to_png() };
-        designcraft_engine::io::write_file(path, &bytes)?;
+        designwaraq_engine::io::write_file(path, &bytes)?;
         Ok(json!({"path": path, "width": img.width, "height": img.height}))
     }
 }
@@ -295,7 +295,7 @@ impl Backend for Headless {
     }
 
     fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), String> {
-        file_access::confine(self.roots.as_ref(), || designcraft_engine::io::write_file(path, bytes))
+        file_access::confine(self.roots.as_ref(), || designwaraq_engine::io::write_file(path, bytes))
     }
 
     fn has_ui(&self) -> bool {
@@ -333,7 +333,7 @@ impl Headless {
             "ui.render" => self.render(p),
             // A book file opens as a book, as File › Open does in the app.
             "app.open" => match s(p, "path") {
-                Some(path) if designcraft_engine::cmd::book::is_book_file(path) => self.exec("book.open", &json!({"path": path})),
+                Some(path) if designwaraq_engine::cmd::book::is_book_file(path) => self.exec("book.open", &json!({"path": path})),
                 path => self.exec("file.open", &json!({"path": path})),
             },
             "app.save" => self.exec("file.save", &json!({"path": s(p, "path")})),

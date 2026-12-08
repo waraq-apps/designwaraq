@@ -1,13 +1,13 @@
 # Control protocol
 
-Start the app with `--control <port>` (or `DESIGNCRAFT_CONTROL_PORT`). The server listens on
+Start the app with `--control <port>` (or `DESIGNWARAQ_CONTROL_PORT`). The server listens on
 `127.0.0.1` only and speaks JSON lines: one request object per line, one reply per line.
 
-For an isolated native test profile, set `DESIGNCRAFT_CONFIG_DIR` to a dedicated directory before
+For an isolated native test profile, set `DESIGNWARAQ_CONFIG_DIR` to a dedicated directory before
 launch. UI/engine preferences and the `Recovery` directory then live under that root. An unset
-override preserves the usual platform paths (or `DesignCraftData` next to the executable when a
+override preserves the usual platform paths (or `DesignWaraqData` next to the executable when a
 `portable.txt` sits there); an explicitly empty override disables those paths.
-`DESIGNCRAFT_NO_PREFS` still disables preference reads/writes independently of recovery.
+`DESIGNWARAQ_NO_PREFS` still disables preference reads/writes independently of recovery.
 
 Control pointer and key input is queued across native frames. After a drag, wait for both the
 expected document state and `document.inspect.canUndo` before testing undo; an object can appear
@@ -23,16 +23,16 @@ an object without `method`, invalid UTF-8, and a line longer than 4 MiB. An HTTP
 web page's cross-origin `fetch` to `127.0.0.1:<port>`) therefore can't smuggle a command in its body:
 its request line is rejected first. At most 16 connections are served at once; further ones get an error
 line and are closed. Clients that get an error reply should reconnect. The port has no authentication,
-so only enable it while you use it. Transport: `apps/designcraft/src/control_server.rs`.
+so only enable it while you use it. Transport: `apps/designwaraq/src/control_server.rs`.
 
-**The agents channel.** While the ArtCraft Launcher's *Settings › AI agents* switch lets agents use
-DesignCraft, the window also serves the same methods on a second loopback port, for agents
-(`designcraft-cli mcp`, [mcp.md](mcp.md#agents-in-the-open-designcraft-window)). That port is the shared
-Craft server (`craft_automation::agents::AgentLink`): each connection must sign in first with the challenge
+**The agents channel.** While the Waraq Hub's *Settings › AI agents* switch lets agents use
+DesignWaraq, the window also serves the same methods on a second loopback port, for agents
+(`designwaraq-cli mcp`, [mcp.md](mcp.md#agents-in-the-open-designwaraq-window)). That port is the shared
+Waraq server (`waraq_automation::agents::AgentLink`): each connection must sign in first with the challenge
 handshake (`auth.challenge {clientNonce}` answered with `{serverNonce, serverProof}`, then `auth {proof}`)
 against the token in `agent-control.token` in the settings folder; `agent-connection.json` beside it names the
 port and the app's process id. A request line there is at most 1 MiB and a reply at most 8 MiB. Every request on
-it runs inside the agent folders (*Preferences › AI Agents*, or `Documents/ArtCraft/Agents/DesignCraft`): a file
+it runs inside the agent folders (*Preferences › AI Agents*, or `Documents/Waraq/Agents/DesignWaraq`): a file
 it reads or writes elsewhere is refused, as is input it queues that would, and it can't change the agent settings
 (`app.agentSettings`, Preferences). A window started with `--control` doesn't open the agents channel.
 
@@ -53,7 +53,7 @@ it reads or writes elsewhere is refused, as is input it queues that would, and i
 | `ui.pointer` | `{events:[{kind: down\|drag\|up\|move\|doubleclick, x, y, space?: "screen"\|"canvas", clicks?}], mods?}` | Drive the active tool through the same code path as the mouse; `clicks` on a `down` is the press count (3 = triple click); returns the selection, the tool and its cursor at the last event (e.g. `LoadedText`, `ThreadLink`, `Unthread`) |
 | `ui.key` / `ui.text` | `{key, shift?, alt?, cmd?}` / `{text}` | Synthetic keyboard input (typing into a text frame) |
 | `ui.ime` | `{preedit?, active?: [start, end], commit?}` | Input method events as the system IME sends them: marked text (shown in place, `active` is the clause being converted, in characters) and the committed text (typed as one `text.insert`) |
-| `ui.paste` | `{text}` or `{image}` | What Ctrl/Cmd+V delivers from the system clipboard: text into the text being edited, SVG markup (vector art copied in Illustrator, VectorCraft or Figma) as editable paths in the middle of the view, or an image (`image`: an image file as base64) as an embedded image in the selected empty frame or in the middle of the view (`edit.pasteImage`) |
+| `ui.paste` | `{text}` or `{image}` | What Ctrl/Cmd+V delivers from the system clipboard: text into the text being edited, SVG markup (vector art copied in Illustrator, VectorWaraq or Figma) as editable paths in the middle of the view, or an image (`image`: an image file as base64) as an embedded image in the selected empty frame or in the middle of the view (`edit.pasteImage`) |
 | `ui.move` / `ui.click` / `ui.drag` | screen points, `button?: left\|right\|middle`, `count?: 1–255` (click/drag, default 1), `steps?: positive integer` (drag, default 8) | Real egui pointer input — reaches every widget, menu and panel |
 | `ui.set` | `{brightness?, panel?, rulers?, guides?, frameEdges?, baselineGrid?, documentGrid?, textThreads?, linkBadge?, screenMode?, zoom?, page?, fit?}` | UI state |
 | `ui.dialog.open` | `{id, fields?}` | Open a dialog by id (e.g. `paragraphStyleOptions` or `characterStyleOptions` with `{name, section}`, or `{new: true}` for a new style) |
@@ -75,9 +75,9 @@ Data merge runs through `engine.execute` like any command: `data.source.select`,
 `.remove`, `data.options`, `data.preview` / `data.preview.stop`, `data.merge`. `data.merge` creates and activates a new
 merged document; the template stays as it was ([agents.md](agents.md#data-merge)).
 
-Headless window screenshots (locked screen, hidden window): `cargo run -p designcraft-ui-egui --example ui_shot -- script.jsonl`, where each line is one of the requests above, `{"shot": "/abs/out.png"}` or `{"steps": n}` (renders the whole UI offscreen with wgpu).
+Headless window screenshots (locked screen, hidden window): `cargo run -p designwaraq-ui-egui --example ui_shot -- script.jsonl`, where each line is one of the requests above, `{"shot": "/abs/out.png"}` or `{"steps": n}` (renders the whole UI offscreen with wgpu).
 
-The MCP server (`designcraft-cli mcp`) wraps the same methods for Claude and other agents.
+The MCP server (`designwaraq-cli mcp`) wraps the same methods for Claude and other agents.
 
 ### Click and drag limits
 
@@ -114,8 +114,8 @@ panels (or the workspace's named groups) in the iconic column and its floating w
 hidden-panel positions kept. A `ui.json` the app cannot read in full is copied to
 `ui.unreadable.json` before it is saved again.
 
-The `window.panel.*`, `window.workspace.*` and `ui.dock` commands are craft-ui's shared
-docking commands (`DockCommand`), with the same ids and params in every craft app. `panel`,
+The `window.panel.*`, `window.workspace.*` and `ui.dock` commands are waraq-ui's shared
+docking commands (`DockCommand`), with the same ids and params in every waraq app. `panel`,
 `anchor`, `target` and `before` take a panel ID or its English name in any case; `onto` is
 read as `anchor`.
 
@@ -124,8 +124,8 @@ read as `anchor`.
   `above` or `below`; `before` reorders tabs by panel ID (`null` appends). Beside a panel in a
   dock column, `top` and `bottom` add a group above or below its group and `left` and `right`
   add a column on that side; in a floating window, `top` and `bottom` add a group and `left`
-  and `right` are errors (craft-ui's `Placement::for_zone`). `group: true` moves the panel's
-  whole tab group; `placement` is a serialized craft-ui `Placement` and takes precedence over
+  and `right` are errors (waraq-ui's `Placement::for_zone`). `group: true` moves the panel's
+  whole tab group; `placement` is a serialized waraq-ui `Placement` and takes precedence over
   `zone` and `before`.
 - `window.panel.float {panel, x?, y?, width?, height?, group?, column?}` (and
   `window.floatPanel`) detaches a panel, its tab group (`group`) or its dock column
@@ -154,12 +154,12 @@ read as `anchor`.
 - `window.workspace.new {name}`, `window.workspace.delete {name}` and `window.workspace.reset`
   (also `ui.dock.reset`) are `window.newWorkspace`, `window.deleteWorkspace` and
   `window.resetWorkspace`. `window.workspace {name}` switches workspaces as before.
-- `ui.dock {action}` or `ui.dock {operation, …}` is the shape LightCraft, PDFCraft, CADCraft
-  and SoundCraft use: `open`, `close`, `activate`, `float {rect}`, `moveFloating {rect}`,
+- `ui.dock {action}` or `ui.dock {operation, …}` is the shape LightWaraq, PDFWaraq, CADWaraq
+  and SoundWaraq use: `open`, `close`, `activate`, `float {rect}`, `moveFloating {rect}`,
   `move {target, zone?, before?}`, `setStackOpen {open}`, `resizeStack {height}` and
   `resizeSplit {path, size}`, with `rect` as `[x, y, width, height]`.
 - `window.panel.window` (a panel into or out of its own window) and `window.workspace.lock` are
-  not available in DesignCraft and return an error.
+  not available in DesignWaraq and return an error.
 - `window.collapseToIcons` collapses every dock column to icons.
 
 Panel IDs are stable across themes. Invalid IDs, non-finite or invalid geometry, and
@@ -207,13 +207,13 @@ closes it too.
               {"hit": {"Icon": "stroke"}, "rect": [1243.0, 14.0, 37.0, 30.0]}, …]}
 ```
 
-`layout` is craft-ui's serialized `Layout`; `customized` is false while the workspace's
+`layout` is waraq-ui's serialized `Layout`; `customized` is false while the workspace's
 default layout is in use; `focused` is the panel (or `canvas`) last clicked or selected, or
 null; `flyout` is the panel whose iconic-column flyout is open (as drawn in the last frame,
 or as a command that opens one sets it); `autoCollapse` is the
 Auto-Collapse Iconic Panels setting; `hidden` lists closed panels that remember their place.
-`hitRects` lists where each docking gesture starts in the last frame, from craft-ui's
-`DockArea::hit_rects`: `hit` is a serialized craft-ui `Hit` (`Tab`, `DragBar`, `Border`,
+`hitRects` lists where each docking gesture starts in the last frame, from waraq-ui's
+`DockArea::hit_rects`: `hit` is a serialized waraq-ui `Hit` (`Tab`, `DragBar`, `Border`,
 `Overflow`, `ColumnBar`, `Collapse`, `StackToggle`, `Title`, `Close`, `Icon`, `IconGrip`,
 `Resize` with its edge, or `Divider`), naming groups, columns and windows by their first panel;
 `rect` is `[x, y, width, height]` in points. Drag from a rect's centre with `ui.drag`, or click

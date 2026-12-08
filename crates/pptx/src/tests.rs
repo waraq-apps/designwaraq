@@ -3,12 +3,12 @@
 use std::io::Read;
 use std::sync::Arc;
 
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{
+use designwaraq_compose::Cache;
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{
     Asset, AssetId, Content, Document, Fill, Graphic, Item, ItemId, ParaFormat, Shape, SpreadRef, Stroke, StrokeType, TextFrameOptions,
 };
-use designcraft_geom::{Affine, Rect, shapes};
+use designwaraq_geom::{Affine, Rect, shapes};
 
 use crate::{LineBreaks, PptxError, PptxOptions, export_pptx};
 
@@ -131,9 +131,9 @@ fn a_dashed_table_edge_keeps_the_dash_pattern() {
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
     let (_, sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(36.0, 36.0, 336.0, 300.0), lid, "", ParaFormat::default()).unwrap();
-    let mut t = designcraft_doc::Table::new(1, 1, 2, 0, 0, 200.0);
+    let mut t = designwaraq_doc::Table::new(1, 1, 2, 0, 0, 200.0);
     t.rows[0].height = 40.0;
-    t.rows[0].mode = designcraft_doc::RowHeightMode::Exactly;
+    t.rows[0].mode = designwaraq_doc::RowHeightMode::Exactly;
     t.options.border.weight = 2.0;
     t.options.border.kind = StrokeType::Dashed { pattern: vec![] };
     d.story_mut(sid).unwrap().insert_table(0, t);
@@ -154,7 +154,7 @@ fn named_strokes_on_shapes_export_like_their_resolved_types() {
         StrokeType::Wavy,
     ] {
         let mut d = Document::new(&NewDocument::default());
-        d.stroke_styles.push(designcraft_doc::StrokeStyleDef { name: "Outline".into(), kind: kind.clone() });
+        d.stroke_styles.push(designwaraq_doc::StrokeStyleDef { name: "Outline".into(), kind: kind.clone() });
         let id = rect_item(&mut d, Rect::new(72.0, 72.0, 172.0, 122.0), Shape::Rectangle);
         edit(&mut d, id, |it| {
             it.stroke = Stroke { swatch: "[Black]".into(), weight: 2.0, kind: StrokeType::Style { name: "Outline".into() }, ..Stroke::default() };
@@ -172,12 +172,12 @@ fn named_strokes_on_table_edges_export_like_their_resolved_types() {
     for kind in [StrokeType::Dashed { pattern: vec![] }, StrokeType::Dashed { pattern: vec![7.0, 3.0, 2.0] }, StrokeType::Dotted, StrokeType::Wavy] {
         let slide = |stroke_kind| {
             let mut d = Document::new(&NewDocument::default());
-            d.stroke_styles.push(designcraft_doc::StrokeStyleDef { name: "Edge".into(), kind: kind.clone() });
+            d.stroke_styles.push(designwaraq_doc::StrokeStyleDef { name: "Edge".into(), kind: kind.clone() });
             let lid = d.default_layer();
             let (_, sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(36.0, 36.0, 336.0, 300.0), lid, "", ParaFormat::default()).unwrap();
-            let mut table = designcraft_doc::Table::new(1, 1, 2, 0, 0, 200.0);
+            let mut table = designwaraq_doc::Table::new(1, 1, 2, 0, 0, 200.0);
             table.rows[0].height = 40.0;
-            table.rows[0].mode = designcraft_doc::RowHeightMode::Exactly;
+            table.rows[0].mode = designwaraq_doc::RowHeightMode::Exactly;
             table.options.border.weight = 2.0;
             table.options.border.kind = stroke_kind;
             d.story_mut(sid).unwrap().insert_table(0, table);
@@ -233,7 +233,7 @@ fn threaded_story_splits_at_its_frames() {
     let f2 = rect_item(&mut d, Rect::new(300.0, 72.0, 388.0, 400.0), Shape::Rectangle);
     edit(&mut d, f2, |it| {
         it.fill = Fill::none();
-        it.content = Content::Text(designcraft_doc::TextFrame { story: sid, options: TextFrameOptions::default() });
+        it.content = Content::Text(designwaraq_doc::TextFrame { story: sid, options: TextFrameOptions::default() });
     });
     if let Some(st) = d.stories.get_mut(&sid) {
         Arc::make_mut(st).frames = vec![f1, f2];
@@ -266,7 +266,7 @@ fn pictures_are_cropped_to_their_frames() {
             name: "red.png".into(),
             mime: "image/png".into(),
             link: None,
-            data: designcraft_doc::AssetData::embedded(png(200, 100)),
+            data: designwaraq_doc::AssetData::embedded(png(200, 100)),
             pixels: Some((200, 100)),
             ..Default::default()
         }),
@@ -280,7 +280,7 @@ fn pictures_are_cropped_to_their_frames() {
             asset,
             size: (200.0, 100.0),
             xf: Affine::translate((50.0, 100.0)),
-            auto_fit: designcraft_doc::Fitting::None,
+            auto_fit: designwaraq_doc::Fitting::None,
             fit_align: 0,
             crop: [0.0; 4],
             clip: None,
@@ -323,7 +323,7 @@ fn bad_pages_and_hostile_geometry_are_errors_not_crashes() {
 
 #[test]
 fn fonts_embed_as_embedded_opentype() {
-    let face = designcraft_fonts::FontDb::global().face("Source Serif 4", "Regular");
+    let face = designwaraq_fonts::FontDb::global().face("Source Serif 4", "Regular");
     let eot = crate::fonts::eot(&face).unwrap();
     let le32 = |at: usize| u32::from_le_bytes([eot[at], eot[at + 1], eot[at + 2], eot[at + 3]]);
     assert_eq!(le32(0) as usize, eot.len());
@@ -348,8 +348,8 @@ fn fonts_embed_as_embedded_opentype() {
 
 #[test]
 fn fonts_whose_licence_forbids_outline_embedding_are_not_embedded() {
-    use designcraft_fonts::testing::{font_with, with_fs_type};
-    let db = designcraft_fonts::FontDb::with_font_dirs(vec![]);
+    use designwaraq_fonts::testing::{font_with, with_fs_type};
+    let db = designwaraq_fonts::FontDb::with_font_dirs(vec![]);
     // Restricted (0x0002, 0x0003 with reserved bit 0) and Bitmap embedding only (bit 9, with any
     // other bits) refuse; Installable, Preview & Print and Editable embed.
     for (fs_type, embeds) in [(0x0000, true), (0x0004, true), (0x0008, true), (0x0002, false), (0x0003, false), (0x0200, false), (0x0208, false)] {
@@ -371,7 +371,7 @@ fn fonts_whose_licence_forbids_outline_embedding_are_not_embedded() {
 fn based_on_parent_items_follow_the_whole_chain() {
     let mut d = Document::new(&NewDocument { pages: 1, facing_pages: false, ..NewDocument::default() });
     let a = d.parents[0].id;
-    let b = d.add_parent("B", "Opening", 1, 12.0, designcraft_doc::Margins::uniform(36.0));
+    let b = d.add_parent("B", "Opening", 1, 12.0, designwaraq_doc::Margins::uniform(36.0));
     Arc::make_mut(&mut d.parents[1]).parent.as_mut().unwrap().based_on = Some(a);
     d.apply_parent(&[0], Some(b)).unwrap();
     let lid = d.default_layer();

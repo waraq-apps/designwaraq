@@ -1,6 +1,6 @@
 //! Successors, on the framework menu bar, of four native menu tests: a long menu in a short window stays inside it and
 //! reaches its last row, a menu reopens at the top, a tiny window does not force the menu taller than itself, and a menu
-//! row is chosen by a click at its far end. They run the shipping window, with the craft UI runtime.
+//! row is chosen by a click at its far end. They run the shipping window, with the waraq UI runtime.
 
 use egui::accesskit::Role;
 use egui::vec2;
@@ -13,7 +13,7 @@ const ROWS: &[Role] = &[Role::MenuItem, Role::MenuItemRadio, Role::Button];
 
 /// The window, with no document open, at `size`.
 fn open(size: egui::Vec2) -> egui_kittest::Harness<'static, test_window::Window> {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     test_window::open_stepped(app, size, 1.0, 0.05)
 }
@@ -134,7 +134,7 @@ fn a_framework_menu_row_is_chosen_by_a_click_at_its_far_end() {
 }
 
 fn index_page_reference_window(text: &str, focus: usize) -> (egui_kittest::Harness<'static, test_window::Window>, Value) {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     let frame = app.run("frame.create", json!({"rect": [72, 72, 400, 300], "content": "text", "text": text})).unwrap();
@@ -273,7 +273,7 @@ fn index_page_reference_does_not_retarget_an_open_draft_to_another_document() {
 fn index_page_reference_refuses_a_reverted_document_with_the_same_selection() {
     let (mut h, story) = index_page_reference_window("Kerning adjusts pairs.", "Kerning".len());
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("Index draft.designcraft");
+    let path = dir.path().join("Index draft.designwaraq");
     let select = json!({"story": story, "anchor": 0, "focus": "Kerning".len()});
     let app = &mut h.state_mut().app;
     app.run("file.saveAs", json!({"path": path})).unwrap();

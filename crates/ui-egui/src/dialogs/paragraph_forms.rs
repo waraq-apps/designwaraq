@@ -9,15 +9,15 @@ use super::text_forms::{
     Attrs, Spec, Swatches, captioned, check, choice, field, measure, measure_edit, message, number, number_edit, select_at, swatch_choice, tabs, text,
 };
 use crate::DesignApp;
-use craft_ui_panels::sections::GroupBox;
-use craft_ui_widgets::buttons::Button;
-use craft_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
-use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
-use craft_ui_widgets::display::Text;
-use craft_ui_widgets::form::FieldGroup;
-use craft_ui_widgets::layout_components::{Row, Stack};
-use craft_ui_widgets::text::{TextField, link_toggle};
-use designcraft_geom::Unit;
+use waraq_ui_panels::sections::GroupBox;
+use waraq_ui_widgets::buttons::Button;
+use waraq_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
+use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+use waraq_ui_widgets::display::Text;
+use waraq_ui_widgets::form::FieldGroup;
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::text::{TextField, link_toggle};
+use designwaraq_geom::Unit;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -120,8 +120,8 @@ pub(super) fn keep_options(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs) {
 
 /// One column, spanning columns (0 = all), or split into sub-columns with inside and outside gutters; the least space
 /// before and after a spanning or split paragraph.
-pub(super) fn span_columns(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designcraft_doc::Document) {
-    use designcraft_doc::SpanColumns;
+pub(super) fn span_columns(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designwaraq_doc::Document) {
+    use designwaraq_doc::SpanColumns;
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let current: SpanColumns = serde_json::from_value(a.get(d, "spanColumns")).unwrap_or_default();
     let same = |x: &SpanColumns, y: &SpanColumns| std::mem::discriminant(x) == std::mem::discriminant(y);
@@ -184,15 +184,15 @@ pub(super) fn span_columns(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, d
 /// The drop cap, nested styles and nested line styles.
 pub(super) fn nested_styles(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, char_styles: &[String]) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
-    let style = a.get(d, "dropCapStyle").as_str().filter(|s| !s.is_empty()).unwrap_or(designcraft_doc::NO_CHAR_STYLE).to_owned();
+    let style = a.get(d, "dropCapStyle").as_str().filter(|s| !s.is_empty()).unwrap_or(designwaraq_doc::NO_CHAR_STYLE).to_owned();
     let captions: Vec<String> = char_styles.iter().map(|c| crate::i18n::style_name(lang, c).to_string()).collect();
     let at = char_styles.iter().position(|c| *c == style);
     Stack::new().id_salt("nested_styles").fill_width().show(ui, |ui, _| {
         GroupBox::new(tr("Drop Caps"), None).id_salt("drop_caps_box").show(ui, |ui, _| {
             FieldGroup::new(tr("Drop Caps")).id_salt("drop_caps_fields").show(ui, |ui, _| {
                 for (caption, key, most) in [
-                    ("Lines:", "dropCapLines", designcraft_compose::MAX_DROP_CAP_LINES),
-                    ("Characters:", "dropCapChars", designcraft_compose::MAX_DROP_CAP_CHARS),
+                    ("Lines:", "dropCapLines", designwaraq_compose::MAX_DROP_CAP_LINES),
+                    ("Characters:", "dropCapChars", designwaraq_compose::MAX_DROP_CAP_CHARS),
                 ] {
                     field(ui, &tr(caption), key, |ui| number(ui, d, a, key, &tr(caption), &Spec::whole(0.0, f64::from(most)), true));
                 }
@@ -392,7 +392,7 @@ pub(super) fn grep_styles(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, ch
 pub(super) struct Bullets<'a> {
     pub(super) char_styles: &'a [String],
     pub(super) families: &'a [String],
-    pub(super) fonts: &'a designcraft_fonts::ScopedFonts<'static>,
+    pub(super) fonts: &'a designwaraq_fonts::ScopedFonts<'static>,
     pub(super) family: &'a str,
     pub(super) style: &'a str,
 }
@@ -403,18 +403,18 @@ const GLYPHS_SHOWN: usize = 96;
 /// The list type and level; the bullet, its font and the text after it, or the list, number style, number text and where
 /// numbering starts and restarts; the label's character style; then where the label goes (alignment, indents and the tab
 /// position of the text after it).
-pub(super) fn bullets_and_numbering(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designcraft_doc::Document, bullets: &Bullets) {
+pub(super) fn bullets_and_numbering(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designwaraq_doc::Document, bullets: &Bullets) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let units = doc.settings.horizontal_units;
     let kind = a.get(d, "listType").as_str().unwrap_or("none").to_owned();
-    let level = a.get(d, "listLevel").as_u64().unwrap_or(1).clamp(1, designcraft_doc::LIST_LEVELS as u64) as u32;
+    let level = a.get(d, "listLevel").as_u64().unwrap_or(1).clamp(1, designwaraq_doc::LIST_LEVELS as u64) as u32;
     let types = captioned(lang, &[("none", "None"), ("bullets", "Bullets"), ("numbers", "Numbers")]);
     let numbers: Vec<(Value, String)> = super::NUMBER_STYLES.iter().map(|(value, caption)| (json!(value), tr(caption))).collect();
     let aligns = captioned(lang, &[("left", "Left"), ("center", "Center"), ("right", "Right")]);
     let list_names: Vec<(Value, String)> =
         std::iter::once((json!(""), tr("[Default]"))).chain(doc.settings.lists.iter().map(|l| (json!(l.name), l.name.clone()))).collect();
-    let char_styles: Vec<(Value, String)> = std::iter::once(designcraft_doc::NO_CHAR_STYLE)
-        .chain(bullets.char_styles.iter().map(String::as_str).filter(|n| *n != designcraft_doc::NO_CHAR_STYLE))
+    let char_styles: Vec<(Value, String)> = std::iter::once(designwaraq_doc::NO_CHAR_STYLE)
+        .chain(bullets.char_styles.iter().map(String::as_str).filter(|n| *n != designwaraq_doc::NO_CHAR_STYLE))
         .map(|name| (json!(name), crate::i18n::style_name(lang, name).to_string()))
         .collect();
     Stack::new().id_salt("bullets_numbering").fill_width().show(ui, |ui, _| {
@@ -422,7 +422,7 @@ pub(super) fn bullets_and_numbering(lang: &str, ui: &mut Ui, d: &mut Dialog, a: 
             field(ui, &tr("List Type:"), "listType", |ui| choice(ui, d, a, "listType", &tr("List Type:"), &types, true));
             if kind != "none" {
                 field(ui, &tr("Level:"), "listLevel", |ui| {
-                    number(ui, d, a, "listLevel", &tr("Level:"), &Spec::whole(1.0, designcraft_doc::LIST_LEVELS as f64), true);
+                    number(ui, d, a, "listLevel", &tr("Level:"), &Spec::whole(1.0, designwaraq_doc::LIST_LEVELS as f64), true);
                 });
             }
             match kind.as_str() {
@@ -595,7 +595,7 @@ fn bullet_chooser(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, bullets: &
 
 /// The first [`GLYPHS_SHOWN`] characters of the face that match `query`, in code point order: all of them for an empty
 /// query, else those it contains or names as `U+code`.
-fn glyphs(fonts: &designcraft_fonts::ScopedFonts<'static>, family: &str, style: &str, query: &str) -> Vec<char> {
+fn glyphs(fonts: &designwaraq_fonts::ScopedFonts<'static>, family: &str, style: &str, query: &str) -> Vec<char> {
     let code = query.strip_prefix("U+").or_else(|| query.strip_prefix("u+")).and_then(|hex| u32::from_str_radix(hex, 16).ok());
     let mut chars: Vec<char> = fonts.face(family, style).chars().into_iter().map(|(c, _)| c).filter(|c| !c.is_control()).collect();
     chars.sort();
@@ -696,7 +696,7 @@ fn sides(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, key: &str, legend: 
 /// Top Right over Bottom Left and Bottom Right, each a size and a shape, with the link between the columns. An edited corner
 /// stores all four.
 fn corners(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, key: &str, units: Unit) {
-    use designcraft_geom::corners::{Corner, CornerShape};
+    use designwaraq_geom::corners::{Corner, CornerShape};
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let mut values: [Corner; 4] = serde_json::from_value(a.get(d, key)).unwrap_or_default();
     let linked = super::linked(d, key, values.iter().all(|c| *c == values[0]));
@@ -772,8 +772,8 @@ fn color_tint(ui: &mut Ui, d: &mut Dialog, a: &Attrs, swatches: &Swatches, keys:
 }
 
 /// The border's stroke type: a built-in type or one of the document's stroke styles.
-fn border_type(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designcraft_doc::Document, label: &str) {
-    use designcraft_doc::StrokeType;
+fn border_type(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designwaraq_doc::Document, label: &str) {
+    use designwaraq_doc::StrokeType;
     let current: StrokeType = serde_json::from_value(a.get(d, "borderType")).unwrap_or_default();
     let mut options: Vec<(Value, String)> = Vec::new();
     let mut at = None;
@@ -803,7 +803,7 @@ fn border_type(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designc
 
 /// On or off, the stroke (border) or colour (shading), corners, offsets, the edges and width the box follows, and the options
 /// for split and consecutive paragraphs.
-pub(super) fn border_shading(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designcraft_doc::Document, border: bool) {
+pub(super) fn border_shading(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, doc: &designwaraq_doc::Document, border: bool) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let key = |name: &str| format!("{}{name}", if border { "border" } else { "shading" });
     let on_key = key("On");

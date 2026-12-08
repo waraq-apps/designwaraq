@@ -1,6 +1,6 @@
 //! Swatches and Color panels.
 
-use designcraft_color::{ColorType, SwatchValue};
+use designwaraq_color::{ColorType, SwatchValue};
 use egui::vec2;
 use serde_json::json;
 
@@ -44,8 +44,8 @@ enum RowMode {
     Registration,
 }
 
-fn row_marks(sw: &designcraft_color::swatch::Swatch) -> RowMarks {
-    use designcraft_color::Color;
+fn row_marks(sw: &designwaraq_color::swatch::Swatch) -> RowMarks {
+    use designwaraq_color::Color;
     // Paper's colour can be edited, whatever the swatch is called (as the options dialog allows).
     let not_editable = sw.locked && !matches!(sw.value, SwatchValue::Paper { .. });
     match &sw.value {
@@ -192,19 +192,19 @@ pub fn color_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
 
 /// The Color Picker's fields for `color` (`None`: black): its values in its own model, so OK
 /// keeps a CMYK colour CMYK.
-pub(crate) fn picker_fields(color: Option<designcraft_color::Color>, stroke: bool) -> serde_json::Value {
-    let color = color.unwrap_or(designcraft_color::Color::BLACK);
+pub(crate) fn picker_fields(color: Option<designwaraq_color::Color>, stroke: bool) -> serde_json::Value {
+    let color = color.unwrap_or(designwaraq_color::Color::BLACK);
     let mut f = json!({"target": if stroke { "stroke" } else { "fill" }, "hex": color.to_hex()});
     match color {
-        designcraft_color::Color::Cmyk { c, m, y, k } => {
+        designwaraq_color::Color::Cmyk { c, m, y, k } => {
             f["model"] = json!("cmyk");
             f["cmyk"] = json!([c, m, y, k].map(|v| f64::from(v) * 100.0));
         }
-        designcraft_color::Color::Rgb { r, g, b } => {
+        designwaraq_color::Color::Rgb { r, g, b } => {
             f["model"] = json!("rgb");
             f["rgb"] = json!([r, g, b].map(|v| f64::from(v) * 255.0));
         }
-        designcraft_color::Color::Gray { .. } => f["model"] = json!("rgb"),
+        designwaraq_color::Color::Gray { .. } => f["model"] = json!("rgb"),
     }
     f
 }
@@ -212,7 +212,7 @@ pub(crate) fn picker_fields(color: Option<designcraft_color::Color>, stroke: boo
 fn cmyk_ramp(k: usize, x: f32) -> egui::Color32 {
     let mut v = [0.0f32; 4];
     v[k] = x;
-    let [r, g, b] = designcraft_color::Color::cmyk(v[0], v[1], v[2], v[3]).to_rgb();
+    let [r, g, b] = designwaraq_color::Color::cmyk(v[0], v[1], v[2], v[3]).to_rgb();
     egui::Color32::from_rgb((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8)
 }
 
@@ -226,8 +226,8 @@ pub struct SwatchDrag(pub String);
 pub struct GradientDrag(pub String);
 
 /// A colour in `object.gradient` form, keeping its model (CMYK stays CMYK).
-fn color_json(c: &designcraft_color::Color) -> serde_json::Value {
-    use designcraft_color::Color;
+fn color_json(c: &designwaraq_color::Color) -> serde_json::Value {
+    use designwaraq_color::Color;
     match *c {
         // The model form takes fractions; bare CMYK would be read as 0..100.
         Color::Cmyk { c, m, y, k } => json!({"model": "cmyk", "c": c, "m": m, "y": y, "k": k}),
@@ -261,10 +261,10 @@ mod color_panel_defaults_tests {
 
     #[test]
     fn color_panel_with_no_selection_edits_future_shapes_without_recoloring_existing_ones() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let old =
-            designcraft_doc::ItemId(app.run("frame.create", json!({"rect":[72,72,200,200],"content":"unassigned"})).unwrap()["id"].as_u64().unwrap());
+            designwaraq_doc::ItemId(app.run("frame.create", json!({"rect":[72,72,200,200],"content":"unassigned"})).unwrap()["id"].as_u64().unwrap());
         let original = app.session.active().unwrap().doc.item(old).unwrap().stroke.clone();
         app.run("selection.set", json!({"ids":[]})).unwrap();
         app.ui.stroke_front = true;
@@ -279,7 +279,7 @@ mod color_panel_defaults_tests {
         h.state_mut().app.run("selection.set", json!({"ids":[old.0]})).unwrap();
         assert_eq!(crate::panels::color_target(&mut h.state_mut().app).unwrap().2, original.swatch);
         h.state_mut().app.run("selection.set", json!({"ids":[]})).unwrap();
-        let new = designcraft_doc::ItemId(
+        let new = designwaraq_doc::ItemId(
             h.state_mut().app.run("frame.create", json!({"rect":[240,72,368,200],"content":"unassigned"})).unwrap()["id"].as_u64().unwrap(),
         );
         assert_eq!(h.state().app.session.active().unwrap().doc.item(new).unwrap().stroke.swatch, defaults.stroke);
@@ -305,10 +305,10 @@ mod color_panel_defaults_tests {
     #[test]
     fn swatches_panel_with_no_selection_shows_and_edits_future_shape_colors() {
         use egui::accesskit::Role;
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let old =
-            designcraft_doc::ItemId(app.run("frame.create", json!({"rect":[72,72,200,200],"content":"unassigned"})).unwrap()["id"].as_u64().unwrap());
+            designwaraq_doc::ItemId(app.run("frame.create", json!({"rect":[72,72,200,200],"content":"unassigned"})).unwrap()["id"].as_u64().unwrap());
         let original = app.session.active().unwrap().doc.item(old).unwrap().fill.clone();
         app.run("selection.set", json!({"ids":[]})).unwrap();
         app.run("object.fill", json!({"swatch": "[Black]", "tint": 0.4})).unwrap();
@@ -341,7 +341,7 @@ mod color_panel_defaults_tests {
 }
 
 /// Stops in `object.gradient` form: a stop on a swatch also names it, so it keeps its inks.
-fn stops_json(g: &designcraft_color::Gradient) -> Vec<serde_json::Value> {
+fn stops_json(g: &designwaraq_color::Gradient) -> Vec<serde_json::Value> {
     g.stops
         .iter()
         .map(|s| {
@@ -354,15 +354,15 @@ fn stops_json(g: &designcraft_color::Gradient) -> Vec<serde_json::Value> {
         .collect()
 }
 
-fn color32(c: &designcraft_color::Color, alpha: f32) -> egui::Color32 {
+fn color32(c: &designwaraq_color::Color, alpha: f32) -> egui::Color32 {
     let [r, g, b] = c.to_rgb();
     egui::Color32::from_rgba_unmultiplied((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8, (alpha * 255.0) as u8)
 }
 
 /// The panel's thumbnail: the gradient in a square, linear across or radial from the centre.
-fn thumbnail(p: &egui::Painter, r: egui::Rect, g: &designcraft_color::Gradient, border: egui::Color32) {
+fn thumbnail(p: &egui::Painter, r: egui::Rect, g: &designwaraq_color::Gradient, border: egui::Color32) {
     let n = 32;
-    if g.kind == designcraft_color::GradientKind::Radial {
+    if g.kind == designwaraq_color::GradientKind::Radial {
         // Rings from the outside in.
         for i in (0..n).rev() {
             let t = (i as f32 + 0.5) / n as f32;
@@ -386,7 +386,7 @@ fn thumbnail(p: &egui::Painter, r: egui::Rect, g: &designcraft_color::Gradient, 
 pub(super) const GRAD_SEL: &str = "grad_sel";
 
 /// The gradient across `ramp`, sampled in bands.
-fn paint_ramp(painter: &egui::Painter, ramp: egui::Rect, g: &designcraft_color::Gradient) {
+fn paint_ramp(painter: &egui::Painter, ramp: egui::Rect, g: &designwaraq_color::Gradient) {
     let n = 96;
     for i in 0..n {
         let (a, b) = (i as f32 / n as f32, (i + 1) as f32 / n as f32);
@@ -399,7 +399,7 @@ fn paint_ramp(painter: &egui::Painter, ramp: egui::Rect, g: &designcraft_color::
 
 /// The stops after dragging marker `h` to `o` (`off`: dropped off the ramp, which removes a stop),
 /// and the selection to move to if the drop changed it.
-fn ramp_release(g: &designcraft_color::Gradient, h: RampSel, o: f32, off: bool) -> (Vec<serde_json::Value>, Option<RampSel>) {
+fn ramp_release(g: &designwaraq_color::Gradient, h: RampSel, o: f32, off: bool) -> (Vec<serde_json::Value>, Option<RampSel>) {
     let mut stops = stops_json(g);
     let mut sel = None;
     match h {
@@ -459,7 +459,7 @@ pub fn gradient_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
     framework::gradient_panel(app, ui);
 }
 
-/// The Swatches, Color and Gradient panels on the craft UI framework: the swatch list and its folders are one framework `List` (a tree, one pick,
+/// The Swatches, Color and Gradient panels on the waraq UI framework: the swatch list and its folders are one framework `List` (a tree, one pick,
 /// rename in place, drags to the Gradient panel's ramp, drops of the Gradient panel's thumbnail, the row menus), the
 /// header, footer and panel menu are framework buttons, fields and menus, and the colour mode and gradient type are
 /// `Select`s. The ramp of the Gradient panel, its thumbnail and the channel track faces are app-defined components.
@@ -473,34 +473,34 @@ mod framework {
     use crate::i18n::tr;
     use crate::theme::Tokens;
     use crate::{DesignApp, icons};
-    use craft_behavior::{Axis, DisplayOrder, EditEvent, ItemSource, Metrics, NumberCodec, PartKey, PointerButton, PressPhase, Selection, Sense};
-    use craft_color_ui::ui::{ColorPopover, ColorRamp, PickedColor, RampKind, RampPick};
-    use craft_theme::Srgba;
-    use craft_ui_widgets::buttons::{Button, IconButton, ToggleButton};
-    use craft_ui_widgets::contract::{
+    use waraq_behavior::{Axis, DisplayOrder, EditEvent, ItemSource, Metrics, NumberCodec, PartKey, PointerButton, PressPhase, Selection, Sense};
+    use waraq_color_ui::ui::{ColorPopover, ColorRamp, PickedColor, RampKind, RampPick};
+    use waraq_theme::Srgba;
+    use waraq_ui_widgets::buttons::{Button, IconButton, ToggleButton};
+    use waraq_ui_widgets::contract::{
         ActivateOn, Bind, CollectionEvent, Common, Component, Cx, DropKind, DropOperation, DropPlace, Entry, Input, ListDrag, MeasureCx, NoValue,
         Outcome, PaintUi, PartsCx, Pointer as _, PopupKind, Props as _, Remember as _, Role, SelectMode, Show as _, ShowCollection as _,
         ShowContainer as _, Sizing, Trigger,
     };
-    use craft_ui_widgets::display::{Divider, Elide, Icon, Shade, Text};
-    use craft_ui_widgets::layout_components::Row;
-    use craft_ui_widgets::list::{List, ListRow};
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec, PaintShape, StrokeWidth};
-    use craft_ui_widgets::runtime::drag::{DragPreview, DropMark, DropTarget};
-    use craft_ui_widgets::runtime::env::{Env, Label, UnitKind};
-    use craft_ui_widgets::runtime::focus::KeyUse;
-    use craft_ui_widgets::style::{ComponentStyle, DataColor, FocusLook, GlyphRole, StyleColor, StyleCx, UiTokens};
-    use craft_ui_widgets::text::NumberField;
-    use craft_ui_widgets::value_drag::{Slider, SliderThumb, TrackFace};
-    use designcraft_color::{ColorType, SwatchValue};
+    use waraq_ui_widgets::display::{Divider, Elide, Icon, Shade, Text};
+    use waraq_ui_widgets::layout_components::Row;
+    use waraq_ui_widgets::list::{List, ListRow};
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec, PaintShape, StrokeWidth};
+    use waraq_ui_widgets::runtime::drag::{DragPreview, DropMark, DropTarget};
+    use waraq_ui_widgets::runtime::env::{Env, Label, UnitKind};
+    use waraq_ui_widgets::runtime::focus::KeyUse;
+    use waraq_ui_widgets::style::{ComponentStyle, DataColor, FocusLook, GlyphRole, StyleColor, StyleCx, UiTokens};
+    use waraq_ui_widgets::text::NumberField;
+    use waraq_ui_widgets::value_drag::{Slider, SliderThumb, TrackFace};
+    use designwaraq_color::{ColorType, SwatchValue};
     use egui::{Color32, CornerRadius, Pos2, Rect, Ui, Vec2, pos2, vec2};
     use serde_json::{Value, json};
     use std::borrow::Cow;
 
     /// The footer's three actions, drawn with the app's own artwork.
-    #[derive(Clone, Copy, craft_ui::contract::MemoProps)]
+    #[derive(Clone, Copy, waraq_ui::contract::MemoProps)]
     enum FooterAction {
         Group,
         New,
@@ -538,7 +538,7 @@ mod framework {
     static FOLDER: FooterAction = FooterAction::Group;
 
     /// The marks at the end of a swatch row, as the native columns draw them; `Blank` keeps an empty column's room.
-    #[derive(Clone, Copy, craft_ui::contract::MemoProps)]
+    #[derive(Clone, Copy, waraq_ui::contract::MemoProps)]
     enum Mark {
         NotEditable,
         Process,
@@ -578,7 +578,7 @@ mod framework {
     static BLANK: Mark = Mark::Blank;
 
     /// The Swatches panel's Fill/Stroke proxy: the stroke as a frame of its colour, the one in front drawn last.
-    #[derive(Clone, craft_ui::contract::MemoProps)]
+    #[derive(Clone, waraq_ui::contract::MemoProps)]
     struct Proxy {
         fill: Option<Color32>,
         fill_gradient: Option<(Color32, Color32)>,
@@ -596,7 +596,7 @@ mod framework {
     /// The proxy as a button of its own size: the pair of squares at the size the panel has always drawn them (an icon
     /// button's glyph is the control's icon size, too small for two squares one over the other). A click or the keyboard
     /// brings the other of fill and stroke to the front.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     #[component(content_painter)]
     struct ProxyButton {
         #[common]
@@ -704,7 +704,7 @@ mod framework {
     }
 
     /// A Color panel proxy chip: the swatch's colour or gradient, ringed in the accent while it is in front.
-    #[derive(craft_ui::contract::MemoProps)]
+    #[derive(waraq_ui::contract::MemoProps)]
     struct ColorChip {
         color: Option<Color32>,
         gradient: Option<(Color32, Color32)>,
@@ -810,13 +810,13 @@ mod framework {
         egui::Id::unique(("color_group_open", group))
     }
 
-    fn rows(ui: &Ui, lang: &str, doc: &designcraft_doc::Document) -> Rows {
+    fn rows(ui: &Ui, lang: &str, doc: &designwaraq_doc::Document) -> Rows {
         let grouped: std::collections::HashSet<&str> = doc.color_groups.iter().flat_map(|g| g.swatches.iter().map(String::as_str)).collect();
-        let mut by_name: std::collections::HashMap<&str, &designcraft_color::swatch::Swatch> = std::collections::HashMap::new();
+        let mut by_name: std::collections::HashMap<&str, &designwaraq_color::swatch::Swatch> = std::collections::HashMap::new();
         for w in &doc.swatches {
             by_name.entry(w.name.as_str()).or_insert(w);
         }
-        let swatch = |sw: &designcraft_color::swatch::Swatch, group: Option<&str>| {
+        let swatch = |sw: &designwaraq_color::swatch::Swatch, group: Option<&str>| {
             let note = match &sw.value {
                 SwatchValue::Gradient { .. } => tr(lang, "Gradient").to_owned(),
                 SwatchValue::Tint { tint, .. } => format!("{:.0}%", tint * 100.0),
@@ -1057,7 +1057,7 @@ mod framework {
     }
 
     /// A row's menu: a swatch's (options, apply to the stroke, its colour group, delete) or a colour group's.
-    fn row_menu(ui: &mut Ui, lang: &str, doc: &designcraft_doc::Document, key: &RowKey) -> Option<Action> {
+    fn row_menu(ui: &mut Ui, lang: &str, doc: &designwaraq_doc::Document, key: &RowKey) -> Option<Action> {
         let item = |ui: &mut Ui, label: &str| MenuItem::new(tr(lang, label).to_owned()).id_salt(label.to_owned()).show(ui).ran;
         match key {
             RowKey::Group(name) => {
@@ -1103,7 +1103,7 @@ mod framework {
 
     /// The top row, as InDesign's: a Fill/Stroke proxy (a click brings the other to the front), Formatting Affects
     /// Container / Text, and the tint of the colour in front.
-    fn header(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, target: Option<&(String, f32, String, f32)>) {
+    fn header(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, target: Option<&(String, f32, String, f32)>) {
         let lang = app.ui.language.clone();
         let (fill_sw, stroke_sw) = target.map_or(("[None]", "[Black]"), |(f, _, s, _)| (f.as_str(), s.as_str()));
         let text = crate::panels::colors_affect_text(app) || app.ui.formatting_affects_text;
@@ -1159,7 +1159,7 @@ mod framework {
     }
 
     /// InDesign's bottom row: the panel menu, New Color Group, New Swatch and Delete Swatch (the one last picked).
-    fn footer(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, identity: (u64, u64), fill_cur: Option<&str>) {
+    fn footer(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, identity: (u64, u64), fill_cur: Option<&str>) {
         let lang = app.ui.language.clone();
         let picked: Option<String> = ui.data(|d| d.get_temp(egui::Id::unique(PICKED))).filter(|n: &String| doc.swatch(n).is_some_and(|w| !w.locked));
         let front = if app.ui.stroke_front { "stroke" } else { "fill" };
@@ -1202,7 +1202,7 @@ mod framework {
 
     /// The panel menu: Swatch Options of the swatch in front, Color Theme, the Ink Manager, New Color Group and the
     /// swatch files.
-    fn panel_menu(ui: &mut Ui, session: &mut designcraft_engine::Session, lang: &str, identity: (u64, u64), current: Option<String>) -> Vec<Action> {
+    fn panel_menu(ui: &mut Ui, session: &mut designwaraq_engine::Session, lang: &str, identity: (u64, u64), current: Option<String>) -> Vec<Action> {
         let opener = IconButton::new(IconSpec::glyph(&Artwork("menu")))
             .id_salt(("swatches-menu-opener", identity))
             .label(tr(lang, "Swatches").to_owned())
@@ -1273,7 +1273,7 @@ mod framework {
     }
 
     /// The colours of one channel from its lowest value to its highest, the face of the channel's slider track.
-    #[derive(Clone, craft_ui_widgets::contract::Component)]
+    #[derive(Clone, waraq_ui_widgets::contract::Component)]
     #[component(content_painter)]
     pub(super) struct ChannelRamp {
         #[common]
@@ -1363,8 +1363,8 @@ mod framework {
     }
 
     /// The channels of `c` in `mode`: the colour they committed, as `object.color`'s model form and as a colour.
-    fn channels(ui: &mut Ui, salt: &str, mode: ColorMode, c: designcraft_color::Color) -> Option<(Value, designcraft_color::Color)> {
-        use designcraft_color::Color;
+    fn channels(ui: &mut Ui, salt: &str, mode: ColorMode, c: designwaraq_color::Color) -> Option<(Value, designwaraq_color::Color)> {
+        use designwaraq_color::Color;
         match mode {
             ColorMode::Cmyk => {
                 let mut v = c.to_cmyk();
@@ -1431,7 +1431,7 @@ mod framework {
         let text = crate::panels::colors_affect_text(app);
         let Some(doc) = app.session.active().map(|d| d.doc.clone()) else { return };
         let mode_id = egui::Id::unique("color_panel_mode");
-        let default_mode = if doc.settings.intent == designcraft_doc::Intent::Print { ColorMode::Cmyk } else { ColorMode::Rgb };
+        let default_mode = if doc.settings.intent == designwaraq_doc::Intent::Print { ColorMode::Cmyk } else { ColorMode::Rgb };
         let mut mode: ColorMode = ui.data(|d| d.get_temp(mode_id)).unwrap_or(default_mode);
         let mut stroke = app.ui.stroke_front;
         let name = if stroke { stroke_sw.clone() } else { fill.clone() };
@@ -1485,7 +1485,7 @@ mod framework {
         let name = if stroke { stroke_sw.clone() } else { fill.clone() };
         let target = if stroke { "stroke" } else { "fill" };
         // A gradient: the stop selected in the Gradient panel, as InDesign's Color panel shows it.
-        if !text && let Some(g) = designcraft_color::swatch::resolve_gradient(&doc.swatches, &name).cloned() {
+        if !text && let Some(g) = designwaraq_color::swatch::resolve_gradient(&doc.swatches, &name).cloned() {
             gradient_stop(app, ui, &g, target, mode);
             return;
         }
@@ -1547,8 +1547,8 @@ mod framework {
 
     /// The Color panel on a gradient fill (or stroke): the stop selected in the Gradient panel (the stop before a
     /// selected midpoint), in the panel's colour mode. Its fields and the spectrum colour that stop.
-    fn gradient_stop(app: &mut DesignApp, ui: &mut Ui, g: &designcraft_color::Gradient, target: &str, mode: ColorMode) {
-        use designcraft_color::Color;
+    fn gradient_stop(app: &mut DesignApp, ui: &mut Ui, g: &designwaraq_color::Gradient, target: &str, mode: ColorMode) {
+        use designwaraq_color::Color;
         let lang = app.ui.language.clone();
         let sel: RampSel = ui.data(|d| d.get_temp(egui::Id::unique(GRAD_SEL))).unwrap_or(RampSel::Stop(0));
         let i = match sel {
@@ -1613,18 +1613,18 @@ mod framework {
     /// The Gradient panel's thumbnail: the gradient in a square. A click applies the gradient shown (InDesign's way to
     /// start one); a drag carries the selection's gradient (`swatch`) to the Swatches panel, which keeps it as a
     /// swatch.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     #[component(content_painter)]
     pub(super) struct GradientThumb {
         #[common]
         common: Common,
-        gradient: designcraft_color::Gradient,
+        gradient: designwaraq_color::Gradient,
         swatch: Option<String>,
         clicked: bool,
     }
 
     impl GradientThumb {
-        fn new(label: impl Into<Label>, gradient: designcraft_color::Gradient, swatch: Option<String>) -> Self {
+        fn new(label: impl Into<Label>, gradient: designwaraq_color::Gradient, swatch: Option<String>) -> Self {
             GradientThumb { common: Common::new(), gradient, swatch, clicked: false }.label(label)
         }
     }
@@ -1714,7 +1714,7 @@ mod framework {
             ((x - self.ramp.left()) / self.ramp.width()).clamp(0.0, 1.0)
         }
 
-        fn mid_x(&self, g: &designcraft_color::Gradient, i: usize) -> Option<f32> {
+        fn mid_x(&self, g: &designwaraq_color::Gradient, i: usize) -> Option<f32> {
             match (g.stops.get(i), g.stops.get(i + 1)) {
                 (Some(a), Some(b)) => Some(self.x_of(a.offset + (b.offset - a.offset) * a.midpoint)),
                 _ => None,
@@ -1722,7 +1722,7 @@ mod framework {
         }
 
         /// The marker under the pointer: a stop below the ramp, a diamond above it.
-        fn hit(&self, g: &designcraft_color::Gradient, p: Pos2) -> Option<RampSel> {
+        fn hit(&self, g: &designwaraq_color::Gradient, p: Pos2) -> Option<RampSel> {
             let last = g.stops.len().saturating_sub(1);
             if p.y < self.ramp.top() {
                 (0..last)
@@ -1742,7 +1742,7 @@ mod framework {
         }
 
         /// Where a swatch dropped at `p` goes: onto a stop (that stop), else a new stop at its offset.
-        fn drop_at(&self, g: &designcraft_color::Gradient, p: Pos2) -> (Option<usize>, f32) {
+        fn drop_at(&self, g: &designwaraq_color::Gradient, p: Pos2) -> (Option<usize>, f32) {
             match self.hit(g, pos2(p.x, self.ramp.bottom() + 4.0)) {
                 Some(RampSel::Stop(i)) => match g.stops.get(i) {
                     Some(s) => (Some(i), s.offset),
@@ -1753,7 +1753,7 @@ mod framework {
         }
 
         /// A drag of `h` at the pointer `p`: its offset, and whether a stop is off the panel.
-        fn follow(&self, g: &designcraft_color::Gradient, h: RampSel, p: Pos2) -> RampDrag {
+        fn follow(&self, g: &designwaraq_color::Gradient, h: RampSel, p: Pos2) -> RampDrag {
             match h {
                 RampSel::Stop(_) => (h, self.o_of(p.x), p.y > self.area.bottom() + 16.0 && g.stops.len() > 2),
                 RampSel::Mid(i) => {
@@ -1770,7 +1770,7 @@ mod framework {
     /// The drop target of swatches dragged from the Swatches panel onto the ramp.
     struct RampDrop<'g> {
         geometry: RampGeometry,
-        gradient: &'g designcraft_color::Gradient,
+        gradient: &'g designwaraq_color::Gradient,
     }
 
     impl DropTarget<SwatchDrag> for RampDrop<'_> {
@@ -1808,12 +1808,12 @@ mod framework {
     /// to move it, click below the ramp to add a stop, drag a stop off to remove it, drop a swatch on a stop to colour
     /// it or elsewhere to add a stop, and right-click a stop for its colour. It has no keyboard handling, as the native
     /// ramp has none.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     #[component(content_painter)]
     pub(super) struct GradientRampEditor {
         #[common]
         common: Common,
-        gradient: designcraft_color::Gradient,
+        gradient: designwaraq_color::Gradient,
         sel: RampSel,
         edit: Option<RampEdit>,
         drag: Option<RampDrag>,
@@ -1821,7 +1821,7 @@ mod framework {
     }
 
     impl GradientRampEditor {
-        fn new(label: impl Into<Label>, gradient: designcraft_color::Gradient, sel: RampSel) -> Self {
+        fn new(label: impl Into<Label>, gradient: designwaraq_color::Gradient, sel: RampSel) -> Self {
             GradientRampEditor { common: Common::new(), gradient, sel, edit: None, drag: None, dropped: None }.label(label)
         }
     }
@@ -1912,7 +1912,7 @@ mod framework {
 
     /// The ramp in bands with its edge, the diamonds and the stops; a dragged marker at its drag's place, a stop
     /// dragged off not at all.
-    fn paint_ramp_editor(painter: &egui::Painter, geo: RampGeometry, g: &designcraft_color::Gradient, sel: RampSel, dragging: Option<RampDrag>) {
+    fn paint_ramp_editor(painter: &egui::Painter, geo: RampGeometry, g: &designwaraq_color::Gradient, sel: RampSel, dragging: Option<RampDrag>) {
         let t = Tokens::get(painter.ctx());
         let ramp = geo.ramp;
         super::paint_ramp(painter, ramp, g);
@@ -1965,10 +1965,10 @@ mod framework {
         // The fill's gradient, or the stroke's when the toolbox's Stroke box is in front.
         let stroke_front = app.ui.stroke_front;
         let fill = item.map(|it| if stroke_front { it.stroke.as_fill() } else { it.fill.clone() }).unwrap_or_default();
-        let cur = designcraft_color::swatch::resolve_gradient(&st.doc.swatches, &fill.swatch).cloned();
+        let cur = designwaraq_color::swatch::resolve_gradient(&st.doc.swatches, &fill.swatch).cloned();
         let is_gradient = cur.is_some();
         let g = cur.unwrap_or_default();
-        let radial = g.kind == designcraft_color::GradientKind::Radial;
+        let radial = g.kind == designwaraq_color::GradientKind::Radial;
         let sel_id = egui::Id::unique(GRAD_SEL);
         let mut sel: RampSel = ui.data(|d| d.get_temp(sel_id)).unwrap_or(RampSel::Stop(0));
         let last = g.stops.len().saturating_sub(1);
@@ -1990,7 +1990,7 @@ mod framework {
             if thumb.clicked && !is_gradient {
                 send = Some(json!({}));
             }
-            craft_ui_widgets::layout_components::Stack::new().id_salt("gradient-panel-fields").fill_width().show(ui, |ui, _| {
+            waraq_ui_widgets::layout_components::Stack::new().id_salt("gradient-panel-fields").fill_width().show(ui, |ui, _| {
                 Row::new().id_salt("gradient-type").fill_width().show(ui, |ui, _| {
                     Text::new(tr(&lang, "Type:").to_owned()).show(ui);
                     let entries = [Entry::new("linear", tr(&lang, "Linear").to_owned()), Entry::new("radial", tr(&lang, "Radial").to_owned())];
@@ -2169,23 +2169,23 @@ mod framework {
 
 #[cfg(test)]
 mod gradient_panel_tests {
-    use designcraft_color::Color;
+    use designwaraq_color::Color;
     use egui_kittest::kittest::Queryable;
     use serde_json::json;
 
     use super::*;
 
     fn app_with_frame() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [100, 100, 300, 300], "content": "unassigned"})).unwrap();
         app
     }
 
-    fn gradient(app: &DesignApp) -> Option<designcraft_color::Gradient> {
+    fn gradient(app: &DesignApp) -> Option<designwaraq_color::Gradient> {
         let d = &app.session.doc().unwrap().doc;
         let id = app.session.doc().unwrap().selection.items[0];
-        designcraft_color::swatch::resolve_gradient(&d.swatches, &d.item(id).unwrap().fill.swatch).cloned()
+        designwaraq_color::swatch::resolve_gradient(&d.swatches, &d.item(id).unwrap().fill.swatch).cloned()
     }
 
     #[test]
@@ -2289,16 +2289,16 @@ mod color_panel_tests {
 
     use crate::DesignApp;
 
-    fn fill(app: &DesignApp, id: u64) -> designcraft_color::Color {
+    fn fill(app: &DesignApp, id: u64) -> designwaraq_color::Color {
         let d = &app.session.active().unwrap().doc;
-        d.resolve_color(&d.item(designcraft_doc::ItemId(id)).unwrap().fill.swatch, 1.0).unwrap()
+        d.resolve_color(&d.item(designwaraq_doc::ItemId(id)).unwrap().fill.swatch, 1.0).unwrap()
     }
 
     /// A number typed into the M field stays while typing and applies as a percent on Enter:
     /// M 1 is 1 %, not 100 %.
     #[test]
     fn a_typed_channel_value_is_kept_and_applied_as_a_percent() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("frame.create", json!({"rect": [36, 36, 200, 200]})).unwrap()["id"].as_u64().unwrap();
         app.run("selection.set", json!({"ids": [id]})).unwrap();
@@ -2322,11 +2322,11 @@ mod color_panel_tests {
             .and_then(|n| n.value())
             .map(|v| v.trim_end_matches('%').trim_end().to_owned());
         assert_eq!(typed.as_deref(), Some("1"), "the typed text stays while the field has focus");
-        let designcraft_color::Color::Cmyk { m, .. } = fill(h.state(), id) else { panic!("not CMYK") };
+        let designwaraq_color::Color::Cmyk { m, .. } = fill(h.state(), id) else { panic!("not CMYK") };
         assert!((m - 0.5).abs() < 1e-6, "nothing is applied while typing: {m}");
         h.key_press(egui::Key::Enter);
         h.run_steps(2);
-        let designcraft_color::Color::Cmyk { c, m, y, k } = fill(h.state(), id) else { panic!("not CMYK") };
+        let designwaraq_color::Color::Cmyk { c, m, y, k } = fill(h.state(), id) else { panic!("not CMYK") };
         assert!(c == 0.0 && (m - 0.01).abs() < 1e-6 && (y - 1.0).abs() < 1e-6 && k == 0.0, "{c} {m} {y} {k}");
     }
 }
@@ -2353,14 +2353,14 @@ mod swatches_header_tests {
         )
     }
 
-    fn items(app: &DesignApp) -> Vec<designcraft_doc::Item> {
+    fn items(app: &DesignApp) -> Vec<designwaraq_doc::Item> {
         let st = app.session.doc().unwrap();
         st.selection.items.iter().map(|id| st.doc.item(*id).unwrap().clone()).collect()
     }
 
     #[test]
     fn swatches_go_to_the_fill_or_stroke_in_front_and_the_bottom_row_deletes_the_one_clicked() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [36, 36, 200, 200], "content": "unassigned"})).unwrap();
         app.run("swatch.create", json!({"name": "Brand", "color": "#108080"})).unwrap();
@@ -2400,7 +2400,7 @@ mod swatches_header_tests {
     #[test]
     fn a_second_click_on_the_picked_swatch_renames_it_in_place() {
         use egui::accesskit::Role;
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [36, 36, 200, 200], "content": "unassigned"})).unwrap();
         let added = app.run("swatch.create", json!({"color": {"c": 14, "m": 8, "y": 95, "k": 0}})).unwrap()["name"].as_str().unwrap().to_string();
@@ -2504,7 +2504,7 @@ mod swatches_header_tests {
 
     #[test]
     fn the_tint_field_keeps_each_objects_own_swatch() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let a = app.run("frame.create", json!({"rect": [36, 36, 100, 100], "content": "unassigned"})).unwrap()["id"].as_u64().unwrap();
         let b = app.run("frame.create", json!({"rect": [136, 36, 200, 100], "content": "unassigned"})).unwrap()["id"].as_u64().unwrap();
@@ -2531,8 +2531,8 @@ mod swatches_header_tests {
 
 #[cfg(test)]
 mod row_mark_tests {
-    use designcraft_color::swatch::{Swatch, default_swatches};
-    use designcraft_color::{Color, ColorType, SwatchValue};
+    use designwaraq_color::swatch::{Swatch, default_swatches};
+    use designwaraq_color::{Color, ColorType, SwatchValue};
 
     use super::{RowMarks, RowMode, row_label, row_marks};
 
@@ -2574,8 +2574,8 @@ mod row_mark_tests {
         };
         assert_eq!(row_marks(&spot), RowMarks { not_editable: false, kind: Some(ColorType::Spot), mode: Some(RowMode::Rgb) });
         // A locked Paper swatch under another name (a document from elsewhere) is still editable.
-        let paper = all.iter().find(|s| s.name == designcraft_color::swatch::PAPER).unwrap();
-        let renamed = designcraft_color::swatch::Swatch { name: "Papier".into(), ..paper.clone() };
+        let paper = all.iter().find(|s| s.name == designwaraq_color::swatch::PAPER).unwrap();
+        let renamed = designwaraq_color::swatch::Swatch { name: "Papier".into(), ..paper.clone() };
         assert!(!row_marks(&renamed).not_editable);
     }
 }
@@ -2583,7 +2583,7 @@ mod row_mark_tests {
 #[cfg(test)]
 mod footer_action_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
@@ -2596,7 +2596,7 @@ mod footer_action_tests {
     }
 
     fn app_with_swatches() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [72, 72, 300, 300], "content": "unassigned"})).unwrap();
         app.run("swatch.create", json!({"name": "Port Fill", "color": "#108080"})).unwrap();
@@ -2612,7 +2612,7 @@ mod footer_action_tests {
         let mut h = Harness::builder().with_context(ctx).with_size(vec2(360.0, 900.0)).build_ui_state(
             |ui, state: &mut State| {
                 let region = ui.scope_id();
-                let (_, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
+                let (_, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
                 if recorded.is_some() {
                     state.recorded = recorded;
                 }
@@ -2910,8 +2910,8 @@ mod footer_action_tests {
 #[cfg(test)]
 mod ui223_swatches_rename_apply_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Document, ItemId};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::{Document, ItemId};
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder};
     use egui_kittest::{
         Harness,
@@ -3094,7 +3094,7 @@ mod ui223_swatches_rename_apply_tests {
         h.state().app.session.journal[start..].iter().filter(|(command, _)| command == "swatch.options").map(|(_, args)| args.clone()).collect()
     }
     fn fixture() -> (DesignApp, [u64; 2]) {
-        let mut s = designcraft_engine::Session::new();
+        let mut s = designwaraq_engine::Session::new();
         s.execute("file.new", &json!({})).unwrap();
         for (name, color) in [("Brand", "#d03010"), ("Other", "#108080")] {
             s.execute("swatch.create", &json!({"name":name,"color":color})).unwrap();
@@ -3109,8 +3109,8 @@ mod ui223_swatches_rename_apply_tests {
         s.execute("style.character.create", &json!({"name":"Accent"})).unwrap();
         s.edit(|doc, _| {
             doc.styles_mut().char_style_mut("Accent").unwrap().chars.fill = Some("Brand".into());
-            doc.styles_mut().para_mut(designcraft_doc::BASIC_PARAGRAPH).unwrap().para.shading_color = Some("Brand".into());
-            doc.swatches.push(designcraft_color::Swatch {
+            doc.styles_mut().para_mut(designwaraq_doc::BASIC_PARAGRAPH).unwrap().para.shading_color = Some("Brand".into());
+            doc.swatches.push(designwaraq_color::Swatch {
                 name: "Brand Half".into(),
                 value: SwatchValue::Tint { base: "Brand".into(), tint: 0.5 },
                 locked: false,
@@ -3496,7 +3496,7 @@ mod ui223_swatches_rename_apply_tests {
                 }
                 "epoch" => {
                     let old = h.state().app.session.active().unwrap();
-                    let mut replacement = designcraft_engine::DocState::new((*old.doc).clone(), old.path.clone());
+                    let mut replacement = designwaraq_engine::DocState::new((*old.doc).clone(), old.path.clone());
                     replacement.uid = old.uid;
                     replacement.selection = old.selection.clone();
                     assert_ne!(replacement.identity_epoch, old.identity_epoch);
@@ -3615,7 +3615,7 @@ mod framework_panel_tests {
 
     /// A frame with its fill set, and the Swatches panel's own swatches.
     fn app_with_frame() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [72, 72, 300, 300], "content": "unassigned"})).unwrap();
         app.run("swatch.create", json!({"name": "Port Fill", "color": "#108080"})).unwrap();
@@ -3727,13 +3727,13 @@ mod framework_panel_tests {
         h.state().app.session.active().unwrap().history.undo.len()
     }
 
-    fn gradient(h: &Harness<'_, State>) -> Option<designcraft_color::Gradient> {
+    fn gradient(h: &Harness<'_, State>) -> Option<designwaraq_color::Gradient> {
         let st = h.state().app.session.active().unwrap();
         let id = st.selection.items[0];
-        designcraft_color::swatch::resolve_gradient(&st.doc.swatches, &st.doc.item(id).unwrap().fill.swatch).cloned()
+        designwaraq_color::swatch::resolve_gradient(&st.doc.swatches, &st.doc.item(id).unwrap().fill.swatch).cloned()
     }
 
-    fn fill(h: &Harness<'_, State>) -> designcraft_color::Color {
+    fn fill(h: &Harness<'_, State>) -> designwaraq_color::Color {
         let st = h.state().app.session.active().unwrap();
         let id = st.selection.items[0];
         st.doc.resolve_color(&st.doc.item(id).unwrap().fill.swatch, 1.0).unwrap()
@@ -3772,10 +3772,10 @@ mod framework_panel_tests {
         key(&mut h, Key::A, Modifiers::COMMAND);
         event(&mut h, Event::Text("1".into()));
         steps(&mut h, 2);
-        let designcraft_color::Color::Cmyk { m, .. } = fill(&h) else { panic!("not CMYK") };
+        let designwaraq_color::Color::Cmyk { m, .. } = fill(&h) else { panic!("not CMYK") };
         assert!((m - 0.5).abs() < 1e-6, "nothing applies while typing: {m}");
         key(&mut h, Key::Enter, Modifiers::NONE);
-        let designcraft_color::Color::Cmyk { c, m, y, k } = fill(&h) else { panic!("not CMYK") };
+        let designwaraq_color::Color::Cmyk { c, m, y, k } = fill(&h) else { panic!("not CMYK") };
         assert!(c == 0.0 && (m - 0.01).abs() < 1e-6 && (y - 1.0).abs() < 1e-6 && k == 0.0, "{c} {m} {y} {k}");
         assert_eq!(calls(&h, journal, "object.color").len(), 1);
         assert_eq!(undo_len(&h), undo + 1);
@@ -3838,7 +3838,7 @@ mod framework_panel_tests {
         let mut h = harness(app, vec![gradient_panel as Panel]);
         let journal = h.state().app.session.journal.len();
         pick(&mut h, "Type", "Radial");
-        assert_eq!(gradient(&h).unwrap().kind, designcraft_color::GradientKind::Radial);
+        assert_eq!(gradient(&h).unwrap().kind, designwaraq_color::GradientKind::Radial);
         assert_eq!(calls(&h, journal, "object.gradient"), [json!({"kind": "radial", "target": "fill"})]);
     }
 
@@ -3864,7 +3864,7 @@ mod framework_panel_tests {
         drag(&mut h, egui::pos2(from.left() + 10.0, from.center().y), egui::pos2(ramp.center().x, ramp.top() + 17.0));
         let g = gradient(&h).expect("the drop gives the fill a gradient");
         assert_eq!(g.stops.len(), 3, "White, cyan, Black");
-        assert_eq!(g.stops[1].color, designcraft_color::Color::cmyk(1.0, 0.0, 0.0, 0.0));
+        assert_eq!(g.stops[1].color, designwaraq_color::Color::cmyk(1.0, 0.0, 0.0, 0.0));
         assert!((g.stops[1].offset - 0.5).abs() < 0.05, "{}", g.stops[1].offset);
     }
 

@@ -1,3 +1,3 @@
-//! XML DTD command adapter backed by craft-xml.
+//! XML DTD command adapter backed by waraq-xml.
 
-pub use craft_xml::dtd::{Dtd, Problem, parse, validate};
+pub use waraq_xml::dtd::{Dtd, Problem, parse, validate};

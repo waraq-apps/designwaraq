@@ -213,12 +213,12 @@ impl Default for View {
 /// The name toggle, sort and layout controls above the list, as framework components: toggle buttons, a select for the sort
 /// key and the reverse button.
 fn controls_framework(ui: &mut egui::Ui, v: &mut View, lang: &str) {
-    use craft_ui_widgets::buttons::Button;
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-    use craft_ui_widgets::display::{Divider, Text};
-    use craft_ui_widgets::layout_components::Row;
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::style::Variant;
+    use waraq_ui_widgets::buttons::Button;
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+    use waraq_ui_widgets::display::{Divider, Text};
+    use waraq_ui_widgets::layout_components::Row;
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::style::Variant;
 
     Row::new().id_salt("credits_controls").wrap(true).show(ui, |ui, _| {
         Text::new(tr(lang, "Show").to_owned()).show(ui);
@@ -276,7 +276,7 @@ fn cells(c: &Contributor) -> [String; 9] {
 /// The rows of a framework table or list over `count` items, named by their text.
 struct Rows(Vec<String>);
 
-impl craft_behavior::DisplayOrder<usize> for Rows {
+impl waraq_behavior::DisplayOrder<usize> for Rows {
     fn len(&self) -> usize {
         self.0.len()
     }
@@ -294,15 +294,15 @@ impl craft_behavior::DisplayOrder<usize> for Rows {
     }
 }
 
-impl craft_behavior::ItemSource<usize> for Rows {}
+impl waraq_behavior::ItemSource<usize> for Rows {}
 
 /// How wide a text column of a credit table is. Where the table has at least a wide dialog's width the column takes a share
 /// (`weight`) of the spare room, so it grows with the dialog; in less it keeps its content's width, so it is never squeezed.
-fn text_column(ui: &egui::Ui, weight: f32) -> craft_behavior::ColumnWidth {
-    use craft_behavior::ColumnWidth;
-    use craft_ui_widgets::contract::LeastWidth;
+fn text_column(ui: &egui::Ui, weight: f32) -> waraq_behavior::ColumnWidth {
+    use waraq_behavior::ColumnWidth;
+    use waraq_ui_widgets::contract::LeastWidth;
 
-    let wide = LeastWidth::WideDialog.points(craft_ui_widgets::runtime::env::Env::of(ui).tokens.tokens());
+    let wide = LeastWidth::WideDialog.points(waraq_ui_widgets::runtime::env::Env::of(ui).tokens.tokens());
     // Half a point of slack for rounding in the layout.
     if ui.available_width() >= wide - 0.5 { ColumnWidth::fill(weight) } else { ColumnWidth::Content }
 }
@@ -310,16 +310,16 @@ fn text_column(ui: &egui::Ui, weight: f32) -> craft_behavior::ColumnWidth {
 /// About ▸ Contributors on the framework: the name toggle, sort and layout controls, then the list as a grab bag of links or
 /// as a sortable table. The link that was activated (a click on a name, or Enter on a table row) comes back as the URL to open.
 pub fn contributors_framework(ui: &mut egui::Ui, lang: &str) -> Option<String> {
-    use craft_behavior::{ColumnKey, ColumnWidth, Selection};
-    use craft_ui_widgets::buttons::Link;
-    use craft_ui_widgets::contract::{
+    use waraq_behavior::{ColumnKey, ColumnWidth, Selection};
+    use waraq_ui_widgets::buttons::Link;
+    use waraq_ui_widgets::contract::{
         CollectionEvent, ColumnEvent, ColumnSort, ColumnSpec, Props as _, Scroll, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
     };
-    use craft_ui_widgets::display::{Divider, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::list::ListRow;
-    use craft_ui_widgets::style::TypeRole;
-    use craft_ui_widgets::table::Table;
+    use waraq_ui_widgets::display::{Divider, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::list::ListRow;
+    use waraq_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::table::Table;
 
     let id = egui::Id::unique("credits_view");
     let mut v = ui.data_mut(|d| d.get_temp::<View>(id)).unwrap_or_default();
@@ -359,7 +359,7 @@ pub fn contributors_framework(ui: &mut egui::Ui, lang: &str) -> Option<String> {
             .striped(true)
             .sort(ColumnSort::new(ColumnKey::index(sort_at as u32), !v.ascending))
             .max_rows(14)
-            .selection(craft_ui_widgets::contract::Bind::given(Selection::default()))
+            .selection(waraq_ui_widgets::contract::Bind::given(Selection::default()))
             .show_items(ui, &names, &mut |at, icx| {
                 let mut row = ListRow::new(list[*at].name(v.names)).cells(icx.cells()).striped(icx.row.striped);
                 for (col, text) in rows[*at].iter().enumerate() {
@@ -401,11 +401,11 @@ pub fn contributors_framework(ui: &mut egui::Ui, lang: &str) -> Option<String> {
 
 /// About ▸ Models on the framework: AI models credited in Co-Authored-By trailers, in a table.
 pub fn models_framework(ui: &mut egui::Ui, lang: &str) {
-    use craft_behavior::{ColumnKey, ColumnWidth, Selection};
-    use craft_ui_widgets::contract::{ColumnSpec, Props as _, Show as _, ShowCollection as _, Sizing};
-    use craft_ui_widgets::display::Text;
-    use craft_ui_widgets::list::ListRow;
-    use craft_ui_widgets::table::Table;
+    use waraq_behavior::{ColumnKey, ColumnWidth, Selection};
+    use waraq_ui_widgets::contract::{ColumnSpec, Props as _, Show as _, ShowCollection as _, Sizing};
+    use waraq_ui_widgets::display::Text;
+    use waraq_ui_widgets::list::ListRow;
+    use waraq_ui_widgets::table::Table;
 
     if MODELS.is_empty() {
         Text::new(tr(lang, "No model credits were built into this copy.").to_owned()).sizing(Sizing::FillWidth).show(ui);
@@ -442,7 +442,7 @@ pub fn models_framework(ui: &mut egui::Ui, lang: &str) {
     let _ = Table::<usize>::new(tr(lang, "Models").to_owned(), columns)
         .striped(true)
         .max_rows(14)
-        .selection(craft_ui_widgets::contract::Bind::given(Selection::default()))
+        .selection(waraq_ui_widgets::contract::Bind::given(Selection::default()))
         .show_items(ui, &names, &mut |at, icx| {
             // The first column shows the row's own label: the company.
             let mut row = ListRow::new(rows[*at][0].clone()).cells(icx.cells()).striped(icx.row.striped);

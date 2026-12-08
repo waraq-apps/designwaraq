@@ -1,23 +1,23 @@
 //! Separations Preview: the plates the print PDF puts on film, read back from that PDF.
 //!
 //! A spread is exported as Export PDF writes it (one PDF page for the spread, with the
-//! document bleed) into memory, and `craft_prepress::plates` separates that page: one 8-bit
+//! document bleed) into memory, and `waraq_prepress::plates` separates that page: one 8-bit
 //! plane per ink, the four process inks and every spot ink the page paints, after the Ink
 //! Manager's aliases and spots to process. The preview shows those plates, so it shows what
 //! the PDF prints, not what the document model intends.
 
 use std::sync::Arc;
 
-use craft_prepress::{CmsConversion, Fallback, InkId, Options, Plates, Process};
-use designcraft_compose::Cache;
-use designcraft_doc::{Document, PageSide};
-use designcraft_geom::Rect;
-use designcraft_pdf::PdfOptions;
-pub use designcraft_pdf::Standard;
+use waraq_prepress::{CmsConversion, Fallback, InkId, Options, Plates, Process};
+use designwaraq_compose::Cache;
+use designwaraq_doc::{Document, PageSide};
+use designwaraq_geom::Rect;
+use designwaraq_pdf::PdfOptions;
+pub use designwaraq_pdf::Standard;
 
 use crate::{EngineError, Result};
 
-/// The highest resolution a preview separates at, in pixels per inch. craft-prepress further
+/// The highest resolution a preview separates at, in pixels per inch. waraq-prepress further
 /// lowers it to fit 4 megapixels per plate.
 pub const MAX_DPI: f32 = 300.0;
 /// The lowest resolution a preview separates at.
@@ -59,7 +59,7 @@ fn sheet_area(doc: &Document, si: usize) -> Option<Rect> {
 
 /// The print profile: the working CMYK space's output intent, as PDF/X-4 export embeds it.
 fn printing_condition() -> (Fallback, CmsConversion) {
-    let Ok(intent) = designcraft_color::cms::active().output_intent() else { return (Fallback::Fogra39, CmsConversion::fogra39()) };
+    let Ok(intent) = designwaraq_color::cms::active().output_intent() else { return (Fallback::Fogra39, CmsConversion::fogra39()) };
     match CmsConversion::new(&intent.icc) {
         Ok(cms) => (Fallback::Profile(Arc::from(intent.icc.as_ref())), cms),
         Err(_) => (Fallback::Fogra39, CmsConversion::fogra39()),
@@ -77,7 +77,7 @@ pub struct Print {
 
 /// Exports spread `si` as Export PDF prints it with `print` (one page for the spread, with
 /// the document bleed, without printer's marks) and separates it at `dpi`, clamped to
-/// [`MIN_DPI`]–[`MAX_DPI`]. A spread larger than [`craft_prepress::MAX_PLATE_PIXELS`] at that
+/// [`MIN_DPI`]–[`MAX_DPI`]. A spread larger than [`waraq_prepress::MAX_PLATE_PIXELS`] at that
 /// resolution is separated at a lower one; `plates.dpi` says which, and a warning says it was
 /// lowered (#2945). A request outside that range is clamped, and a warning says that too.
 pub fn separate(doc: &Document, cache: &Cache, si: usize, dpi: f32, print: &Print) -> Result<Sheet> {
@@ -97,7 +97,7 @@ pub fn separate(doc: &Document, cache: &Cache, si: usize, dpi: f32, print: &Prin
     let asked = dpi;
     let dpi = if dpi.is_finite() { dpi.clamp(MIN_DPI, MAX_DPI) } else { MIN_DPI };
     let (fallback, cms) = printing_condition();
-    let plates = craft_prepress::plates(&report.bytes, 0, dpi, &Options { overprint: true, fallback })
+    let plates = waraq_prepress::plates(&report.bytes, 0, dpi, &Options { overprint: true, fallback })
         .map_err(|e| EngineError::Other(format!("separations: {e}")))?;
     let mut warnings = report.warnings;
     // Total-ink checks depend on resolution (a thin rich-black rule averages under the limit at a
@@ -109,7 +109,7 @@ pub fn separate(doc: &Document, cache: &Cache, si: usize, dpi: f32, print: &Prin
         warnings.push(format!(
             "separated at {:.1} dpi, not {wanted}: at that resolution the spread would be more than {:.0} megapixels per plate or 8192 pixels a side",
             plates.dpi,
-            craft_prepress::MAX_PLATE_PIXELS / 1.0e6
+            waraq_prepress::MAX_PLATE_PIXELS / 1.0e6
         ));
     } else if asked != dpi {
         // Clamped to the supported range and kept there: the plate size isn't the reason.
@@ -152,9 +152,9 @@ impl Sheet {
     }
 
     /// Converts a pixel position to spread coordinates.
-    pub fn to_spread(&self, x: u32, y: u32) -> designcraft_geom::Point {
+    pub fn to_spread(&self, x: u32, y: u32) -> designwaraq_geom::Point {
         let k = 72.0 / f64::from(self.plates.dpi.max(f32::MIN_POSITIVE));
-        designcraft_geom::Point::new(self.area.x0 + f64::from(x) * k, self.area.y0 + f64::from(y) * k)
+        designwaraq_geom::Point::new(self.area.x0 + f64::from(x) * k, self.area.y0 + f64::from(y) * k)
     }
 }
 

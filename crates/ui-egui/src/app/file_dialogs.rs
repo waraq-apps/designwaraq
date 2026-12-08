@@ -1,4 +1,4 @@
-//! File and message dialogs that never block the frame (craft-dialogs).
+//! File and message dialogs that never block the frame (waraq-dialogs).
 //!
 //! A blocking dialog runs the platform's modal loop inside the frame. On macOS an event that
 //! arrives meanwhile (a file dragged from Finder and held over the window) re-enters winit's
@@ -38,7 +38,7 @@ pub(crate) enum Bound {
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, PartialEq)]
 pub(crate) struct AskKey {
-    request: craft_dialogs::Request,
+    request: waraq_dialogs::Request,
     /// The document active when the dialog was asked for, when the answer depends on it.
     doc: Option<u64>,
     /// The code that asked (`#[track_caller]` through the asking helpers): Place, Place with
@@ -80,7 +80,7 @@ enum Step {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub type Dialogs = craft_dialogs::Dialogs<Asked>;
+pub type Dialogs = waraq_dialogs::Dialogs<Asked>;
 
 /// A dialog that can't show (no window, no platform dialog) and the reason.
 #[cfg(not(target_arch = "wasm32"))]
@@ -97,7 +97,7 @@ const NO_PICKER: &str = "needs a file picker";
 /// The dialogs, with a wake-up that repaints once the first frame has given it the context.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn new_dialogs(ctx: std::sync::Arc<std::sync::OnceLock<egui::Context>>) -> Dialogs {
-    craft_dialogs::Dialogs::new(craft_dialogs::Wake::new(move || {
+    waraq_dialogs::Dialogs::new(waraq_dialogs::Wake::new(move || {
         if let Some(ctx) = ctx.get() {
             ctx.request_repaint();
         }
@@ -128,7 +128,7 @@ impl DesignApp {
     ) -> Result<Value, String> {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let mut dialog = craft_dialogs::FileDialog::open();
+            let mut dialog = waraq_dialogs::FileDialog::open();
             if let Some(directory) = directory {
                 dialog = dialog.directory(directory);
             }
@@ -157,7 +157,7 @@ impl DesignApp {
     ) -> Result<Value, String> {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let mut dialog = craft_dialogs::FileDialog::open_many();
+            let mut dialog = waraq_dialogs::FileDialog::open_many();
             if let Some(directory) = directory {
                 dialog = dialog.directory(directory);
             }
@@ -193,7 +193,7 @@ impl DesignApp {
     ) -> Result<Value, String> {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let mut dialog = craft_dialogs::FileDialog::folder().title(title);
+            let mut dialog = waraq_dialogs::FileDialog::folder().title(title);
             if let Some(folder) = self.session.active().and_then(|d| d.path.as_deref()).and_then(folder_of) {
                 dialog = dialog.directory(folder);
             }
@@ -225,7 +225,7 @@ impl DesignApp {
             let suggested = self.suggested_save_path(name);
             let (folder, name) = save_dialog_start(&suggested);
             let ext = suggested_extension(&name).map(str::to_string);
-            let mut dialog = craft_dialogs::FileDialog::save().file_name(name.as_str());
+            let mut dialog = waraq_dialogs::FileDialog::save().file_name(name.as_str());
             if let Some(folder) = folder {
                 dialog = dialog.directory(folder);
             }
@@ -265,9 +265,9 @@ impl DesignApp {
     /// that panel to the front instead of showing a second one.
     #[cfg(not(target_arch = "wasm32"))]
     #[track_caller]
-    fn ask_file(&mut self, dialog: craft_dialogs::FileDialog, bound: Bound, step: Step) {
+    fn ask_file(&mut self, dialog: waraq_dialogs::FileDialog, bound: Bound, step: Step) {
         let key =
-            AskKey { request: craft_dialogs::Request::File(dialog.clone()), doc: self.bound_doc(bound), origin: std::panic::Location::caller() };
+            AskKey { request: waraq_dialogs::Request::File(dialog.clone()), doc: self.bound_doc(bound), origin: std::panic::Location::caller() };
         if self.asked.contains(&key) {
             self.file_dialogs.raise();
             return;
@@ -304,7 +304,7 @@ impl DesignApp {
     /// egui dialog in their way has closed.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn handle_file_dialog_answers(&mut self) {
-        use craft_dialogs::{Answer, MessageResult};
+        use waraq_dialogs::{Answer, MessageResult};
         for held in std::mem::take(&mut self.held_answers) {
             self.continue_in(held);
         }
@@ -364,13 +364,13 @@ impl DesignApp {
     fn ask_replace(&mut self, key: AskKey, dialog: Option<String>, path: std::path::PathBuf, then: Then) {
         let lang = &self.ui.language;
         let file = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        let message = craft_dialogs::Message {
-            level: craft_dialogs::MessageLevel::Warning,
+        let message = waraq_dialogs::Message {
+            level: waraq_dialogs::MessageLevel::Warning,
             title: crate::i18n::tr(lang, "Replace File?").to_string(),
             description: crate::i18n::tr(lang, "“{file}” already exists. Do you want to replace it?").replace("{file}", &file),
-            buttons: craft_dialogs::MessageButtons::YesNo,
+            buttons: waraq_dialogs::MessageButtons::YesNo,
         };
-        let key = AskKey { request: craft_dialogs::Request::Message(message.clone()), ..key };
+        let key = AskKey { request: waraq_dialogs::Request::Message(message.clone()), ..key };
         self.asked.push(key.clone());
         let path = path.to_string_lossy().to_string();
         self.file_dialogs.ask_message(message, Asked { key, dialog, step: Step::Replace { path, then } });
@@ -477,7 +477,7 @@ fn open_filters(purpose: &str) -> &'static [OpenFilter] {
                     "md",
                     "xlsx",
                     "idml",
-                    "designcraft",
+                    "designwaraq",
                     "mp4",
                     "m4v",
                     "mov",
@@ -494,15 +494,15 @@ fn open_filters(purpose: &str) -> &'static [OpenFilter] {
         ],
         // A document the Book panel adds, or a document to load styles from: a book is not one.
         "document" | "styles" => &[
-            OpenFilter { name: "DesignWaraq, IDML or InDesign", extensions: &["designcraft", "idml", "indd", "indt"] },
-            OpenFilter { name: "DesignWaraq", extensions: &["designcraft"] },
+            OpenFilter { name: "DesignWaraq, IDML or InDesign", extensions: &["designwaraq", "idml", "indd", "indt"] },
+            OpenFilter { name: "DesignWaraq", extensions: &["designwaraq"] },
             OpenFilter { name: "InDesign Markup (IDML)", extensions: &["idml"] },
             OpenFilter { name: "InDesign document or template (INDD, INDT)", extensions: &["indd", "indt"] },
             OpenFilter { name: "All files", extensions: &[ALL_FILES] },
         ],
         _ => &[
-            OpenFilter { name: "DesignWaraq, Book, IDML or InDesign", extensions: &["designcraft", "dcbook", "idml", "indd", "indt"] },
-            OpenFilter { name: "DesignWaraq", extensions: &["designcraft"] },
+            OpenFilter { name: "DesignWaraq, Book, IDML or InDesign", extensions: &["designwaraq", "dcbook", "idml", "indd", "indt"] },
+            OpenFilter { name: "DesignWaraq", extensions: &["designwaraq"] },
             OpenFilter { name: "Book", extensions: &["dcbook"] },
             OpenFilter { name: "InDesign Markup (IDML)", extensions: &["idml"] },
             OpenFilter { name: "InDesign document or template (INDD, INDT)", extensions: &["indd", "indt"] },
@@ -517,7 +517,7 @@ fn open_filters(purpose: &str) -> &'static [OpenFilter] {
 #[cfg(not(target_arch = "wasm32"))]
 const ALL_FILES: &str = if cfg!(target_os = "macos") { "public.data" } else { "*" };
 
-/// The extension of the file name a save dialog suggests (`Brochure.designcraft`), if it has one.
+/// The extension of the file name a save dialog suggests (`Brochure.designwaraq`), if it has one.
 /// The dialog filters on it, so the macOS and Windows dialogs add it to a name typed without it.
 #[cfg(not(target_arch = "wasm32"))]
 fn suggested_extension(name: &str) -> Option<&str> {
@@ -525,13 +525,13 @@ fn suggested_extension(name: &str) -> Option<&str> {
 }
 
 /// The file a save dialog's answer writes: `picked` with the suggested extension added when it has
-/// none (Linux dialogs don't add it). A document keeps a typed `.idml` or `.designcraft` (its
+/// none (Linux dialogs don't add it). A document keeps a typed `.idml` or `.designwaraq` (its
 /// extension decides the format `file.save` writes) and otherwise gets the suggested one, so
 /// "Issue 3.1" saves as "Issue 3.1.idml" with IDML chosen (Preferences › Save documents as).
 #[cfg(not(target_arch = "wasm32"))]
 fn picked_save_path(picked: std::path::PathBuf, ext: Option<&str>) -> std::path::PathBuf {
     let Some(ext) = ext else { return picked };
-    if ext.eq_ignore_ascii_case("designcraft") || ext.eq_ignore_ascii_case("idml") {
+    if ext.eq_ignore_ascii_case("designwaraq") || ext.eq_ignore_ascii_case("idml") {
         if picked.file_name().is_none() {
             return picked;
         }
@@ -559,7 +559,7 @@ fn save_dialog_start(suggested: &str) -> (Option<std::path::PathBuf>, String) {
 
 #[cfg(test)]
 pub(crate) mod testing {
-    use craft_dialogs::{Answer, Kind, MessageResult, Request};
+    use waraq_dialogs::{Answer, Kind, MessageResult, Request};
 
     use super::DesignApp;
 
@@ -622,7 +622,7 @@ mod tests {
         for ext in ["png", "jpg", "tif", "psd", "svg", "pdf", "ai", "eps"] {
             assert!(exts.contains(&ext), "{ext} is missing from the relink dialog: {exts:?}");
         }
-        assert!(!exts.contains(&"designcraft") && !exts.contains(&"idml"));
+        assert!(!exts.contains(&"designwaraq") && !exts.contains(&"idml"));
     }
 
     #[test]
@@ -631,12 +631,12 @@ mod tests {
         for ext in ["csv", "tsv", "tab", "txt", "xlsx"] {
             assert!(exts.contains(&ext), "{ext} is missing from the dataMerge dialog: {exts:?}");
         }
-        assert!(!exts.iter().any(|ext| *ext == "designcraft" || *ext == "idml"), "dataMerge must not fall through to the document filters: {exts:?}");
+        assert!(!exts.iter().any(|ext| *ext == "designwaraq" || *ext == "idml"), "dataMerge must not fall through to the document filters: {exts:?}");
         let place = open_filters("place");
         assert!(place.len() > 1, "the place dialog keeps a filter for each kind of file");
         assert!(place.iter().any(|filter| filter.extensions.contains(&"png")));
         let documents = open_filters("");
-        for ext in ["designcraft", "idml", "indd", "indt"] {
+        for ext in ["designwaraq", "idml", "indd", "indt"] {
             assert!(documents.first().is_some_and(|filter| filter.extensions.contains(&ext)), "{ext} is missing from the first Open filter");
         }
         assert!(documents.last().is_some_and(|filter| filter.extensions == [ALL_FILES]), "files without an extension can be picked");
@@ -650,16 +650,16 @@ mod tests {
         assert!(lists_books("open"), "File › Open lists book files");
         for purpose in ["document", "styles"] {
             assert!(!lists_books(purpose), "{purpose} lists book files");
-            assert!(open_filters(purpose).iter().any(|filter| filter.extensions.contains(&"designcraft")), "{purpose} lists documents");
+            assert!(open_filters(purpose).iter().any(|filter| filter.extensions.contains(&"designwaraq")), "{purpose} lists documents");
         }
     }
 
     #[test]
     fn save_dialog_answers_get_the_suggested_extension() {
         let save = |picked: &str, name: &str| picked_save_path(PathBuf::from(picked), suggested_extension(name));
-        assert_eq!(save("/d/Brochure", "Untitled.designcraft"), PathBuf::from("/d/Brochure.designcraft"));
-        assert_eq!(save("/d/Brochure.idml", "Untitled.designcraft"), PathBuf::from("/d/Brochure.idml"), "a typed .idml is written as IDML");
-        assert_eq!(save("/d/Brochure.designcraft", "Untitled.designcraft"), PathBuf::from("/d/Brochure.designcraft"));
+        assert_eq!(save("/d/Brochure", "Untitled.designwaraq"), PathBuf::from("/d/Brochure.designwaraq"));
+        assert_eq!(save("/d/Brochure.idml", "Untitled.designwaraq"), PathBuf::from("/d/Brochure.idml"), "a typed .idml is written as IDML");
+        assert_eq!(save("/d/Brochure.designwaraq", "Untitled.designwaraq"), PathBuf::from("/d/Brochure.designwaraq"));
         assert_eq!(save("/d/Brochure", "Untitled.pdf"), PathBuf::from("/d/Brochure.pdf"));
         assert_eq!(save("/d/Brochure.txt", "Untitled.rtf"), PathBuf::from("/d/Brochure.txt"), "another export format is kept");
         assert_eq!(save("/d/Package", "Untitled 1.2 Folder"), PathBuf::from("/d/Package"), "a folder has no extension");
@@ -671,7 +671,7 @@ mod tests {
         let folder = std::env::temp_dir();
         let suggested = folder.join("Brochure.pdf");
         assert_eq!(save_dialog_start(&suggested.to_string_lossy()), (Some(folder.clone()), "Brochure.pdf".to_string()));
-        let gone = folder.join(format!("designcraft-gone-{}", std::process::id())).join("Brochure.pdf");
+        let gone = folder.join(format!("designwaraq-gone-{}", std::process::id())).join("Brochure.pdf");
         assert_eq!(save_dialog_start(&gone.to_string_lossy()), (None, "Brochure.pdf".to_string()), "a folder deleted since: the system's own");
         assert_eq!(save_dialog_start("Untitled 1.2 Folder"), (None, "Untitled 1.2 Folder".to_string()), "a bare name: the system's own");
     }
@@ -681,7 +681,7 @@ mod tests {
     /// doesn't queue a second dialog.
     #[test]
     fn different_askers_and_documents_queue_their_own_dialogs() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(answer_with(None));
         app.run("file.new", serde_json::json!({})).unwrap();
         app.run("app.placeDialog", serde_json::json!({})).unwrap();
@@ -699,12 +699,12 @@ mod tests {
     #[test]
     fn an_answer_waits_for_a_dialog_opened_after_the_asking() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("Held.designcraft");
-        let mut source = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join("Held.designwaraq");
+        let mut source = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         source.run("file.new", serde_json::json!({})).unwrap();
         source.run("file.saveAs", serde_json::json!({"path": path.to_string_lossy()})).unwrap();
 
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(answer_with(Some(path.to_string_lossy().to_string())));
         app.run("app.openDialog", serde_json::json!({})).unwrap();
         app.ui.dialog = Some(crate::dialogs::Dialog::new("preferences", serde_json::json!({})));
@@ -722,8 +722,8 @@ mod tests {
     #[test]
     fn save_as_without_a_path_saves_where_the_save_panel_answers() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("Saved.designcraft");
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join("Saved.designwaraq");
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(answer_with(Some(path.to_string_lossy().to_string())));
         app.run("file.new", serde_json::json!({})).unwrap();
         app.run("app.saveDialog", serde_json::json!({})).unwrap();
@@ -740,11 +740,11 @@ mod tests {
     fn a_save_panel_path_that_is_not_unicode_writes_nothing() {
         use std::os::unix::ffi::OsStrExt;
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(std::ffi::OsStr::from_bytes(b"Sav\xffed.designcraft"));
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join(std::ffi::OsStr::from_bytes(b"Sav\xffed.designwaraq"));
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(move |request| match request {
-            craft_dialogs::Request::File(_) => craft_dialogs::Answer::Saved { path: path.clone(), filter: None },
-            craft_dialogs::Request::Message(_) => craft_dialogs::Answer::Message(craft_dialogs::MessageResult::Yes),
+            waraq_dialogs::Request::File(_) => waraq_dialogs::Answer::Saved { path: path.clone(), filter: None },
+            waraq_dialogs::Request::Message(_) => waraq_dialogs::Answer::Message(waraq_dialogs::MessageResult::Yes),
         });
         app.run("file.new", serde_json::json!({})).unwrap();
         app.run("app.saveDialog", serde_json::json!({})).unwrap();
@@ -760,12 +760,12 @@ mod tests {
     #[test]
     fn file_open_without_a_path_opens_the_chosen_document_when_the_dialog_answers() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("Chosen.designcraft");
-        let mut source = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join("Chosen.designwaraq");
+        let mut source = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         source.run("file.new", serde_json::json!({})).unwrap();
         source.run("file.saveAs", serde_json::json!({"path": path.to_string_lossy()})).unwrap();
 
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(answer_with(Some(path.to_string_lossy().to_string())));
         app.run("app.openDialog", serde_json::json!({})).unwrap();
         assert!(app.session.documents().is_empty(), "nothing opens before the dialog has answered");

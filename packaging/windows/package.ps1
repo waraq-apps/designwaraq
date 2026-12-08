@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  Build, sign and package DesignCraft for Windows.
+  Build, sign and package DesignWaraq for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
-    designcraft-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
-    designcraft-<version>-windows-<arch>-portable.zip   designcraft.exe + designcraft-cli.exe + portable.txt
+    designwaraq-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
+    designwaraq-<version>-windows-<arch>-portable.zip   designwaraq.exe + designwaraq-cli.exe + portable.txt
 
   The binaries link the C runtime statically (+crt-static), so neither the MSI nor the portable
   zip needs the Visual C++ redistributable. Signing is delegated to sign.ps1 (skipped with a
@@ -36,7 +36,7 @@ function Invoke-Native([string] $What, [scriptblock] $Block) {
 }
 
 # The version lives in one place: [workspace.package] version in the root Cargo.toml.
-$Version = $env:DESIGNCRAFT_VERSION
+$Version = $env:DESIGNWARAQ_VERSION
 if (-not $Version) {
   $inPkg = $false
   foreach ($line in Get-Content (Join-Path $Root 'Cargo.toml')) {
@@ -55,11 +55,11 @@ New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
 # Nightly requires the prepared commit and original run date explicitly; nightly.ps1 checks both.
 if (-not $Nightly) {
-  if (-not $env:DESIGNCRAFT_BUILD_SHA) { $env:DESIGNCRAFT_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
-  if (-not $env:DESIGNCRAFT_BUILD_DATE) { $env:DESIGNCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
+  if (-not $env:DESIGNWARAQ_BUILD_SHA) { $env:DESIGNWARAQ_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
+  if (-not $env:DESIGNWARAQ_BUILD_DATE) { $env:DESIGNWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
 }
 
-Write-Output "DesignCraft $Version for Windows $Arch ($Target)"
+Write-Output "DesignWaraq $Version for Windows $Arch ($Target)"
 
 if ($Nightly) {
   & (Join-Path $PSScriptRoot 'nightly.ps1') -Arch $Arch -Version $Version -Target $Target -TargetDir $TargetDir -Dist $Dist -SkipBuild:$SkipBuild -BuildOnly:$BuildOnly
@@ -67,15 +67,15 @@ if ($Nightly) {
 }
 
 if (-not $SkipBuild) {
-  $env:DESIGNCRAFT_BUILD_CHANNEL = 'stable'
+  $env:DESIGNWARAQ_BUILD_CHANNEL = 'stable'
 
   # Static CRT: no VC++ redistributable needed. Scoped to the target so host build scripts and
   # proc-macros are unaffected.
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if the icon/VERSIONINFO can't be embedded.
-  $env:DESIGNCRAFT_REQUIRE_WINRES = '1'
-  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p designcraft -p designcraft-cli --target $Target }
+  $env:DESIGNWARAQ_REQUIRE_WINRES = '1'
+  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p designwaraq -p designwaraq-cli --target $Target }
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"
@@ -90,21 +90,21 @@ function Get-PeHeader([string] $Path) {
   return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
 }
 $Machine = switch ($Arch) { 'x64' { 0x8664 } 'x86' { 0x14C } 'arm64' { 0xAA64 } }
-foreach ($check in @(@('designcraft.exe', 2), @('designcraft-cli.exe', 3))) {
+foreach ($check in @(@('designwaraq.exe', 2), @('designwaraq-cli.exe', 3))) {
   $h = Get-PeHeader (Join-Path $Bin $check[0])
   if ($h.Machine -ne $Machine) { throw "$($check[0]) is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
   if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
   Write-Output "ok $($check[0]): $Arch, PE subsystem $($h.Subsystem)"
 }
-if ((Get-Item -LiteralPath (Join-Path $Bin 'designcraft.exe')).VersionInfo.ProductName -eq 'DesignCraft Nightly') {
+if ((Get-Item -LiteralPath (Join-Path $Bin 'designwaraq.exe')).VersionInfo.ProductName -eq 'DesignWaraq Nightly') {
   throw 'a nightly executable cannot be packaged as stable'
 }
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item (Join-Path $Bin 'designcraft.exe'), (Join-Path $Bin 'designcraft-cli.exe') $Stage
+Copy-Item (Join-Path $Bin 'designwaraq.exe'), (Join-Path $Bin 'designwaraq-cli.exe') $Stage
 
-& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'designcraft.exe') (Join-Path $Stage 'designcraft-cli.exe')
+& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'designwaraq.exe') (Join-Path $Stage 'designwaraq-cli.exe')
 
 # Required embedded-font notices ship independently of optional font inputs.
 Copy-Item -LiteralPath (Join-Path $Root 'NOTICE') -Destination $Stage
@@ -113,21 +113,21 @@ Copy-Item -LiteralPath (Join-Path $Root 'NOTICE') -Destination $Stage
 # The portable ZIP already carries these notices; stage the complete files before MSI creation too.
 $Docs = Join-Path $Stage 'font-licences'
 New-Item -ItemType Directory -Force -Path $Docs | Out-Null
-$HasCraftFontLicences = 0
-if ($env:CRAFT_FONTS_DIR) {
-  foreach ($ofl in Get-ChildItem -Path (Join-Path $env:CRAFT_FONTS_DIR 'fonts\*\OFL.txt') -File -ErrorAction SilentlyContinue) {
+$HasWaraqFontLicences = 0
+if ($env:WARAQ_FONTS_DIR) {
+  foreach ($ofl in Get-ChildItem -Path (Join-Path $env:WARAQ_FONTS_DIR 'fonts\*\OFL.txt') -File -ErrorAction SilentlyContinue) {
     Copy-Item -LiteralPath $ofl.FullName -Destination (Join-Path $Docs "OFL-$($ofl.Directory.Name).txt")
-    $HasCraftFontLicences = 1
+    $HasWaraqFontLicences = 1
   }
 }
 # ---- end font notices for the MSI --------------------------------------------------------------
 
 # ---- MSI ---------------------------------------------------------------------------------------
-$Msi = Join-Path $Dist "designcraft-$Version-windows-$Arch.msi"
+$Msi = Join-Path $Dist "designwaraq-$Version-windows-$Arch.msi"
 Invoke-Native 'wix build' {
-  wix build (Join-Path $PSScriptRoot 'designcraft.wxs') (Join-Path $PSScriptRoot 'installer-ui.wxs') -arch $Arch `
-    -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\designcraft.ico')" `
-    -d "DocsDir=$Docs" -d "HasCraftFontLicences=$HasCraftFontLicences" `
+  wix build (Join-Path $PSScriptRoot 'designwaraq.wxs') (Join-Path $PSScriptRoot 'installer-ui.wxs') -arch $Arch `
+    -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\designwaraq.ico')" `
+    -d "DocsDir=$Docs" -d "HasWaraqFontLicences=$HasWaraqFontLicences" `
     -o $Msi
 }
 # Check the compiled scope, path and registration contract before signing.
@@ -137,27 +137,27 @@ Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($Ms
 & (Join-Path $PSScriptRoot 'sign.ps1') $Msi
 
 # ---- portable zip ------------------------------------------------------------------------------
-$Portable = Join-Path $TargetDir "windows-package\designcraft-$Version-windows-$Arch-portable"
+$Portable = Join-Path $TargetDir "windows-package\designwaraq-$Version-windows-$Arch-portable"
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe') $Portable
-# The marker that makes DesignCraft keep its data in .\DesignCraftData next to the exe instead of
-# %APPDATA% (#574; see apps/designcraft/src/profile.rs).
+# The marker that makes DesignWaraq keep its data in .\DesignWaraqData next to the exe instead of
+# %APPDATA% (#574; see apps/designwaraq/src/profile.rs).
 Set-Content -Encoding ascii -Path (Join-Path $Portable 'portable.txt') -Value @(
-  'DesignCraft portable: preferences, logs and crash recovery are kept in the DesignCraftData folder',
-  'next to designcraft.exe. Delete this file to use %APPDATA%\DesignCraft instead.'
+  'DesignWaraq portable: preferences, logs and crash recovery are kept in the DesignWaraqData folder',
+  'next to designwaraq.exe. Delete this file to use %APPDATA%\DesignWaraq instead.'
 )
 foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE') {
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }
 }
-# Builds made with craft-fonts (CRAFT_FONTS_DIR) embed its fonts: ship their licences.
-if ($env:CRAFT_FONTS_DIR) {
-  foreach ($ofl in Get-ChildItem -Path (Join-Path $env:CRAFT_FONTS_DIR 'fonts\*\OFL.txt') -ErrorAction SilentlyContinue) {
+# Builds made with waraq-fonts (WARAQ_FONTS_DIR) embed its fonts: ship their licences.
+if ($env:WARAQ_FONTS_DIR) {
+  foreach ($ofl in Get-ChildItem -Path (Join-Path $env:WARAQ_FONTS_DIR 'fonts\*\OFL.txt') -ErrorAction SilentlyContinue) {
     Copy-Item $ofl.FullName (Join-Path $Portable "OFL-$($ofl.Directory.Name).txt")
   }
 }
-$Zip = Join-Path $Dist "designcraft-$Version-windows-$Arch-portable.zip"
+$Zip = Join-Path $Dist "designwaraq-$Version-windows-$Arch-portable.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $Portable -DestinationPath $Zip
 
@@ -165,8 +165,8 @@ Compress-Archive -Path $Portable -DestinationPath $Zip
 # here; .github/workflows/windows-arm64.yml installs and runs it on ARM64 instead.
 $HostArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 if ($Arch -ne 'arm64' -or $HostArch -eq 'arm64') {
-  Invoke-Native 'designcraft-cli --version' { & (Join-Path $Stage 'designcraft-cli.exe') --version }
+  Invoke-Native 'designwaraq-cli --version' { & (Join-Path $Stage 'designwaraq-cli.exe') --version }
 } else {
-  Write-Output "skipping designcraft-cli --version: an $Arch build doesn't run on this $HostArch machine"
+  Write-Output "skipping designwaraq-cli --version: an $Arch build doesn't run on this $HostArch machine"
 }
 Get-Item $Msi, $Zip | Format-Table Name, Length

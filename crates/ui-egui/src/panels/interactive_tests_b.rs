@@ -2,8 +2,8 @@
 //! with pointer and keyboard input and check the commands, the document and its undo history.
 
 use super::*;
-use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-use designcraft_doc::ItemId;
+use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+use designwaraq_doc::ItemId;
 use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
 use egui_kittest::{Harness, kittest::Queryable};
 use std::sync::Arc;
@@ -121,7 +121,7 @@ fn no_replay(h: &mut Harness<'_, Window>) {
 }
 
 fn transitions_app() -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 2})).unwrap();
     app.canvas_rect = Some(egui::Rect::from_min_size(egui::pos2(500.0, 0.0), egui::vec2(500.0, 700.0)));
     // The page in view comes from the canvas view; give the document one.
@@ -130,7 +130,7 @@ fn transitions_app() -> DesignApp {
 }
 
 fn media_app() -> (DesignApp, ItemId) {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let placed = app.run("file.place", json!({"base64": MP4, "name": "clip.mp4", "x": 100, "y": 100})).unwrap();
     let id = ItemId(placed["id"].as_u64().unwrap());

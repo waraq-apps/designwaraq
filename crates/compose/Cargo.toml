@@ -1,9 +1,9 @@
 [package]
-name = "designcraft-compose"
+name = "designwaraq-compose"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft text composition: paragraph composer (Knuth–Plass), hyphenation, justification, columns, threading, wrap"
+description = "DesignWaraq text composition: paragraph composer (Knuth–Plass), hyphenation, justification, columns, threading, wrap"
 
 [lints]
 workspace = true
@@ -14,10 +14,10 @@ unicode-segmentation = { workspace = true }
 unicode-bidi-mirroring = { workspace = true }
 unicode-script = { workspace = true }
 unicode-properties = { workspace = true }
-designcraft-geom = { workspace = true }
-designcraft-color = { workspace = true }
-designcraft-doc = { workspace = true }
-designcraft-fonts = { workspace = true }
+designwaraq-geom = { workspace = true }
+designwaraq-color = { workspace = true }
+designwaraq-doc = { workspace = true }
+designwaraq-fonts = { workspace = true }
 log = { workspace = true }
 regex = { workspace = true }
 fancy-regex = { workspace = true }
@@ -25,5 +25,5 @@ miniz_oxide = "0.8"
 hypher = { version = "0.1.8", default-features = false, features = ["alloc", "croatian", "dutch", "estonian", "french", "german", "greek", "italian", "portuguese", "spanish", "norwegian", "danish", "hindi", "marathi", "bengali", "assamese", "gujarati", "panjabi", "oriya", "tamil", "telugu", "kannada", "malayalam"] }
 
 [dev-dependencies]
-designcraft-fonts = { workspace = true, features = ["testing"] }
+designwaraq-fonts = { workspace = true, features = ["testing"] }
 proptest = { workspace = true }

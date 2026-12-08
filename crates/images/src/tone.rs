@@ -14,22 +14,22 @@ pub enum Tone {
 /// Whether `bytes` is a 1-bit (bitmap mode) raster: TIFF, PNG, PSD or BMP with one channel and
 /// one bit per sample. Header-only (never decodes pixels).
 pub fn is_bitmap(bytes: &[u8]) -> bool {
-    craft_image_codecs::inspect_raster(bytes)
+    waraq_image_codecs::inspect_raster(bytes)
         .ok()
         .flatten()
-        .is_some_and(|info| info.channels == 1 && info.color_type == craft_image_codecs::RasterColorType::Bitmap)
+        .is_some_and(|info| info.channels == 1 && info.color_type == waraq_image_codecs::RasterColorType::Bitmap)
 }
 
 /// The [`Tone`] of an image file, `None` when a swatch doesn't colour it.
 pub fn tone(bytes: &[u8]) -> Option<Tone> {
-    if let Some(info) = craft_image_codecs::inspect_raster(bytes).ok().flatten()
+    if let Some(info) = waraq_image_codecs::inspect_raster(bytes).ok().flatten()
         && info.channels > 1
     {
         return None;
     }
-    match craft_image_codecs::classify_tone(bytes)? {
-        craft_image_codecs::ToneClass::Bitmap => Some(Tone::Bitmap),
-        craft_image_codecs::ToneClass::Gray => Some(Tone::Gray),
+    match waraq_image_codecs::classify_tone(bytes)? {
+        waraq_image_codecs::ToneClass::Bitmap => Some(Tone::Bitmap),
+        waraq_image_codecs::ToneClass::Gray => Some(Tone::Gray),
     }
 }
 

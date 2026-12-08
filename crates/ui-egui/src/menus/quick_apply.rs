@@ -1,5 +1,5 @@
-use craft_keymap::CommandRef;
-use craft_ui::menu::search::{HelpEntry, SearchIndex, SearchWords, Synonyms};
+use waraq_keymap::CommandRef;
+use waraq_ui::menu::search::{HelpEntry, SearchIndex, SearchWords, Synonyms};
 
 use super::bar::in_app_env;
 use super::state::shortcut_of;
@@ -10,9 +10,9 @@ use super::{DesignApp, Value, json};
 /// palette lists, ranks and picks; the app runs what was picked, as Quick Apply always did (`app.run`). An empty query
 /// lists commands only: the styles need a query, else they would crowd the commands out.
 pub fn palette(app: &mut DesignApp, ctx: &egui::Context) {
-    use craft_ui::contract::Bind;
-    use craft_ui::patterns::panels::CommandPalette;
-    use craft_ui::runtime::env::Label;
+    use waraq_ui::contract::Bind;
+    use waraq_ui::patterns::panels::CommandPalette;
+    use waraq_ui::runtime::env::Label;
     if app.ui.palette.is_none() {
         return;
     }
@@ -25,12 +25,12 @@ pub fn palette(app: &mut DesignApp, ctx: &egui::Context) {
     // corner, so the palette's box centres in the window (an auto-placed area put it wherever egui found room).
     let screen = ctx.content_rect();
     let shown =
-        egui::Area::new(egui::Id::unique("designcraft-quick-apply-host")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
+        egui::Area::new(egui::Id::unique("designwaraq-quick-apply-host")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
             ui.set_max_size(screen.size());
             in_app_env(ui, &lang, |ui| {
                 // The palette ranks through a word index of its entries, built here in the interface language's words; the
                 // entries are this pass's (the document's styles change them).
-                let env = craft_ui::runtime::env::Env::of(ui);
+                let env = waraq_ui::runtime::env::Env::of(ui);
                 let synonyms = Synonyms::of(&env.words::<SearchWords>());
                 let index = SearchIndex::new(&env.view(), &entries, &synonyms);
                 CommandPalette::new(crate::i18n::tr(&lang, "Quick Apply").to_owned(), &entries, &index, Bind::bound(&mut open))
@@ -76,14 +76,14 @@ fn palette_entries(app: &DesignApp) -> Vec<HelpEntry> {
 /// without the path an engine command such as `file.saveAs` needs. The UI command's own entry lists the same command,
 /// which the palette lists once.
 pub(super) fn listed_command(id: &str) -> &str {
-    let trigger = |shortcut: Option<&str>| shortcut.and_then(|key| craft_keymap::Binding::parse(key).ok()).map(|binding| binding.trigger);
-    let Some(key) = designcraft_engine::find_command(id).and_then(|spec| trigger(spec.shortcut)) else { return id };
+    let trigger = |shortcut: Option<&str>| shortcut.and_then(|key| waraq_keymap::Binding::parse(key).ok()).map(|binding| binding.trigger);
+    let Some(key) = designwaraq_engine::find_command(id).and_then(|spec| trigger(spec.shortcut)) else { return id };
     UI_COMMANDS.iter().find(|command| trigger(command.2) == Some(key)).map_or(id, |command| command.0)
 }
 
 /// Each kind of style Quick Apply applies: the command that applies it, the kind's name, and the document's styles of
 /// that kind Quick Apply lists (not the bracketed built-in ones).
-fn style_names(styles: &designcraft_doc::Styles) -> [(&'static str, &'static str, Vec<String>); 3] {
+fn style_names(styles: &designwaraq_doc::Styles) -> [(&'static str, &'static str, Vec<String>); 3] {
     let named = |names: Vec<&String>| names.into_iter().filter(|name| !name.starts_with('[')).cloned().collect::<Vec<String>>();
     [
         (PARAGRAPH, "Paragraph Style", named(styles.paragraph.iter().map(|s| &s.name).collect())),
@@ -149,8 +149,8 @@ pub(super) fn picked_run(command: &CommandRef) -> (String, Value) {
 ///
 /// One catalog per interface language and set of style names; the generation changes whenever the rows do.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn quick_apply_catalog(app: &DesignApp) -> Option<craft_ui::runtime::commands::AppCatalog> {
-    use craft_ui::runtime::commands::AppCatalog;
+pub fn quick_apply_catalog(app: &DesignApp) -> Option<waraq_ui::runtime::commands::AppCatalog> {
+    use waraq_ui::runtime::commands::AppCatalog;
     use std::hash::{Hash as _, Hasher as _};
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::{Mutex, PoisonError};
@@ -195,12 +195,12 @@ pub fn quick_apply_catalog(app: &DesignApp) -> Option<craft_ui::runtime::command
 fn board_defs(
     lang: &str,
     styles: Option<&[(&'static str, &'static str, Vec<String>); 3]>,
-    keymap: &craft_keymap::Keymap,
-) -> Vec<craft_keymap::CommandDef> {
-    use craft_ui::runtime::commands::Dispatch;
+    keymap: &waraq_keymap::Keymap,
+) -> Vec<waraq_keymap::CommandDef> {
+    use waraq_ui::runtime::commands::Dispatch;
     let searched: std::collections::HashSet<&str> = quick_commands().map(|(id, _, _)| id).collect();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let mut defs: Vec<craft_keymap::CommandDef> = Vec::new();
+    let mut defs: Vec<waraq_keymap::CommandDef> = Vec::new();
     for def in crate::keys::catalog() {
         let tool = crate::keys::tool_of(&def.command);
         let quick = def.command.params.is_null() && searched.contains(def.command.id.as_str());
@@ -212,7 +212,7 @@ fn board_defs(
         let mut def = def.clone();
         def.defaults = keymap.bindings(&def.command);
         def.label = crate::i18n::tr(lang, &def.label).to_owned();
-        if let Some(icon) = designcraft_tools::TOOL_GROUPS.iter().flat_map(|g| g.iter()).find(|t| Some(t.id) == tool).map(|t| t.icon) {
+        if let Some(icon) = designwaraq_tools::TOOL_GROUPS.iter().flat_map(|g| g.iter()).find(|t| Some(t.id) == tool).map(|t| t.icon) {
             def = def.with_icon(icon);
         }
         defs.push(def.with_dispatch(Dispatch::App));
@@ -221,7 +221,7 @@ fn board_defs(
         for name in names {
             let command = style_command(apply, name);
             if seen.insert(command.id.clone()) {
-                defs.push(craft_keymap::CommandDef::new(command, name.clone(), craft_keymap::Scope::app()));
+                defs.push(waraq_keymap::CommandDef::new(command, name.clone(), waraq_keymap::Scope::app()));
             }
         }
     }
@@ -240,7 +240,7 @@ pub struct QuickItem {
 }
 
 /// Quick Apply matches (styles first, as InDesign lists them), at most 14.
-pub fn quick_apply_items(session: &designcraft_engine::Session, query: &str, cjk: bool) -> Vec<QuickItem> {
+pub fn quick_apply_items(session: &designwaraq_engine::Session, query: &str, cjk: bool) -> Vec<QuickItem> {
     let ql = query.to_lowercase();
     let hit = |label: &str, id: &str| quick_match(&ql, &[label, id]);
     let mut out = Vec::new();
@@ -317,7 +317,7 @@ const NOT_SEARCHED: &[&str] = &[
     "view.zoom",
     // Where to pin the Contextual Task Bar.
     "window.taskBarPin",
-    // Shared docking commands DesignCraft doesn't provide, those that need a panel or a name,
+    // Shared docking commands DesignWaraq doesn't provide, those that need a panel or a name,
     // and older ids that share a label with a searched docking command.
     "window.panel",
     "window.panel.window",
@@ -334,7 +334,7 @@ const NOT_SEARCHED: &[&str] = &[
 
 /// The commands Quick Apply and the application bar's search find: (id, label, default shortcut).
 pub(super) fn quick_commands() -> impl Iterator<Item = (&'static str, &'static str, Option<&'static str>)> {
-    designcraft_engine::command_specs()
+    designwaraq_engine::command_specs()
         .iter()
         .filter(|c| !c.menu.is_empty() || c.shortcut.is_some())
         .map(|c| (c.id, c.label, c.shortcut))

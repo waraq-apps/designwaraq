@@ -1,9 +1,9 @@
 [package]
-name = "designcraft-color"
+name = "designwaraq-color"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft color"
+description = "DesignWaraq color"
 
 [lints]
 workspace = true
@@ -12,7 +12,7 @@ workspace = true
 kurbo = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
-craft-cms = { workspace = true }
+waraq-cms = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]

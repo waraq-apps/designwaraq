@@ -144,7 +144,7 @@ impl DesignApp {
     pub(crate) fn canvas_area(&mut self, ui: &mut egui::Ui, presenting: bool) {
         // The dock's group gives the area its size, so a sizing or measuring run of its body only takes the space: the
         // tabs, the panes, the pane a press focuses and the canvases belong to the run that is drawn (see `canvas::show`).
-        if ui.is_sizing_pass() || craft_ui_widgets::runtime::measure::active(ui.ctx()) {
+        if ui.is_sizing_pass() || waraq_ui_widgets::runtime::measure::active(ui.ctx()) {
             ui.allocate_rect(ui.available_rect_before_wrap(), egui::Sense::hover());
             return;
         }

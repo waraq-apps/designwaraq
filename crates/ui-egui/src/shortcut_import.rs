@@ -5,13 +5,13 @@
 //! The file lists items under `Product area : <area>` headers, one per line:
 //! `<name> --- [none defined]` or `<name> --- <context>: <keys>, <context>: <keys>`. Item names
 //! use `: ` between submenu levels. This module reads the file into a
-//! [`craft_keymap::ForeignSet`]; `craft_keymap::import` matches and applies it. Default keys bind
+//! [`waraq_keymap::ForeignSet`]; `waraq_keymap::import` matches and applies it. Default keys bind
 //! in the command's home scope; an item without Default keys takes its Text keys.
 
 use std::collections::BTreeMap;
 
-use craft_keymap::import::{MAX_IMPORT_ENTRIES, MAX_IMPORT_TEXT};
-use craft_keymap::{CommandRef, ContextRule, Flavor, ForeignEntry, ForeignKey, ForeignSet, ImportOptions, ImportReport};
+use waraq_keymap::import::{MAX_IMPORT_ENTRIES, MAX_IMPORT_TEXT};
+use waraq_keymap::{CommandRef, ContextRule, Flavor, ForeignEntry, ForeignKey, ForeignSet, ImportOptions, ImportReport};
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -67,7 +67,7 @@ pub fn decode(bytes: &[u8]) -> Result<String, String> {
 /// Reads and decodes a set file, refusing one over [`MAX_BYTES`].
 pub fn read_file(path: &str) -> Result<String, String> {
     let cap = u64::try_from(MAX_BYTES).unwrap_or(u64::MAX);
-    let bytes = designcraft_engine::io::read_capped(path, cap).map_err(|e| format!("can't read {path}: {e}"))?;
+    let bytes = designwaraq_engine::io::read_capped(path, cap).map_err(|e| format!("can't read {path}: {e}"))?;
     decode(&bytes)
 }
 
@@ -147,7 +147,7 @@ fn strip_suffix_ignore_case<'a>(s: &'a str, suffix: &str) -> Option<&'a str> {
     s.get(at..).filter(|end| end.eq_ignore_ascii_case(suffix)).and_then(|_| s.get(..at))
 }
 
-/// The set as `craft_keymap::import` reads it. An area named `<menu> Menu` is that menu; the
+/// The set as `waraq_keymap::import` reads it. An area named `<menu> Menu` is that menu; the
 /// Tools area is the Tools menu, where items named `… Tool` select tools. Items of the Panel Menus
 /// area name their panel first (`Character: All Caps`) and match a command under that panel.
 /// Items of other areas (text and tables, views) have no menu, so they match only by a one-segment
@@ -192,7 +192,7 @@ fn foreign(set: &ParsedSet) -> ForeignSet {
     ForeignSet::new(entries).with_name(set.name.clone()).with_truncated(set.dropped)
 }
 
-/// What DesignCraft's contexts take from a set: Default keys bind in the command's home scope; an
+/// What DesignWaraq's contexts take from a set: Default keys bind in the command's home scope; an
 /// item without Default keys takes its Text keys. Unmatched items get likely commands.
 pub fn import_options(remembered: BTreeMap<String, Option<CommandRef>>, codes: BTreeMap<String, Option<String>>) -> ImportOptions {
     ImportOptions {
@@ -204,7 +204,7 @@ pub fn import_options(remembered: BTreeMap<String, Option<CommandRef>>, codes: B
     }
 }
 
-/// Reads a set's text for craft-keymap's importer. Items past [`MAX_IMPORT_ENTRIES`] are not read;
+/// Reads a set's text for waraq-keymap's importer. Items past [`MAX_IMPORT_ENTRIES`] are not read;
 /// the set counts them as truncated.
 pub fn read_set(text: &str) -> Result<ForeignSet, String> {
     if text.len() > MAX_BYTES {
@@ -222,7 +222,7 @@ pub fn import(app: &mut DesignApp, text: &str) -> Result<Value, String> {
     let set = read_set(text)?;
     app.sync_keymap();
     let options = import_options(app.shortcut_answers.clone(), app.shortcut_codes.clone());
-    let plan = craft_keymap::plan(&set, &app.keymap, &options);
+    let plan = waraq_keymap::plan(&set, &app.keymap, &options);
     let (name, report) = app.ui.shortcut_sets.import_plan(&plan, &app.keymap, None, &crate::shortcuts_dialog::BUILTINS).map_err(|e| e.to_string())?;
     crate::shortcuts_dialog::load_active_set(app);
     let mut out = report_json(&report);
@@ -278,7 +278,7 @@ fn report_json(r: &ImportReport) -> Value {
 pub fn summary(lang: &str, report: &Value) -> String {
     let n = |k: &str| report[k].as_u64().unwrap_or_default().to_string();
     let len = |k: &str| report[k].as_array().map_or(0, Vec::len).to_string();
-    // Rows for keys in contexts DesignCraft lacks belong to items that did match.
+    // Rows for keys in contexts DesignWaraq lacks belong to items that did match.
     let unmatched = report["unmatched"].as_array().map_or(0, |rows| rows.iter().filter(|r| r["reason"] != "context").count());
     let mut out = crate::i18n::tr(lang, "Imported {count} shortcuts from “{set}”; {unmatched} items not matched, {unreadable} unreadable.")
         .replace("{count}", &n("imported"))
@@ -314,7 +314,7 @@ mod tests {
     use crate::menus;
 
     fn app() -> DesignApp {
-        DesignApp::new(designcraft_engine::Session::new(), crate::Services::default())
+        DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default())
     }
 
     #[test]
@@ -359,7 +359,7 @@ mod tests {
                 {"item": "File > Close", "line": 10, "keys": "Tables: Ctrl+3", "reason": "context"},
             ])
         );
-        // Keys in a context DesignCraft lacks don't make their matched item count as unmatched.
+        // Keys in a context DesignWaraq lacks don't make their matched item count as unmatched.
         assert!(summary("en", &r).contains("; 1 items not matched"), "{}", summary("en", &r));
         assert_eq!(r["unmatchedWithoutShortcut"], 1);
         assert_eq!(r["unreadable"][0]["item"], "File > Save");

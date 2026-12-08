@@ -1,5 +1,5 @@
 //! Successors, on the installed framework, of the native tests of `panels/datamerge.rs`: each keeps its old steps and checks and runs them in a
-//! window whose context has the craft UI runtime installed and the app's framework flag on, so the panel draws its framework
+//! window whose context has the waraq UI runtime installed and the app's framework flag on, so the panel draws its framework
 //! body. The old tests stay until each one is deleted with its native body.
 
 use egui_kittest::{
@@ -10,12 +10,12 @@ use egui_kittest::{
 use super::*;
 
 /// Records and Arrangement each expose exactly one named combo, and the accessibility check passes.
-/// Successor of `arrangement_combo_is_accessible_and_distinct_from_the_records_combo` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime.
+/// Successor of `arrangement_combo_is_accessible_and_distinct_from_the_records_combo` on the installed framework: the same steps and checks, in a window whose context has the waraq UI runtime.
 #[test]
 fn arrangement_combo_is_accessible_and_distinct_from_the_records_combo() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
-    app.run("data.source.select", json!({"bytes": designcraft_engine::cmd::base64_encode(b"Name\nAda\nGrace\n"), "name": "people.csv"})).unwrap();
+    app.run("data.source.select", json!({"bytes": designwaraq_engine::cmd::base64_encode(b"Name\nAda\nGrace\n"), "name": "people.csv"})).unwrap();
     app.run("data.options", json!({"perPage": "multiple"})).unwrap();
     let mut h = crate::test_window::builder::<DesignApp>().with_size(vec2(420.0, 700.0)).build_ui_state(
         |ui, app: &mut DesignApp| {

@@ -7,20 +7,20 @@ use super::frame_forms::{captioned, check, field, message, select, text, text_ch
 use super::framework::Form;
 use super::{Bound, Dialog, FILE_INFO_FIELDS, SETUP_EDGES, load_color_profile};
 use crate::DesignApp;
-use craft_behavior::{ColumnWidth, IconId};
-use craft_ui_panels::sections::{GroupBox, Section};
-use craft_ui_widgets::buttons::Button;
-use craft_ui_widgets::choice::Segmented;
-use craft_ui_widgets::contract::{Bind, Entry, Pad, Props as _, Show as _, ShowContainer as _, Sizing};
-use craft_ui_widgets::display::{Icon, Shade, Text};
-use craft_ui_widgets::form::FieldGroup;
-use craft_ui_widgets::layout::{GridFit, empty_cell};
-use craft_ui_widgets::layout_components::{Grid, Row, Stack};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::primitives::{Glyph, IconSpec};
-use craft_ui_widgets::style::{SurfaceKind, UiTokens};
-use craft_ui_widgets::text::{TextField, link_toggle};
-use designcraft_geom::format_measure;
+use waraq_behavior::{ColumnWidth, IconId};
+use waraq_ui_panels::sections::{GroupBox, Section};
+use waraq_ui_widgets::buttons::Button;
+use waraq_ui_widgets::choice::Segmented;
+use waraq_ui_widgets::contract::{Bind, Entry, Pad, Props as _, Show as _, ShowContainer as _, Sizing};
+use waraq_ui_widgets::display::{Icon, Shade, Text};
+use waraq_ui_widgets::form::FieldGroup;
+use waraq_ui_widgets::layout::{GridFit, empty_cell};
+use waraq_ui_widgets::layout_components::{Grid, Row, Stack};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::primitives::{Glyph, IconSpec};
+use waraq_ui_widgets::style::{SurfaceKind, UiTokens};
+use waraq_ui_widgets::text::{TextField, link_toggle};
+use designwaraq_geom::format_measure;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -68,7 +68,7 @@ fn color_settings(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
         profiles.iter().filter(|p| p["kind"] == kind).filter_map(|p| p["name"].as_str()).map(|name| (name.to_owned(), name.to_owned())).collect()
     };
     let (rgb, cmyk) = (named("rgb"), named("cmyk"));
-    let intents: Vec<(String, String)> = designcraft_color::cms::Intent::ALL.iter().map(|i| (i.id().to_owned(), tr(i.label()))).collect();
+    let intents: Vec<(String, String)> = designwaraq_color::cms::Intent::ALL.iter().map(|i| (i.id().to_owned(), tr(i.label()))).collect();
     let mut load = false;
     Stack::new().id_salt("color_settings").fill_width().show(ui, |ui, _| {
         FieldGroup::new(tr("Color Settings")).id_salt("color_settings_fields").show(ui, |ui, _| {
@@ -119,7 +119,7 @@ fn link(ui: &mut Ui, d: &mut Dialog, lang: &str, group: &str) {
 }
 
 /// One of the app's icons, by its name in `crate::icons`.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct AppIcon(&'static str);
 
 impl Glyph for AppIcon {
@@ -151,8 +151,8 @@ fn document_setup(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
     let intents = captioned(&lang, &[("print", "Print"), ("web", "Web"), ("mobile", "Mobile")]);
     let show_binding = crate::show_rtl_control(app, app.session.active().is_some_and(|s| s.doc.settings.right_to_left_binding));
     let (width, height) = (super::setup_measure(d, "width").unwrap_or(612.0), super::setup_measure(d, "height").unwrap_or(792.0));
-    let presets: Vec<(String, String)> = designcraft_doc::build::PRESETS.iter().map(|p| (p.name.to_owned(), tr(p.name))).collect();
-    let current_preset = designcraft_doc::build::PRESETS
+    let presets: Vec<(String, String)> = designwaraq_doc::build::PRESETS.iter().map(|p| (p.name.to_owned(), tr(p.name))).collect();
+    let current_preset = designwaraq_doc::build::PRESETS
         .iter()
         .find(|p| {
             ((p.width - width).abs() < 0.5 && (p.height - height).abs() < 0.5) || ((p.width - height).abs() < 0.5 && (p.height - width).abs() < 0.5)
@@ -195,7 +195,7 @@ fn document_setup(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
             FieldGroup::new(tr("Page Size:")).id_salt("document_setup_size").show(ui, |ui, _| {
                 field(ui, &tr("Page Size:"), "preset", |ui| {
                     if let Some(next) = picker(ui, "preset", &tr("Page Size:"), &current_preset, &presets, false)
-                        && let Some(p) = designcraft_doc::build::PRESETS.iter().find(|p| p.name == next)
+                        && let Some(p) = designwaraq_doc::build::PRESETS.iter().find(|p| p.name == next)
                     {
                         // Keep the orientation; the preset's size in the document's units.
                         let (pw, ph) = if width > height { (p.width.max(p.height), p.width.min(p.height)) } else { (p.width, p.height) };
@@ -315,21 +315,21 @@ mod tests {
     fn color_settings_pick_intent_and_black_point_and_ok_runs_the_command() {
         // OK runs `color.settings`, which changes the process-wide colour settings every test thread reads (the Color
         // Picker's inks among them): hold the shared lock, and put the settings back when the test ends, even by a panic.
-        struct Restore(designcraft_color::cms::ColorSettings);
+        struct Restore(designwaraq_color::cms::ColorSettings);
         impl Drop for Restore {
             fn drop(&mut self) {
-                let _ = designcraft_color::cms::set_active(&self.0);
+                let _ = designwaraq_color::cms::set_active(&self.0);
             }
         }
         let _settings = super::super::color_forms::COLOR_SETTINGS_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _restore = Restore(designcraft_color::cms::active_settings());
+        let _restore = Restore(designwaraq_color::cms::active_settings());
         let mut app = kit::app(1, false);
         kit::open(&mut app, "app.colorSettings");
         let mut h = kit::harness(app);
         // Opening the dialog read the settings through the same command: count only what the dialog sends.
         let opened = kit::journal(&h, "color.settings").len();
         let _ = h.get_by_role_and_label(Role::Dialog, "Color Settings");
-        let intent = designcraft_color::cms::Intent::ALL[1];
+        let intent = designwaraq_color::cms::Intent::ALL[1];
         kit::pick(&mut h, "Intent:", crate::i18n::tr("en", intent.label()));
         assert_eq!(kit::draft(&h).s("intent"), intent.id());
         let bpc = kit::draft(&h).b("bpc");

@@ -1,7 +1,7 @@
-//! DesignCraft PDF export (print), written with `krilla`.
+//! DesignWaraq PDF export (print), written with `krilla`.
 //!
 //! [`export_pdf`] writes one PDF page per document page (or per spread) and mirrors the renderer's
-//! walk (`designcraft-render`): layers back to front, parent items first (with page-number markers
+//! walk (`designwaraq-render`): layers back to front, parent items first (with page-number markers
 //! resolved for each page), then the spread's own items. What goes into the file:
 //!
 //! - **Boxes:** MediaBox = trim + bleed (+ room for printer's marks), TrimBox = the page, BleedBox =
@@ -29,8 +29,8 @@
 //! - **Marks:** crop marks, bleed marks and a page-information line, drawn in `[Registration]`.
 //! - **Standards:** PDF/A-2b through krilla's validator and PDF/X-4 output intent/identification
 //!   with built-in conformance checks. PDF/X-1a:2003 is the PDF/X-4 print file flattened by
-//!   craft-prepress (no transparency, only DeviceCMYK, DeviceGray, Separation and DeviceN) and
-//!   written by krilla as PDF 1.4 with the PDF/X-1a identification. `designcraft-cli validate-pdf` exposes those checks for CI.
+//!   waraq-prepress (no transparency, only DeviceCMYK, DeviceGray, Separation and DeviceN) and
+//!   written by krilla as PDF 1.4 with the PDF/X-1a identification. `designwaraq-cli validate-pdf` exposes those checks for CI.
 //!
 //! Not yet: tagged PDF, bookmarks, hyperlinks, layers as optional content.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -157,19 +157,19 @@ pub struct PdfOptions {
     pub tagged: bool,
     /// Interactive PDF: placed video and sound are embedded and play in Screen annotations.
     pub media: bool,
-    /// PDF/X-1a: the resolution (pixels per inch) craft-prepress's flattener rasterizes complex
+    /// PDF/X-1a: the resolution (pixels per inch) waraq-prepress's flattener rasterizes complex
     /// transparent regions at.
     pub flatten_dpi: f32,
     /// Soft drop shadows drawn as their shadow color through a coverage mask, by item id (spread
     /// items only). Items without one draw the simple offset silhouette.
-    pub shadows: std::sync::Arc<std::collections::HashMap<designcraft_doc::ItemId, ShadowMask>>,
+    pub shadows: std::sync::Arc<std::collections::HashMap<designwaraq_doc::ItemId, ShadowMask>>,
 }
 
 /// A soft drop shadow's coverage over `rect` (spread coordinates): `width` × `height` greys,
 /// 255 = the shadow color at full strength. Its opacity is in the coverage.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShadowMask {
-    pub rect: designcraft_geom::Rect,
+    pub rect: designwaraq_geom::Rect,
     pub width: u32,
     pub height: u32,
     pub coverage: std::sync::Arc<Vec<u8>>,
@@ -258,8 +258,8 @@ pub fn parse_page_range(s: &str, count: usize) -> Result<Vec<usize>> {
     Ok(out)
 }
 
-impl From<craft_pdf::write::WriteError> for PdfError {
-    fn from(error: craft_pdf::write::WriteError) -> Self {
+impl From<waraq_pdf::write::WriteError> for PdfError {
+    fn from(error: waraq_pdf::write::WriteError) -> Self {
         Self::Write(error.to_string())
     }
 }
@@ -276,7 +276,7 @@ mod x1a_tests;
 // Run the same public API/output contracts with the unit-only colliding cache hasher as well
 // as the production RandomState used by the integration-test executable.
 #[cfg(test)]
-extern crate self as designcraft_pdf;
+extern crate self as designwaraq_pdf;
 #[cfg(test)]
 #[path = "../tests/support/image_content_cache_contract.rs"]
 mod image_content_cache_collision_exports;

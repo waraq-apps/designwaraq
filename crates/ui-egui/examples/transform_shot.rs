@@ -1,12 +1,12 @@
-//! Headless proof of Properties > Transform in the whole DesignCraft window: a real pointer click into the
-//! craft framework's W field, typed text and Return (egui events, as a person sends them), the frame's
+//! Headless proof of Properties > Transform in the whole DesignWaraq window: a real pointer click into the
+//! waraq framework's W field, typed text and Return (egui events, as a person sends them), the frame's
 //! bounds and undo depth read from the document, and the window rendered offscreen (wgpu) before,
 //! after the edit and after `edit.undo`.
 //!
-//! `cargo run -p designcraft-ui-egui --example transform_shot -- <out-dir>`
+//! `cargo run -p designwaraq-ui-egui --example transform_shot -- <out-dir>`
 
-use designcraft_engine::Session;
-use designcraft_ui_egui::{ControlRequest, DesignApp, Services};
+use designwaraq_engine::Session;
+use designwaraq_ui_egui::{ControlRequest, DesignApp, Services};
 use egui::{Event, Key, Modifiers, PointerButton};
 use serde_json::{Value, json};
 
@@ -53,7 +53,7 @@ fn main() {
     let at = egui::pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
     let report = |h: &H, label: &str| {
         let st = h.state().session.doc().expect("doc");
-        let b = st.doc.item(designcraft_doc::ItemId(id)).expect("frame").bounds();
+        let b = st.doc.item(designwaraq_doc::ItemId(id)).expect("frame").bounds();
         println!("{label}: bounds x0={:.3} y0={:.3} w={:.3} h={:.3} undo={}", b.x0, b.y0, b.width(), b.height(), st.history.undo.len());
     };
     report(&h, "before");

@@ -21,8 +21,8 @@ fn built_in_stroke(kind: &str) -> (Value, &'static str) {
 }
 
 /// The Effects panel's blend modes, in InDesign's order.
-const BLEND_MODES: [designcraft_color::BlendMode; 16] = {
-    use designcraft_color::BlendMode as B;
+const BLEND_MODES: [designwaraq_color::BlendMode; 16] = {
+    use designwaraq_color::BlendMode as B;
     [
         B::Normal,
         B::Multiply,
@@ -78,7 +78,7 @@ const CONTOUR_TYPES: [(&str, &str); 4] =
 const CONTOUR_SHOWN_ONLY: [(&str, &str); 2] = [("detectEdges", "Detect Edges"), ("photoshopPath", "Photoshop Path")];
 
 /// The Attributes panel's rows: attribute and label, with the selected object's value.
-fn attribute_rows(it: &designcraft_doc::Item) -> [(&'static str, &'static str, bool); 4] {
+fn attribute_rows(it: &designwaraq_doc::Item) -> [(&'static str, &'static str, bool); 4] {
     [
         ("overprintFill", "Overprint Fill", it.fill.overprint),
         ("overprintStroke", "Overprint Stroke", it.stroke.overprint),
@@ -121,7 +121,7 @@ pub fn stroke_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
 
 /// Paints in `r` a short line ending in arrowhead `a` (pointing left for Start, right for End).
 fn paint_arrow(painter: &egui::Painter, r: egui::Rect, a: Arrowhead, start: bool, color: egui::Color32) {
-    use designcraft_geom::kurbo;
+    use designwaraq_geom::kurbo;
     let mut line = kurbo::BezPath::new();
     let (y, x0, x1) = (r.center().y as f64, r.left() as f64 + 6.0, r.right() as f64 - 6.0);
     if start {
@@ -131,8 +131,8 @@ fn paint_arrow(painter: &egui::Painter, r: egui::Rect, a: Arrowhead, start: bool
         line.move_to((x0, y));
         line.line_to((x1, y));
     }
-    let st = designcraft_doc::Stroke { weight: 1.5, end: a, ..Default::default() };
-    let (line, heads) = designcraft_doc::arrow::apply(&line, &st, false).unwrap_or((line, vec![]));
+    let st = designwaraq_doc::Stroke { weight: 1.5, end: a, ..Default::default() };
+    let (line, heads) = designwaraq_doc::arrow::apply(&line, &st, false).unwrap_or((line, vec![]));
     let pts = |p: &kurbo::BezPath| {
         let mut v = Vec::new();
         kurbo::flatten(p.iter(), 0.1, |el| match el {
@@ -159,11 +159,11 @@ fn paint_arrow(painter: &egui::Painter, r: egui::Rect, a: Arrowhead, start: bool
 }
 
 /// Text Wrap keeps its existing artwork; only discrete input moves through the installed SDK.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct WrapModeArtwork(String);
 
-impl craft_ui_widgets::primitives::Glyph for WrapModeArtwork {
-    fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
+impl waraq_ui_widgets::primitives::Glyph for WrapModeArtwork {
+    fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
         icons::paint(painter, rect, &self.0, color);
     }
 }
@@ -178,11 +178,11 @@ fn wrap_control_id(app: &DesignApp, ui: &egui::Ui) -> egui::Id {
 }
 
 fn wrap_mode_button(ui: &mut egui::Ui, id: egui::Id, icon: &str, selected: bool, label: &str) -> bool {
-    use craft_theme::ControlSize;
-    use craft_ui_widgets::buttons::Button;
-    use craft_ui_widgets::contract::{Props as _, Show as _};
-    use craft_ui_widgets::primitives::IconSpec;
-    use craft_ui_widgets::style::Variant;
+    use waraq_theme::ControlSize;
+    use waraq_ui_widgets::buttons::Button;
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
+    use waraq_ui_widgets::primitives::IconSpec;
+    use waraq_ui_widgets::style::Variant;
 
     // Keep the original compact row and selected plate, not a six-wide row of painted labels.
     let (_, rect) = ui.allocate_space(vec2(26.0, 26.0));
@@ -203,9 +203,9 @@ fn wrap_mode_button(ui: &mut egui::Ui, id: egui::Id, icon: &str, selected: bool,
 }
 
 fn wrap_invert_checkbox(ui: &mut egui::Ui, id: egui::Id, value: &mut bool, label: &str) -> bool {
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
-    let output = Checkbox::new(Bind::given(*value)).id(id).size(craft_theme::ControlSize::Sm).label(label.to_owned()).show(ui);
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
+    let output = Checkbox::new(Bind::given(*value)).id(id).size(waraq_theme::ControlSize::Sm).label(label.to_owned()).show(ui);
     if let Some(next) = output.events.committed().copied().filter(|next| *next != *value) {
         *value = next;
         return true;
@@ -304,8 +304,8 @@ pub fn effects_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
 
 /// Ordinary boolean input only; the engine retains ownership of the selected objects and Undo.
 fn attribute_checkbox(app: &DesignApp, ui: &mut egui::Ui, id: egui::Id, value: &mut bool, label: &str) -> bool {
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
     // The geometry observers below are the tests' alone.
     let _ = app;
     #[cfg(test)]
@@ -324,7 +324,7 @@ fn attribute_checkbox(app: &DesignApp, ui: &mut egui::Ui, id: egui::Id, value: &
 pub fn attributes_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
     #[cfg(test)]
     attributes_workflow_tests::observe_geometry(app, ui, "before direction scope", "", None);
-    use craft_ui_widgets::runtime::env::{Direction, with_env};
+    use waraq_ui_widgets::runtime::env::{Direction, with_env};
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     with_env(ui, |scope| scope.direction = Some(direction), |ui| attributes_contents(app, ui));
 }
@@ -362,7 +362,7 @@ fn attributes_contents(app: &mut DesignApp, ui: &mut egui::Ui) {
     }
 }
 
-/// The object panels on the craft UI framework: every control a framework component. The Text Wrap mode buttons and
+/// The object panels on the waraq UI framework: every control a framework component. The Text Wrap mode buttons and
 /// Invert, and the Attributes check boxes, are drawn by `wrap_mode_button`, `wrap_invert_checkbox` and `attribute_checkbox`.
 mod framework {
     /// The width of the shadow's Distance and Size fields: room for a measurement with its unit (`35.278 mm`), as the
@@ -378,14 +378,14 @@ mod framework {
     use crate::framework_transform::{Letters, MenuRow, Number, Quantity, button, caption as text, check, choice, menu, number_field, swatch_select};
     use crate::panels::properties::{block, sub};
     use crate::widgets::FIELD_H;
-    use craft_behavior::Mixed;
-    use craft_ui_widgets::choice::Segmented;
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
-    use craft_ui_widgets::display::Text;
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::primitives::ContentPainterCx;
-    use craft_ui_widgets::runtime::env::UnitKind;
-    use craft_ui_widgets::text::{NumberField, StepArrows, link_toggle};
+    use waraq_behavior::Mixed;
+    use waraq_ui_widgets::choice::Segmented;
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+    use waraq_ui_widgets::display::Text;
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::primitives::ContentPainterCx;
+    use waraq_ui_widgets::runtime::env::UnitKind;
+    use waraq_ui_widgets::text::{NumberField, StepArrows, link_toggle};
     use egui::Rect;
 
     /// The id of the control `key` of the panel the `ui` shows.
@@ -398,7 +398,7 @@ mod framework {
     fn caption_width(app: &DesignApp, ui: &Ui, labels: &[&str]) -> f32 {
         labels
             .iter()
-            .map(|l| Text::new(crate::i18n::tr(&app.ui.language, l).to_string()).measure_in(ui, craft_behavior::Proposal::Ideal).x)
+            .map(|l| Text::new(crate::i18n::tr(&app.ui.language, l).to_string()).measure_in(ui, waraq_behavior::Proposal::Ideal).x)
             .fold(0.0, f32::max)
             .ceil()
     }
@@ -416,9 +416,9 @@ mod framework {
     /// `size.icon.md`), as the old panels drew their align, distribute and pathfinder glyphs at 17 pt in a 23 × 21
     /// button, named and tipped `label`: whether it was clicked this pass.
     fn tool_button(ui: &mut Ui, at: Rect, id: egui::Id, icon: &'static str, label: &str) -> bool {
-        use craft_ui_widgets::buttons::IconButton;
-        use craft_ui_widgets::primitives::IconSpec;
-        use craft_ui_widgets::style::GlyphRole;
+        use waraq_ui_widgets::buttons::IconButton;
+        use waraq_ui_widgets::primitives::IconSpec;
+        use waraq_ui_widgets::style::GlyphRole;
         IconButton::new(IconSpec::glyph(&crate::framework_transform::Artwork(icon)))
             .id(id)
             .label(label.to_owned())
@@ -462,7 +462,7 @@ mod framework {
         let held = current.map_or(Mixed::Mixed, Mixed::Same);
         Segmented::new(label.to_owned(), Bind::given(held), &entries)
             .id(id)
-            .size(craft_theme::ControlSize::Sm)
+            .size(waraq_theme::ControlSize::Sm)
             .show_at(ui, at)
             .events
             .committed()
@@ -600,7 +600,7 @@ mod framework {
     fn text_stroke_panel(app: &mut DesignApp, ui: &mut egui::Ui, c: &Value) {
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_owned();
-        let swatch = c["stroke"].as_str().unwrap_or(designcraft_color::swatch::NONE).to_string();
+        let swatch = c["stroke"].as_str().unwrap_or(designwaraq_color::swatch::NONE).to_string();
         let label_w = caption_width(app, ui, &["Weight:", "Color:"]);
         let at = labelled(ui, &tr("Weight:"), label_w, 60.0);
         let id = cid(ui, "text-stroke-weight");
@@ -804,7 +804,7 @@ mod framework {
         let global = st.doc.settings.global_light;
         // Blending and Opacity.
         let b = block(ui, FIELD_H);
-        let modes: Vec<(designcraft_color::BlendMode, String)> = BLEND_MODES.iter().map(|m| (*m, tr(m.label()))).collect();
+        let modes: Vec<(designwaraq_color::BlendMode, String)> = BLEND_MODES.iter().map(|m| (*m, tr(m.label()))).collect();
         let id = cid(ui, "blend");
         if let Some(m) = choice(ui, Some(sub(b, 0.0, 0.0, 130.0, FIELD_H)), id, &tr("Blending"), Some(it.blend), &modes, None) {
             let _ = app.run("object.opacity", json!({"opacity": it.opacity, "blend": m}));
@@ -888,11 +888,11 @@ mod framework {
         let id = cid(ui, "fx");
         let tip = tr("Add an object effect to the selected target");
         let opener =
-            craft_ui_widgets::buttons::IconButton::new(craft_ui_widgets::primitives::IconSpec::glyph(&Letters { text: "fx", struck: false }))
+            waraq_ui_widgets::buttons::IconButton::new(waraq_ui_widgets::primitives::IconSpec::glyph(&Letters { text: "fx", struck: false }))
                 .id(id)
                 .label(tip.clone())
                 .tooltip(tip.clone())
-                .popup(craft_ui_widgets::contract::PopupKind::Menu)
+                .popup(waraq_ui_widgets::contract::PopupKind::Menu)
                 .show_at(ui, sub(b, 0.0, 0.0, 28.0, 20.0));
         let labels: Vec<String> = crate::effects_dialog::PAGES.iter().map(|(_, label)| format!("{}…", tr(label))).collect();
         let rows: Vec<MenuRow<'_, usize>> =
@@ -928,7 +928,7 @@ mod wrap_panel_tests {
 
     #[test]
     fn the_text_wrap_panel_shows_each_offset_and_invert() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("frame.create", json!({"rect": [72, 72, 144, 144]})).unwrap()["id"].as_u64().unwrap();
         app.run("object.textWrap", json!({"mode": "boundingBox", "offset": [1, 2, 3, 4]})).unwrap();
@@ -950,15 +950,15 @@ mod wrap_panel_tests {
                 ],
             );
         }
-        assert!(app.session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().wrap.invert);
+        assert!(app.session.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().wrap.invert);
     }
 
     /// An edit of one offset in a mixed selection changes that side alone on every object, and keeps each object's
     /// mode and other sides: the panel shows the first object's offsets, and never copies them onto the others.
     #[test]
     fn an_offset_edit_in_a_mixed_selection_keeps_each_objects_mode_and_other_sides() {
-        use designcraft_doc::{ItemId, WrapMode};
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        use designwaraq_doc::{ItemId, WrapMode};
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let a = app.run("frame.create", json!({"rect": [72, 72, 144, 144]})).unwrap()["id"].as_u64().unwrap();
         let b = app.run("frame.create", json!({"rect": [200, 72, 272, 144]})).unwrap()["id"].as_u64().unwrap();
@@ -985,7 +985,7 @@ mod wrap_panel_tests {
 #[cfg(test)]
 mod attributes_workflow_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder};
     use egui_kittest::{
         Harness,
@@ -1005,7 +1005,7 @@ mod attributes_workflow_tests {
         enabled: bool,
         sizing: bool,
     }
-    type Mark = (Arc<designcraft_doc::Document>, String, (usize, usize));
+    type Mark = (Arc<designwaraq_doc::Document>, String, (usize, usize));
 
     fn step(h: &mut Harness<'_, Rig>) {
         let mut raw = std::mem::take(h.input_mut());
@@ -1046,7 +1046,7 @@ mod attributes_workflow_tests {
         let regular = "Regular";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let regular = "Book";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, regular);
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -1058,7 +1058,7 @@ mod attributes_workflow_tests {
         assert_eq!(face.index(), 0, "the observed existing Geeza Pro Regular fixture is TTC face0");
         assert!(face.style.eq_ignore_ascii_case(regular), "the genuine fixture requires the requested regular face");
         for key in ROWS.iter().map(|row| row.1).chain(["Select an object."]) {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c)) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| designwaraq_fonts::is_rtl(*c)) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
@@ -1124,7 +1124,7 @@ mod attributes_workflow_tests {
         h
     }
     fn fixture() -> (DesignApp, [u64; 3]) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let mut ids = Vec::new();
         for rect in [[10, 10, 40, 40], [60, 10, 90, 40], [110, 10, 140, 40]] {
@@ -1151,8 +1151,8 @@ mod attributes_workflow_tests {
         assert!(Arc::ptr_eq(&now.0, &before.0), "no document COW on rendering or refused input");
         assert_eq!((now.1, now.2), (before.1.clone(), before.2));
     }
-    fn item(h: &Harness<'_, Rig>, id: u64) -> designcraft_doc::Item {
-        h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().clone()
+    fn item(h: &Harness<'_, Rig>, id: u64) -> designwaraq_doc::Item {
+        h.state().app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().clone()
     }
     fn flags(h: &Harness<'_, Rig>, id: u64) -> [bool; 4] {
         let it = item(h, id);
@@ -1420,7 +1420,7 @@ mod attributes_workflow_tests {
         let other = h.state_mut().app.run("frame.create", json!({"rect":[10,10,40,40]})).unwrap()["id"].as_u64().unwrap();
         assert_eq!(other, ids[0], "real different documents reuse document-local object IDs");
         let dir = tempfile::tempdir().unwrap();
-        h.state_mut().app.run("file.saveAs", json!({"path":dir.path().join("Other.designcraft")})).unwrap();
+        h.state_mut().app.run("file.saveAs", json!({"path":dir.path().join("Other.designwaraq")})).unwrap();
         idle(&mut h, 2);
         let before = mark(&h);
         let start = h.state().app.session.journal.len();
@@ -1460,7 +1460,7 @@ mod attributes_workflow_tests {
         assert_eq!(h.state().app.session.journal.len(), start);
         assert!(h.state_mut().app.run("object.attributes", json!({"overprintFill":true})).is_err());
         unchanged(&h, &before);
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         let mut empty = harness(app);
         let start = empty.state().app.session.journal.len();
         assert_eq!(empty.query_all_by_role(egui::accesskit::Role::CheckBox).count(), 0);
@@ -1550,23 +1550,23 @@ mod attributes_workflow_tests {
         }
         assert_eq!(flags(&h, ids[0]), [true; 4]);
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("Attributes & α.designcraft");
+        let path = dir.path().join("Attributes & α.designwaraq");
         h.state_mut().app.run("file.saveAs", json!({"path":path})).unwrap();
         assert!(path.is_file());
-        let mut reopened = designcraft_engine::Session::new();
+        let mut reopened = designwaraq_engine::Session::new();
         reopened.execute("file.open", &json!({"path":path})).unwrap();
         let doc = &reopened.active().unwrap().doc;
-        let it = doc.item(designcraft_doc::ItemId(ids[0])).unwrap();
+        let it = doc.item(designwaraq_doc::ItemId(ids[0])).unwrap();
         assert!(it.fill.overprint && it.stroke.overprint && it.nonprinting && it.stroke.gap_overprint);
-        assert_eq!(doc.item(designcraft_doc::ItemId(ids[2])).unwrap(), &untouched);
+        assert_eq!(doc.item(designwaraq_doc::ItemId(ids[2])).unwrap(), &untouched);
     }
 }
 
 #[cfg(test)]
 mod ui223_text_wrap_mode_invert_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Content, DocError, Document, ItemId, WrapMode};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::{Content, DocError, Document, ItemId, WrapMode};
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder};
     use egui_kittest::{
         Harness,
@@ -1684,7 +1684,7 @@ mod ui223_text_wrap_mode_invert_tests {
         h
     }
     fn fixture() -> (DesignApp, [u64; 3]) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let mut ids = Vec::new();
         for rect in [[10, 10, 40, 40], [60, 10, 90, 40], [110, 10, 140, 40]] {
@@ -1715,8 +1715,8 @@ mod ui223_text_wrap_mode_invert_tests {
     }
     fn graphic_fixture() -> (DesignApp, [u64; 3]) {
         let (mut app, ids) = fixture();
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
-        app.run("file.place", json!({"base64": designcraft_engine::cmd::base64_encode(&png), "name":"wrap-target.png", "frame":ids[0]})).unwrap();
+        let png = designwaraq_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        app.run("file.place", json!({"base64": designwaraq_engine::cmd::base64_encode(&png), "name":"wrap-target.png", "frame":ids[0]})).unwrap();
         app.run("selection.set", json!({"ids":[ids[0]], "content":true})).unwrap();
         app.run("object.textWrap", json!({"mode":"jumpObject", "offset":[11,12,13,14], "invert":false, "side":"rightSide"})).unwrap();
         assert_eq!(app.session.active().unwrap().doc.item(ItemId(ids[0])).unwrap().wrap.mode, WrapMode::Contour);
@@ -1985,7 +1985,7 @@ mod ui223_text_wrap_mode_invert_tests {
                     }
                     "epoch" => {
                         let old = h.state().app.session.active().unwrap();
-                        let mut replacement = designcraft_engine::DocState::new((*old.doc).clone(), old.path.clone());
+                        let mut replacement = designwaraq_engine::DocState::new((*old.doc).clone(), old.path.clone());
                         replacement.uid = old.uid;
                         replacement.selection = old.selection.clone();
                         assert_ne!(replacement.identity_epoch, old.identity_epoch);
@@ -2110,7 +2110,7 @@ mod ui223_text_wrap_mode_invert_tests {
         unchanged(&h, &before);
         assert!(h.state_mut().app.run("object.textWrap", json!({"mode":"boundingBox"})).is_err());
         unchanged(&h, &before);
-        let mut empty = harness(DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default()), 360.0);
+        let mut empty = harness(DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default()), 360.0);
         let journal = empty.state().app.session.journal.len();
         shown(&empty, "none", false, true);
         click(&mut empty, "boundingBox");
@@ -2219,7 +2219,7 @@ mod framework_panel_tests {
         let at = h.query_all_by_label("Projecting").next().expect("the Projecting cap").rect().center();
         click_at(&mut h, at);
         assert_eq!(journal(&h, "object.stroke").last(), Some(&json!({"cap": "projecting"})));
-        assert_eq!(item(&h, id).stroke.cap, designcraft_doc::Cap::Projecting);
+        assert_eq!(item(&h, id).stroke.cap, designwaraq_doc::Cap::Projecting);
         assert_eq!(undo_steps(&h), steps + 2, "one undo step each");
     }
 

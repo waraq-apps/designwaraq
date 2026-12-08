@@ -1,4 +1,4 @@
-//! Document → PDF. The item walk mirrors `designcraft-render`'s `draw_spread` / `draw_item`.
+//! Document → PDF. The item walk mirrors `designwaraq-render`'s `draw_spread` / `draw_item`.
 
 #[cfg(test)]
 #[path = "registration_tests.rs"]
@@ -7,14 +7,14 @@ pub(crate) mod registration_tests;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft_pdf::write::backend as krilla;
-use craft_pdf::write::{self, Metadata, Writer};
-use designcraft_color::swatch::{ColorType, SwatchValue};
-use designcraft_color::{BlendMode as DcBlend, Color, GradientKind};
-use designcraft_compose::Cache;
-use designcraft_doc::{AssetId, Content, Document, Item, PageSide, Spread, SpreadRef, StrokeAlign, StrokeType};
-use designcraft_geom::kurbo::{PathEl, Shape as _};
-use designcraft_geom::{Affine, BezPath, Rect, Vec2, corners};
+use waraq_pdf::write::backend as krilla;
+use waraq_pdf::write::{self, Metadata, Writer};
+use designwaraq_color::swatch::{ColorType, SwatchValue};
+use designwaraq_color::{BlendMode as DcBlend, Color, GradientKind};
+use designwaraq_compose::Cache;
+use designwaraq_doc::{AssetId, Content, Document, Item, PageSide, Spread, SpreadRef, StrokeAlign, StrokeType};
+use designwaraq_geom::kurbo::{PathEl, Shape as _};
+use designwaraq_geom::{Affine, BezPath, Rect, Vec2, corners};
 use krilla::color::{cmyk, luma, rgb};
 use krilla::configure::{Archival, PdfVersion};
 use krilla::geom::{Path, PathBuilder, Size, Transform};
@@ -66,19 +66,19 @@ pub(crate) type Output = (Arc<Vec<u8>>, String, bool);
 pub(crate) struct Exporter<'a> {
     pub doc: &'a Document,
     /// The document's inks with its Ink Manager settings.
-    pub(crate) inks: craft_prepress::InkSet,
+    pub(crate) inks: waraq_prepress::InkSet,
     pub cache: &'a Cache,
     /// Each story's composition per page it is shown on, for this export: the document doesn't
     /// change while it runs, and asking the cache checks every frame of the story again.
-    composed: HashMap<(designcraft_doc::StoryId, Option<usize>), Arc<designcraft_compose::ComposedStory>>,
+    composed: HashMap<(designwaraq_doc::StoryId, Option<usize>), Arc<designwaraq_compose::ComposedStory>>,
     pub opts: &'a PdfOptions,
     /// The frames that get a form-field widget: their text isn't drawn as well (#2810). Empty for
     /// an export that adds no fields, such as a booklet.
-    pub(crate) field_items: std::collections::HashSet<designcraft_doc::ItemId>,
+    pub(crate) field_items: std::collections::HashSet<designwaraq_doc::ItemId>,
     /// Current sheet's visible area (spread space) for culling.
     pub clip: Rect,
     pub warnings: Vec<String>,
-    drawing_items: Vec<designcraft_doc::ItemId>,
+    drawing_items: Vec<designwaraq_doc::ItemId>,
     images: HashMap<AssetId, Option<Image>>,
     /// Each asset's output bytes, read once per export (`None`: nothing to export, warned once).
     outputs: HashMap<AssetId, Option<Output>>,
@@ -88,7 +88,7 @@ pub(crate) struct Exporter<'a> {
     #[cfg(test)]
     image_conversions: usize,
     /// Placed PDFs (embedded as vector pages) and their page counts.
-    pdfs: HashMap<(AssetId, Vec<craft_pdf::syntax::object::ObjectIdentifier>), Option<(krilla::pdf::PdfDocument, usize)>>,
+    pdfs: HashMap<(AssetId, Vec<waraq_pdf::syntax::object::ObjectIdentifier>), Option<(krilla::pdf::PdfDocument, usize)>>,
     variants: HashMap<(AssetId, Option<Vec<String>>), crate::optional_content::Variant>,
     has_optional_content: bool,
     #[cfg(test)]
@@ -99,7 +99,7 @@ pub(crate) struct Exporter<'a> {
     /// Placed PDFs too new to embed in this version ("name is PDF 2.0"): the export fails.
     too_new: Vec<String>,
     /// Parsed placed SVGs.
-    svgs: HashMap<AssetId, Option<Arc<craft_pdf::write::svg::Document>>>,
+    svgs: HashMap<AssetId, Option<Arc<waraq_pdf::write::svg::Document>>>,
     pub fonts: HashMap<(u32, bool), Option<krilla::text::Font>>,
     pub reverse_cmaps: HashMap<u32, Arc<HashMap<u32, char>>>,
     /// Convert CMYK to RGB (PDF/A: krilla needs a CMYK output profile we don't ship yet).
@@ -109,21 +109,21 @@ pub(crate) struct Exporter<'a> {
     pub(crate) x1a_process: Option<crate::pdfx1a::ProcessConversion>,
     /// Tagged PDF: the structure in reading order (stories gather their frames' content).
     tags: Vec<TagEntry>,
-    story_tags: HashMap<designcraft_doc::StoryId, Vec<Identifier>>,
+    story_tags: HashMap<designwaraq_doc::StoryId, Vec<Identifier>>,
     /// While drawing a story's frame for the structure tree: the story (text runs are tagged
     /// per paragraph, everything else in the frame is an artifact).
-    pub(crate) tag_story: Option<designcraft_doc::StoryId>,
+    pub(crate) tag_story: Option<designwaraq_doc::StoryId>,
     /// While drawing an object anchored in a story's text (not in a footnote or a cell): that
     /// story and the byte of the object's mark.
-    tag_anchor: Option<(designcraft_doc::StoryId, usize)>,
+    tag_anchor: Option<(designwaraq_doc::StoryId, usize)>,
     /// The stories of anchored text frames, by the story they are anchored in, with the byte of
     /// their anchor: the structure tree reads them there.
-    anchored_tags: std::collections::BTreeMap<designcraft_doc::StoryId, Vec<(usize, designcraft_doc::StoryId)>>,
+    anchored_tags: std::collections::BTreeMap<designwaraq_doc::StoryId, Vec<(usize, designwaraq_doc::StoryId)>>,
     /// While drawing a frame's text: the frame's box in text space, which a gradient on the text
     /// spans (as InDesign lays it across the frame).
     pub(crate) text_area: Option<Rect>,
     /// Marked content of each (story, paragraph index), with the first byte each one shows.
-    pub(crate) para_tags: HashMap<(designcraft_doc::StoryId, usize), Vec<(usize, Identifier)>>,
+    pub(crate) para_tags: HashMap<(designwaraq_doc::StoryId, usize), Vec<(usize, Identifier)>>,
 }
 
 impl CoverageImage {
@@ -138,9 +138,9 @@ impl CoverageImage {
 
     /// The coverage as a grey JPEG (quality 90), for exports that compress images.
     fn jpeg(&self, interpolate: bool) -> Option<Image> {
-        let img = craft_image_codecs::Image::from_u8(self.size.0, self.size.1, craft_image_codecs::ChannelLayout::Gray, self.grey.to_vec()).ok()?;
-        let options = craft_image_codecs::EncodeOptions { jpeg_quality: 90, ..Default::default() };
-        let buf = craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &options).ok()?;
+        let img = waraq_image_codecs::Image::from_u8(self.size.0, self.size.1, waraq_image_codecs::ChannelLayout::Gray, self.grey.to_vec()).ok()?;
+        let options = waraq_image_codecs::EncodeOptions { jpeg_quality: 90, ..Default::default() };
+        let buf = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &options).ok()?;
         Image::from_jpeg(buf.into(), interpolate).ok()
     }
 
@@ -220,11 +220,11 @@ impl GreyImage {
         if !is_grey(data) {
             return None;
         }
-        let img = craft_image_codecs::decode(data).ok()?;
+        let img = waraq_image_codecs::decode(data).ok()?;
         if !img.layout().is_gray() {
             return None;
         }
-        let img = img.convert(craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8);
+        let img = img.convert(waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8);
         let size = (img.width(), img.height());
         let pixels = usize::try_from(size.0).ok()?.checked_mul(usize::try_from(size.1).ok()?)?;
         if pixels == 0 {
@@ -304,7 +304,7 @@ mod unwind_tests {
 
     #[test]
     fn export_entry_points_recover_in_a_subprocess() {
-        const CHILD: &str = "DESIGNCRAFT_PDF_EXPORT_PANIC_PROBE";
+        const CHILD: &str = "DESIGNWARAQ_PDF_EXPORT_PANIC_PROBE";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "export::unwind_tests::export_entry_points_recover_in_a_subprocess", "--nocapture"])
@@ -315,7 +315,7 @@ mod unwind_tests {
             assert!(String::from_utf8_lossy(&output.stdout).contains("all three export entry points recovered"));
             return;
         }
-        let doc = Document::new(&designcraft_doc::build::NewDocument { pages: 1, ..Default::default() });
+        let doc = Document::new(&designwaraq_doc::build::NewDocument { pages: 1, ..Default::default() });
         let cache = Cache::new();
         let source = export_pdf(&doc, &cache, &Default::default()).unwrap();
         let parts = [(source, vec![(612.0, 792.0)])];
@@ -328,7 +328,7 @@ mod unwind_tests {
             FAIL_NEXT_SURFACE.set(true);
             assert!(matches!(export(), Err(PdfError::Write(message)) if message.contains("synthetic export drawing failure")), "{entry}");
             let fresh = export().unwrap();
-            assert!(!craft_pdf::syntax::Pdf::new(Arc::new(fresh)).unwrap().pages().is_empty(), "fresh {entry} export must still work");
+            assert!(!waraq_pdf::syntax::Pdf::new(Arc::new(fresh)).unwrap().pages().is_empty(), "fresh {entry} export must still work");
         }
         println!("all three export entry points recovered");
     }

@@ -8,8 +8,8 @@
 use egui::pos2;
 use serde_json::json;
 
-use designcraft_compose::ComposedStory;
-use designcraft_doc::StoryId;
+use designwaraq_compose::ComposedStory;
+use designwaraq_doc::StoryId;
 
 use crate::DesignApp;
 use crate::theme::Tokens;
@@ -44,7 +44,7 @@ const TEXT_ROWS: usize = 20;
 /// to the document the story belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target {
-    /// [`designcraft_engine::DocState::uid`] of the story's document.
+    /// [`designwaraq_engine::DocState::uid`] of the story's document.
     pub doc: u64,
     pub story: StoryId,
 }
@@ -72,7 +72,7 @@ struct Snapshot {
     overset: Option<usize>,
     /// The depth ruler's values, while it shows.
     depths: Option<Vec<(usize, f64)>>,
-    unit: designcraft_geom::Unit,
+    unit: designwaraq_geom::Unit,
     /// The style name column's width, while it shows.
     style_width: Option<f32>,
     /// The text size, in points.
@@ -412,7 +412,7 @@ fn char_offsets(text: &str, bytes: impl Iterator<Item = usize>) -> Vec<usize> {
     out
 }
 
-/// The editor's body on the craft UI framework, while it is installed: one app-defined component holds the story's
+/// The editor's body on the waraq UI framework, while it is installed: one app-defined component holds the story's
 /// text part and paints the style name column, its bar, the depth ruler and the overset line beside the rows the text
 /// part laid out; the OVERSET line under it is framework text.
 /// Vertical offset of the first laid-out row of each paragraph, from `(row y, row ends with a newline)` in layout
@@ -437,16 +437,16 @@ mod framework {
     };
     use crate::DesignApp;
     use crate::theme::Tokens;
-    use craft_behavior::{CursorIcon, Metrics, PartKey, PlainText, PressPhase, Proposal, Sense};
-    use craft_theme::variant::Tone;
-    use craft_ui_widgets::contract::{
+    use waraq_behavior::{CursorIcon, Metrics, PartKey, PlainText, PressPhase, Proposal, Sense};
+    use waraq_theme::variant::Tone;
+    use waraq_ui_widgets::contract::{
         Access, Bind, BindMut, Common, Component, Cx, Edit as _, EditResponse, Input, MeasureCx, Name, Outcome, PaintUi, PartsCx, Pointer as _,
         Props as _, Remember as _, Role, Show as _, ShowContainer as _, Sizing,
     };
-    use craft_ui_widgets::display::{Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::primitives::{TextKey, TextLayout, TextOptions};
-    use craft_ui_widgets::style::{ComponentStyle, StyleCx, TypeRole};
+    use waraq_ui_widgets::display::{Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::primitives::{TextKey, TextLayout, TextOptions};
+    use waraq_ui_widgets::style::{ComponentStyle, StyleCx, TypeRole};
     use egui::{Pos2, Rect, Response, Stroke, Vec2, pos2, vec2};
 
     const TEXT: PartKey = PartKey::new("text");
@@ -525,7 +525,7 @@ mod framework {
     /// multi-line text at the editor's text size; the columns are painted at the rows it laid out this pass. The bar
     /// between the names and the text resizes the column with the pointer; the column's width is also a View menu
     /// command, so the bar takes no keys, as the native bar takes none.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     #[component(content_painter)]
     pub(super) struct StoryText<'a> {
         #[common]
@@ -745,11 +745,11 @@ mod tests {
     /// column is deeper than the last line of the first.
     #[test]
     fn depths_run_through_columns() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let text = "Depth ruler line of words. ".repeat(80);
         let r = app.run("frame.create", json!({"rect": [72, 72, 372, 272], "content": "text", "text": text, "caret": false})).unwrap();
-        let (id, sid) = (r["id"].as_u64().unwrap(), designcraft_doc::StoryId(r["story"].as_u64().unwrap()));
+        let (id, sid) = (r["id"].as_u64().unwrap(), designwaraq_doc::StoryId(r["story"].as_u64().unwrap()));
         app.run("object.textFrameOptions", json!({"ids": [id], "columns": 2, "gutter": 12})).unwrap();
         let st = app.session.active().unwrap();
         let cs = app.session.cache.get(&st.doc, sid, None);
@@ -767,17 +767,17 @@ mod tests {
     /// split paragraphs goes on from the deeper sub-column.
     #[test]
     fn split_paragraph_sub_columns_count_once() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let text =
             format!("Opening line.\n{}\nMiddle line.\nTwo short lines set side by side.\nClosing line.", "Split column words go here. ".repeat(12));
         let r = app.run("frame.create", json!({"rect": [72, 72, 372, 672], "content": "text", "text": text, "caret": false})).unwrap();
-        let sid = designcraft_doc::StoryId(r["story"].as_u64().unwrap());
+        let sid = designwaraq_doc::StoryId(r["story"].as_u64().unwrap());
         let mut doc = (*app.session.active().unwrap().doc).clone();
         for i in [1, 3] {
-            doc.story_mut(sid).unwrap().paras[i].para.span_columns = Some(designcraft_doc::SpanColumns::Split(2));
+            doc.story_mut(sid).unwrap().paras[i].para.span_columns = Some(designwaraq_doc::SpanColumns::Split(2));
         }
-        let cs = designcraft_compose::compose_story(&doc, sid, &designcraft_compose::ComposeOptions::default());
+        let cs = designwaraq_compose::compose_story(&doc, sid, &designwaraq_compose::ComposeOptions::default());
         let lines = &cs.frames[0].lines;
         let depths = super::line_depths(&cs);
         assert!(lines.windows(2).any(|w| w[0].para == 1 && w[1].para == 1 && w[1].baseline < w[0].baseline), "para 1 restarts higher");
@@ -803,11 +803,11 @@ mod tests {
     /// second segment adds nothing to the depth.
     #[test]
     fn segments_beside_a_wrap_object_share_their_line_depth() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let text = "Words that wrap on both sides of the box in the middle. ".repeat(20);
         let r = app.run("frame.create", json!({"rect": [72, 72, 432, 472], "content": "text", "text": text, "caret": false})).unwrap();
-        let sid = designcraft_doc::StoryId(r["story"].as_u64().unwrap());
+        let sid = designwaraq_doc::StoryId(r["story"].as_u64().unwrap());
         let b = app.run("frame.create", json!({"rect": [232, 150, 272, 300], "content": "graphic"})).unwrap();
         app.run("object.textWrap", json!({"ids": [b["id"].as_u64().unwrap()], "mode": "boundingBox", "side": "bothSides"})).unwrap();
         let st = app.session.active().unwrap();
@@ -825,13 +825,13 @@ mod tests {
     /// Space after a paragraph moves the next one down the frame, and the depth goes down with it.
     #[test]
     fn paragraph_spacing_adds_to_the_depth() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [72, 72, 372, 672], "content": "text", "text": "First.\nSecond.", "caret": false})).unwrap();
-        let sid = designcraft_doc::StoryId(r["story"].as_u64().unwrap());
+        let sid = designwaraq_doc::StoryId(r["story"].as_u64().unwrap());
         let mut doc = (*app.session.active().unwrap().doc).clone();
         doc.story_mut(sid).unwrap().paras[0].para.space_after = Some(72.0);
-        let cs = designcraft_compose::compose_story(&doc, sid, &designcraft_compose::ComposeOptions::default());
+        let cs = designwaraq_compose::compose_story(&doc, sid, &designwaraq_compose::ComposeOptions::default());
         let lines = &cs.frames[0].lines;
         let depths = super::line_depths(&cs);
         assert_eq!(lines.len(), 2);
@@ -882,7 +882,7 @@ mod tests {
     /// text, which moves right by the ruler's width; the setting is remembered.
     #[test]
     fn depth_ruler_shows_and_hides_from_the_view_menu() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "Ruler story", "caret": false})).unwrap();
         app.run("app.storyEditor", json!({"story": r["story"].as_u64().unwrap()})).unwrap();
@@ -904,7 +904,7 @@ mod tests {
     }
 
     fn story_editor_harness(text: &str) -> egui_kittest::Harness<'static, crate::test_window::Window> {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": text, "caret": false})).unwrap();
         app.run("app.storyEditor", json!({"story": r["story"].as_u64().unwrap()})).unwrap();
@@ -1043,7 +1043,7 @@ mod tests {
     /// the menu item do, and toggles it without either.
     #[test]
     fn the_style_column_command_takes_a_width() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         assert_eq!(app.run("view.storyEditorStyleColumn", json!({"width": 250})).unwrap(), json!({"on": true, "width": 250.0}));
         assert_eq!(app.run("view.storyEditorStyleColumn", json!({"width": 1000})).unwrap()["width"], json!(400.0));
         assert_eq!(app.run("view.storyEditorStyleColumn", json!({"width": -1e40})).unwrap()["width"], json!(40.0));
@@ -1075,7 +1075,7 @@ mod tests {
     /// still reaches the story.
     #[test]
     fn depth_ruler_toggle_keeps_the_text_focused() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "Ruler story", "caret": false})).unwrap();
         app.run("app.storyEditor", json!({"story": r["story"].as_u64().unwrap()})).unwrap();
@@ -1095,7 +1095,7 @@ mod tests {
     /// the other document's story with the same id.
     #[test]
     fn editor_stays_with_its_document() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         let mut stories = Vec::new();
         for text in ["Alpha story", "Bravo story"] {
             app.run("file.new", json!({})).unwrap();
@@ -1130,7 +1130,7 @@ mod tests {
     /// closing the panel's window closes the editor.
     #[test]
     fn the_editor_panel_follows_its_document_and_its_window() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         let mut stories = Vec::new();
         for text in ["Alpha story", "Bravo story"] {
             app.run("file.new", json!({})).unwrap();
@@ -1173,7 +1173,7 @@ mod framework_tests {
 
     /// The editor open on a story of `text` set in a frame at `frame`, its body alone in a panel of `size`.
     fn open(text: &str, frame: [f64; 4], size: egui::Vec2) -> Window {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": frame, "content": "text", "text": text, "caret": false})).unwrap();

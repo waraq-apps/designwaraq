@@ -125,11 +125,11 @@ mod framework {
         let Some(sp) = d.spread(spread) else { return };
         let Some(pg) = sp.pages.get(page).cloned() else { return };
         let n = match spread {
-            designcraft_doc::SpreadRef::Doc(si) => Some(d.first_page_of_spread(si) + page + 1),
+            designwaraq_doc::SpreadRef::Doc(si) => Some(d.first_page_of_spread(si) + page + 1),
             _ => None,
         };
         let resize = |app: &mut DesignApp, params| {
-            if let Some((cmd, params)) = designcraft_tools::layout::page_size_command(&d, spread, page, params) {
+            if let Some((cmd, params)) = designwaraq_tools::layout::page_size_command(&d, spread, page, params) {
                 let _ = app.run(cmd, params);
             }
         };
@@ -374,7 +374,7 @@ mod framework {
         separator(ui);
         // The character style, then the language.
         group(ui, "char_style_language", 150.0, |ui, rect| {
-            let cs = attrs.as_ref().and_then(|a| a["characterStyle"].as_str()).unwrap_or(designcraft_doc::NO_CHAR_STYLE).to_string();
+            let cs = attrs.as_ref().and_then(|a| a["characterStyle"].as_str()).unwrap_or(designwaraq_doc::NO_CHAR_STYLE).to_string();
             let names: Vec<String> =
                 app.session.active().map(|d| d.doc.styles.character.iter().map(|c| c.name.clone()).collect()).unwrap_or_default();
             let choices: Vec<(String, String)> = names.iter().map(|n| (n.clone(), crate::i18n::style_name(&app.ui.language, n).to_owned())).collect();
@@ -471,8 +471,8 @@ mod framework {
         let mut drop = None;
         group(ui, "drop_cap", 86.0, |ui, rect| {
             for (row, (icon, tip, key, max)) in [
-                ("drop-lines", "Drop Cap Number of Lines", "dropCapLines", designcraft_compose::MAX_DROP_CAP_LINES as f64),
-                ("drop-chars", "Drop Cap One or More Characters", "dropCapChars", designcraft_compose::MAX_DROP_CAP_CHARS as f64),
+                ("drop-lines", "Drop Cap Number of Lines", "dropCapLines", designwaraq_compose::MAX_DROP_CAP_LINES as f64),
+                ("drop-chars", "Drop Cap One or More Characters", "dropCapChars", designwaraq_compose::MAX_DROP_CAP_CHARS as f64),
             ]
             .into_iter()
             .enumerate()
@@ -490,7 +490,7 @@ mod framework {
         separator(ui);
         // Bulleted List over Numbered List: pressed when every selected paragraph has it, as Type › Apply Bullets
         // shows.
-        use designcraft_doc::ListType;
+        use designwaraq_doc::ListType;
         let pressed = [ListType::Bullets, ListType::Numbers].map(|k| app.session.selection_has_list(k));
         let mut list = None;
         group(ui, "lists", 20.0, |ui, rect| {
@@ -653,7 +653,7 @@ mod framework_tests {
 
     /// A text frame with its text selected, with the Type tool.
     fn text_app(text: &str) -> (DesignApp, Value) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let f = session.execute("frame.create", &json!({"rect": [72, 72, 400, 300], "content": "text", "text": text})).unwrap();
         session.execute("text.select", &json!({"story": f["story"], "anchor": 0, "focus": text.chars().count()})).unwrap();
@@ -700,7 +700,7 @@ mod framework_tests {
 
     #[test]
     fn installed_page_tool_control_panel_sets_orientation_and_parent_overlay() {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({"width": 252, "height": 144, "facingPages": false})).unwrap();
         session.set_tool("page");
         // The Page tool's selection names the page: this harness draws the Control panel alone, with no canvas, so
@@ -737,7 +737,7 @@ mod framework_tests {
     fn installed_type_control_panel_sets_size_and_fixes_automatic_leading() {
         let (app, f) = text_app("Headline");
         let mut h = harness(app);
-        let story = designcraft_doc::StoryId(f["story"].as_u64().unwrap());
+        let story = designwaraq_doc::StoryId(f["story"].as_u64().unwrap());
         let format = |h: &Harness<'_, Rig>| h.state().app.session.doc().unwrap().doc.story(story).unwrap().format_after(0).over.clone();
         let at = control(&h, "Font Size", FIELDS, 0).center();
         click_at(&mut h, at);
@@ -754,7 +754,7 @@ mod framework_tests {
             &h.state().app.session.journal[start..],
             &[("type.char".to_owned(), json!({"attrs": {"leading": {"kind": "points", "value": 60.0}}}))]
         );
-        assert_eq!(format(&h).leading, Some(designcraft_doc::Leading::Points(60.0)));
+        assert_eq!(format(&h).leading, Some(designwaraq_doc::Leading::Points(60.0)));
     }
 
     #[test]
@@ -766,7 +766,7 @@ mod framework_tests {
         assert!(button(&mut h, "Paragraph Formatting Controls").is_empty(), "the mode is the panel's own, no command");
         assert!(has(&h, "Drop Cap Number of Lines") && has(&h, "Space Before") && !has(&h, "Small Caps"));
         assert_eq!(button(&mut h, "Align to Baseline Grid"), [("type.para".to_owned(), json!({"attrs": {"gridAlign": "allLines"}}))]);
-        let center = crate::i18n::tr(&h.state().app.ui.language, designcraft_doc::Align::Center.label()).to_owned();
+        let center = crate::i18n::tr(&h.state().app.ui.language, designwaraq_doc::Align::Center.label()).to_owned();
         assert_eq!(button(&mut h, &center), [("type.para".to_owned(), json!({"attrs": {"align": "center"}}))]);
         let a = attrs(&mut h);
         assert_eq!(
@@ -826,7 +826,7 @@ mod framework_tests {
 
     #[test]
     fn installed_object_control_panel_sets_width_about_the_reference_point_in_one_step() {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let id = session.execute("frame.create", &json!({"rect": [20, 30, 80, 90]})).unwrap()["id"].as_u64().unwrap();
         session.execute("selection.set", &json!({"ids": [id]})).unwrap();
@@ -839,14 +839,14 @@ mod framework_tests {
         let ran = h.state().app.session.journal[start..].to_vec();
         let reference = h.state().app.ui.ref_point.min(8);
         assert_eq!(ran, [("transform.set".to_owned(), json!({"width": 120.0, "ref": reference}))]);
-        let bounds = h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().bounds();
+        let bounds = h.state().app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().bounds();
         assert!((bounds.width() - 120.0).abs() < 1e-6, "{bounds:?}");
         assert_eq!(undo_depth(&h), before + 1);
     }
 
     /// A new document with one frame selected (and the Selection tool): the object Control panel.
     fn object_app(select: bool) -> (DesignApp, u64) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let id = session.execute("frame.create", &json!({"rect": [20, 30, 80, 90]})).unwrap()["id"].as_u64().unwrap();
         session.execute("selection.set", &json!({"ids": if select { vec![id] } else { Vec::new() }})).unwrap();
@@ -866,7 +866,7 @@ mod framework_tests {
         let ran = h.state().app.session.journal[start..].to_vec();
         let reference = h.state().app.ui.ref_point.min(8);
         assert_eq!(ran, [("transform.set".to_owned(), json!({"height": 120.0, "ref": reference}))]);
-        let bounds = h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().bounds();
+        let bounds = h.state().app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().bounds();
         assert!((bounds.height() - 120.0).abs() < 1e-6, "{bounds:?}");
     }
 

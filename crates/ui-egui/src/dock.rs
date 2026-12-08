@@ -156,12 +156,12 @@ mod visual_regressions {
     /// Opt-in evidence for native screenshot review; ordinary test runs stay headless and fast.
     #[test]
     fn capture_dock_visual_fixtures() {
-        let Some(directory) = std::env::var_os("CRAFT_UI_VISUAL_FIXTURES").map(std::path::PathBuf::from) else { return };
+        let Some(directory) = std::env::var_os("WARAQ_UI_VISUAL_FIXTURES").map(std::path::PathBuf::from) else { return };
         std::fs::create_dir_all(&directory).unwrap();
         for brightness in crate::theme::Brightness::ALL {
             for width in [800.0, 1280.0] {
                 for scale in [1.0, 1.5, 2.0] {
-                    let app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+                    let app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
                     let mut ready = false;
                     let mut harness = crate::test_window::builder().with_size(vec2(width, 640.0)).with_pixels_per_point(scale).wgpu().build_ui_state(
                         move |ui, app: &mut DesignApp| {
@@ -177,7 +177,7 @@ mod visual_regressions {
                     );
                     harness.input_mut().max_texture_side = Some(8192);
                     harness.run_steps(4);
-                    let stem = format!("designcraft-dock-{}-{width}-{scale}x", brightness.id());
+                    let stem = format!("designwaraq-dock-{}-{width}-{scale}x", brightness.id());
                     harness.render().unwrap().save(directory.join(format!("{stem}.png"))).unwrap();
                     let tab = {
                         use egui_kittest::kittest::Queryable;
@@ -224,7 +224,7 @@ mod visual_regressions {
                     crate::theme::install_fonts(&ctx, "en");
                     let tokens = Tokens::for_brightness(brightness);
                     crate::theme::apply(&ctx, &tokens);
-                    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+                    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
                     // The interface brightness the window shows, which the framework's dock follows through the frame's
                     // root values (`DesignApp::raw_input_hook`), as the shipping window gives them each frame.
                     app.ui.brightness = brightness;

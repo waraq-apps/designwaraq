@@ -1,6 +1,6 @@
 //! Hyperlinks and bookmarks (Window → Interactive), exported to PDF as link annotations and the outline.
 
-use designcraft_doc::{Bookmark, Hyperlink, HyperlinkDest, HyperlinkSource};
+use designwaraq_doc::{Bookmark, Hyperlink, HyperlinkDest, HyperlinkSource};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, cmd, has_doc, str_param};
@@ -46,10 +46,10 @@ pub fn specs() -> Vec<CommandSpec> {
             let st = s.doc_mut()?;
             let h = st.doc.hyperlinks.iter().find(|h| h.id == id).cloned().ok_or_else(|| bad("hyperlink.goToSource", format!("no hyperlink {id}")))?;
             st.selection = match h.source {
-                HyperlinkSource::Item { id } => designcraft_doc::Selection::items(vec![id]),
+                HyperlinkSource::Item { id } => designwaraq_doc::Selection::items(vec![id]),
                 HyperlinkSource::Text { story, start, end } => {
                     let frame = st.doc.story(story).and_then(|x| x.frames.first().copied());
-                    designcraft_doc::Selection::text(designcraft_doc::TextSel { story, anchor: start, focus: end, frame, cell: None })
+                    designwaraq_doc::Selection::text(designwaraq_doc::TextSel { story, anchor: start, focus: end, frame, cell: None })
                 }
             };
             st.bump_revision();
@@ -102,9 +102,9 @@ pub fn specs() -> Vec<CommandSpec> {
 /// The page half is this one. A page number is 1-based and the document has as many pages as it
 /// has, so `page 0` became page 1 (`saturating_sub`) and a page past the end was accepted and
 /// then left out of the export, since no sheet shows it.
-fn dest_param(id: &str, d: &designcraft_doc::Document, p: &Value) -> Result<Option<HyperlinkDest>> {
+fn dest_param(id: &str, d: &designwaraq_doc::Document, p: &Value) -> Result<Option<HyperlinkDest>> {
     if let Some(u) = str_param(p, "url") {
-        if !designcraft_doc::is_safe_link_url(u) {
+        if !designwaraq_doc::is_safe_link_url(u) {
             return Err(bad(id, "`url` must start with http://, https:// or mailto:"));
         }
         return Ok(Some(HyperlinkDest::Url(u.to_string())));
@@ -152,7 +152,7 @@ fn dest_param(id: &str, d: &designcraft_doc::Document, p: &Value) -> Result<Opti
 }
 
 /// The anchor's own name, for a link to one that was not given a name.
-fn dest_label(d: &designcraft_doc::Document, dest: &HyperlinkDest) -> String {
+fn dest_label(d: &designwaraq_doc::Document, dest: &HyperlinkDest) -> String {
     if let HyperlinkDest::Anchor(a) = dest
         && let Some(x) = d.stories.values().flat_map(|st| st.anchors.iter()).find(|x| x.id == *a)
     {

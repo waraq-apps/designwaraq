@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Synthetic contract for the Linux nightly launchers: no native build or executable launch.
 
-The unpacked tar's `designcraft` is craft-common-actions's canonical launcher template
+The unpacked tar's `designwaraq` is waraq-common-actions's canonical launcher template
 (scripts/nightly-launcher.sh.in) rendered for this app, which the shared nightly producer accepts
 byte for byte; `TarTemplate` pins its exact argv. Every distro format (deb/rpm wrapper, AppImage
 AppRun, Arch launcher, Flatpak wrapper) must start the compiled nightly-v1 flavor the Launcher's
-way, because the app refuses a DESIGNCRAFT_CONFIG_DIR override and refuses a bare start as stable.
+way, because the app refuses a DESIGNWARAQ_CONFIG_DIR override and refuses a bare start as stable.
 """
 import os
 import re
@@ -20,7 +20,7 @@ LINUX = ROOT / "packaging/linux"
 CHANNEL = ROOT / "crates/ui-egui/src/channel.rs"
 
 EXEC = 'exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_root" -- "$@"'
-PROFILE_ROOT = 'profile_root="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}/designcraft-nightly"'
+PROFILE_ROOT = 'profile_root="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}/designwaraq-nightly"'
 PASSTHROUGH = 'if [ "${1:-}" = "--launch-profile" ] || [ "${1:-}" = "--profile-root" ]; then'
 
 
@@ -44,7 +44,7 @@ def launchers():
 
 
 TAR_LAUNCHER = LINUX / "nightly-launch.sh"
-TAR_IDENTITY = "ai.storyteller.designcraft.nightly"
+TAR_IDENTITY = "ai.storyteller.designwaraq.nightly"
 RECORDER = '#!/bin/sh\nfor arg in "$@"; do printf "<%s>\\n" "$arg"; done\n'
 
 
@@ -66,7 +66,7 @@ class LinuxLaunchers(unittest.TestCase):
     def test_no_format_redirects_the_profile_through_the_stable_override(self):
         for label, lines in launchers().items():
             with self.subTest(launcher=label):
-                redirected = [line for line in lines if not line.lstrip().startswith("#") and re.match(r"\s*(export\s+)?DESIGNCRAFT_CONFIG_DIR=", line)]
+                redirected = [line for line in lines if not line.lstrip().startswith("#") and re.match(r"\s*(export\s+)?DESIGNWARAQ_CONFIG_DIR=", line)]
                 self.assertEqual(redirected, [], "a non-empty override is refused by the app")
 
     def test_the_version_query_is_answered_before_the_profile_prelude(self):
@@ -87,7 +87,7 @@ class LinuxLaunchers(unittest.TestCase):
         self.assertIn(f"StartupWMClass={app_id}", package)
         self.assertIn(f"StartupWMClass={app_id}", flatpak)
         # The stable entry keeps its own class, so the two windows never share one.
-        stable = (LINUX / "ai.storyteller.designcraft.desktop").read_text(encoding="utf-8")
+        stable = (LINUX / "ai.storyteller.designwaraq.desktop").read_text(encoding="utf-8")
         self.assertIn(f"StartupWMClass={constant('APP_ID')}\n", stable)
 
     def test_the_flatpak_bundle_id_is_the_nightly_package_id(self):
@@ -97,11 +97,11 @@ class LinuxLaunchers(unittest.TestCase):
 
     def test_the_tar_archive_carries_the_launcher_beside_its_binary(self):
         policy = (ROOT / "packaging/nightly-archive.py").read_text(encoding="utf-8")
-        self.assertIn('{"designcraft", "designcraft-bin", "designcraft-nightly.png"}', policy)
-        self.assertIn('"designcraft-bin", "designcraft-nightly.png", "README.md"', policy)
+        self.assertIn('{"designwaraq", "designwaraq-bin", "designwaraq-nightly.png"}', policy)
+        self.assertIn('"designwaraq-bin", "designwaraq-nightly.png", "README.md"', policy)
         nightly = (LINUX / "nightly.sh").read_text(encoding="utf-8")
-        self.assertIn('cp "$NIGHTLY_GUI" "$STAGE/designcraft-bin"', nightly)
-        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/designcraft"', nightly,
+        self.assertIn('cp "$NIGHTLY_GUI" "$STAGE/designwaraq-bin"', nightly)
+        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/designwaraq"', nightly,
                       "the tar installs the canonical template, not its own copy of the protocol")
 
     def test_every_format_passes_an_existing_profile_pair_through(self):
@@ -118,10 +118,10 @@ class TarTemplate(unittest.TestCase):
         self.root = Path(scratch.name).resolve()
         self.tree = self.root / "unpacked"
         self.tree.mkdir()
-        self.program = self.tree / "designcraft-bin"
+        self.program = self.tree / "designwaraq-bin"
         self.program.write_text(RECORDER, encoding="utf-8")
         self.program.chmod(0o755)
-        self.command = self.tree / "designcraft"
+        self.command = self.tree / "designwaraq"
         shutil.copyfile(TAR_LAUNCHER, self.command)
         self.command.chmod(0o755)
         self.home = self.root / "home with space"
@@ -143,8 +143,8 @@ class TarTemplate(unittest.TestCase):
 
     def test_the_file_is_the_rendered_template(self):
         source = TAR_LAUNCHER.read_text(encoding="utf-8")
-        self.assertIn("# Nightly launcher generated by craft-common-actions scripts/nightly-launcher.sh.in.", source)
-        self.assertIn('target="$dir/designcraft-bin"', source)
+        self.assertIn("# Nightly launcher generated by waraq-common-actions scripts/nightly-launcher.sh.in.", source)
+        self.assertIn('target="$dir/designwaraq-bin"', source)
         self.assertIn('  --launch-profile) exec "$target" "$@" ;;', source)
         self.assertIn(f'profile_root="${{XDG_DATA_HOME:-$HOME/.local/share}}/{TAR_IDENTITY}"', source)
         for placeholder in ("@BINARY@", "@APP_ID@"):
@@ -171,9 +171,9 @@ class TarTemplate(unittest.TestCase):
                                   f"<{self.profile()}>", "<--version>"])
 
     def test_the_launchers_own_profile_line_passes_through_untouched(self):
-        # The ArtCraft Launcher starts the tar's entry point with its own profile pair and per-install
+        # The Waraq Hub starts the tar's entry point with its own profile pair and per-install
         # root; the template hands that line to the GUI unchanged.
-        managed = "/launcher/root/designcraft"
+        managed = "/launcher/root/designwaraq"
         for supplied in (["--launch-profile", "nightly-v1", "--profile-root", managed, "--"],
                          ["--launch-profile", "nightly-v1", "--profile-root", managed, "--", "doc.dc"],
                          ["--launch-profile"]):
@@ -182,7 +182,7 @@ class TarTemplate(unittest.TestCase):
 
     def test_every_other_line_still_gets_the_templates_own_profile(self):
         # Only a line that opens with `--launch-profile` exactly is the Launcher's.
-        for arguments in (["--profile-root", "/launcher/root/designcraft", "--"],
+        for arguments in (["--profile-root", "/launcher/root/designwaraq", "--"],
                           ["--launch-profile=nightly-v1"], ["--help"]):
             with self.subTest(arguments=arguments):
                 self.assertEqual(self.argv(*arguments),

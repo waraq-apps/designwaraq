@@ -16,7 +16,7 @@ fn table_control_identity(app: &DesignApp, ui: &egui::Ui, info: &Value, key: &st
     let valid = app.session.active().is_some_and(|st| {
         let (Some(story), Some(table), [Some(r0), Some(r1), Some(c0), Some(c1)]) = (story, table, range) else { return false };
         st.doc
-            .story(designcraft_doc::StoryId(story))
+            .story(designwaraq_doc::StoryId(story))
             .and_then(|story| story.tables.get(&table))
             .is_some_and(|table| r0 <= r1 && c0 <= c1 && r1 < table.rows.len() as u64 && c1 < table.columns.len() as u64)
     });
@@ -35,16 +35,16 @@ struct TableChoice<'a> {
 }
 
 fn table_committed_choice(app: &DesignApp, ui: &mut egui::Ui, info: &Value, control: &TableChoice<'_>) -> Option<String> {
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
     let TableChoice { key, label, choices, current, width } = *control;
     let (id, valid) = table_control_identity(app, ui, info, key, choices, current);
     let entries: Vec<_> = choices.iter().map(|(value, label)| Entry::new(value.clone(), label.clone())).collect();
     // An orphaned current name is only a placeholder, not an invented enabled catalog entry.
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 20.0), egui::Sense::hover());
-    craft_ui_widgets::pickers::Select::new(label.to_owned(), Bind::given(current.to_owned()), &entries)
+    waraq_ui_widgets::pickers::Select::new(label.to_owned(), Bind::given(current.to_owned()), &entries)
         .id(id)
         .enabled(valid && !entries.is_empty())
-        .size(craft_theme::ControlSize::Sm)
+        .size(waraq_theme::ControlSize::Sm)
         .placeholder(current.to_owned())
         .show_at(ui, rect)
         .events
@@ -53,30 +53,30 @@ fn table_committed_choice(app: &DesignApp, ui: &mut egui::Ui, info: &Value, cont
         .filter(|value| choices.iter().any(|(actual, _)| actual == value))
 }
 
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct TableStylePlus;
-impl craft_ui_widgets::primitives::Glyph for TableStylePlus {
-    fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
+impl waraq_ui_widgets::primitives::Glyph for TableStylePlus {
+    fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
         crate::icons::paint(painter, rect, "plus", color);
     }
 }
 
 fn table_new_style(app: &DesignApp, ui: &mut egui::Ui, info: &Value, kind: &str, choices: &[(String, String)], current: &str, label: &str) -> bool {
-    use craft_ui_widgets::contract::{Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
     let (id, valid) = table_control_identity(app, ui, info, &format!("new-{kind}"), choices, current);
     let (rect, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
-    craft_ui_widgets::buttons::IconButton::new(craft_ui_widgets::primitives::IconSpec::glyph(&TableStylePlus))
+    waraq_ui_widgets::buttons::IconButton::new(waraq_ui_widgets::primitives::IconSpec::glyph(&TableStylePlus))
         .id(id)
         .label(label.to_owned())
         .tooltip(label.to_owned())
         .enabled(valid)
-        .size(craft_theme::ControlSize::Sm)
+        .size(waraq_theme::ControlSize::Sm)
         .show_at(ui, rect)
         .clicked()
 }
 // TABLE_STYLE_CONTROLS_END
 
-/// The Table panel on the craft framework.
+/// The Table panel on the waraq framework.
 pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
     framework::show(app, ui);
 }
@@ -87,15 +87,15 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 mod framework {
     use super::{TableChoice, table_committed_choice, table_new_style};
     use crate::DesignApp;
-    use craft_behavior::EditEvent;
-    use craft_ui_widgets::buttons::Button;
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::style::TypeRole;
-    use craft_ui_widgets::text::{NumberField, TextField};
-    use designcraft_geom::{Unit, format_measure, units::parse_measure};
+    use waraq_behavior::EditEvent;
+    use waraq_ui_widgets::buttons::Button;
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::text::{NumberField, TextField};
+    use designwaraq_geom::{Unit, format_measure, units::parse_measure};
     use egui::Ui;
     use serde_json::{Value, json};
 
@@ -114,7 +114,7 @@ mod framework {
 
     fn button(ui: &mut Ui, identity: Identity, key: &str, label: String, (enabled, selected): (bool, bool), tooltip: Option<String>) -> bool {
         // A button in its on state shows as the selected choice: the tinted accent a current row has.
-        let on = craft_ui_widgets::style::Variant::look(craft_theme::variant::Emphasis::Soft, craft_theme::variant::Tone::Accent);
+        let on = waraq_ui_widgets::style::Variant::look(waraq_theme::variant::Emphasis::Soft, waraq_theme::variant::Tone::Accent);
         let mut button = Button::new(label).id_salt(("table-action", identity, key)).enabled(enabled).selected(selected);
         if selected {
             button = button.variant(on);
@@ -206,8 +206,8 @@ mod framework {
                 let styles = &st.doc.styles;
                 let tnames: Vec<String> = styles.table.iter().map(|s| s.name.clone()).collect();
                 let cnames: Vec<String> = styles.cell.iter().map(|s| s.name.clone()).collect();
-                let tcur = info["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(designcraft_doc::BASIC_TABLE).to_string();
-                let ccur = cell["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(designcraft_doc::NO_CELL_STYLE).to_string();
+                let tcur = info["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(designwaraq_doc::BASIC_TABLE).to_string();
+                let ccur = cell["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(designwaraq_doc::NO_CELL_STYLE).to_string();
                 for (label, kind, names, cur) in [("Table Style", "table", tnames, tcur), ("Cell Style", "cell", cnames, ccur)] {
                     let choices: Vec<_> = names.into_iter().map(|name| (name.clone(), name)).collect();
                     Row::new().id_salt(("style", kind)).show(ui, |ui, _| {
@@ -383,7 +383,7 @@ mod framework {
 #[cfg(test)]
 mod installed_action_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
@@ -396,7 +396,7 @@ mod installed_action_tests {
     }
 
     fn text_app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [72, 72, 500, 700], "content": "text", "text": ""})).unwrap();
         app.run("text.select", json!({"story": frame["story"], "anchor": 0, "focus": 0})).unwrap();
@@ -417,8 +417,8 @@ mod installed_action_tests {
         app.run("table.select", json!({"story": made["story"], "table": made["table"], "rows": rows, "cols": cols})).unwrap();
     }
 
-    fn table(app: &DesignApp, made: &Value) -> designcraft_doc::Table {
-        let story = designcraft_doc::StoryId(made["story"].as_u64().unwrap());
+    fn table(app: &DesignApp, made: &Value) -> designwaraq_doc::Table {
+        let story = designwaraq_doc::StoryId(made["story"].as_u64().unwrap());
         let id = made["table"].as_u64().unwrap();
         (**app.session.active().unwrap().doc.story(story).unwrap().tables.get(&id).unwrap()).clone()
     }
@@ -431,7 +431,7 @@ mod installed_action_tests {
         let mut h = Harness::builder().with_context(ctx).with_size(egui::vec2(640.0, 1000.0)).build_ui_state(
             |ui, state: &mut State| {
                 let region = ui.scope_id();
-                let (_, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
+                let (_, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
                 if recorded.is_some() {
                     state.recorded = recorded;
                 }
@@ -723,8 +723,8 @@ mod installed_action_tests {
     #[test]
     fn installed_cell_graphic_request_is_nonediting_and_text_conversion_is_undoable() {
         let (mut app, made) = table_app();
-        let png = designcraft_render::Rendered { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
-        app.run("table.placeGraphic", json!({"base64": designcraft_engine::cmd::base64_encode(&png), "name": "cell.png"})).unwrap();
+        let png = designwaraq_render::Rendered { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
+        app.run("table.placeGraphic", json!({"base64": designwaraq_engine::cmd::base64_encode(&png), "name": "cell.png"})).unwrap();
         let mut h = harness(app);
         let before = table(&h.state().app, &made);
         assert!(before.cell(0, 0).unwrap().graphic.is_some());
@@ -818,7 +818,7 @@ mod installed_action_tests {
 mod style_control_tests {
     use super::*;
     use crate::theme::Tokens;
-    use designcraft_doc::{Document, Selection, StoryId, Table};
+    use designwaraq_doc::{Document, Selection, StoryId, Table};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -839,7 +839,7 @@ mod style_control_tests {
         app.run("table.select", json!({"story": made["story"], "table": made["table"], "rows": rows, "cols": cols})).unwrap();
     }
     fn fixture() -> (DesignApp, Value, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let made = add_table(&mut app);
         app.run("table.setCell", json!({"row": 1, "col": 1, "insets": [2, 3, 4, 5], "vj": "bottom", "text": "real source cell"})).unwrap();
@@ -880,7 +880,7 @@ mod style_control_tests {
     }
     fn quiet(app: &DesignApp) -> Quiet {
         let st = app.session.active().unwrap();
-        let history = |entries: &[designcraft_engine::HistoryEntry]| -> History {
+        let history = |entries: &[designwaraq_engine::HistoryEntry]| -> History {
             entries.iter().map(|entry| (entry.label.clone(), entry.doc.clone(), entry.selection.clone())).collect()
         };
         Quiet {
@@ -931,7 +931,7 @@ mod style_control_tests {
                     ready = true;
                     return;
                 }
-                let _ = craft_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with("table_style_test_region"), |ui| show(app, ui));
+                let _ = waraq_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with("table_style_test_region"), |ui| show(app, ui));
             },
             app,
         );
@@ -999,8 +999,8 @@ mod style_control_tests {
         }
         panic!("natural Tab did not reach exact {label} within the rendered focus cycle");
     }
-    fn sdk(h: &Harness<'_, DesignApp>, component: &str, role: egui::accesskit::Role, label: &str) -> craft_ui_widgets::runtime::inspect::Element {
-        let recorded = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with("table_style_test_region")).unwrap();
+    fn sdk(h: &Harness<'_, DesignApp>, component: &str, role: egui::accesskit::Role, label: &str) -> waraq_ui_widgets::runtime::inspect::Element {
+        let recorded = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with("table_style_test_region")).unwrap();
         let matches: Vec<_> = recorded
             .elements
             .iter()
@@ -1046,7 +1046,7 @@ mod style_control_tests {
         key(&mut h, Key::Enter);
         assert_eq!(calls(h.state(), journal.len(), "style.cell.apply"), [apply_payload(CELL_STYLE, &made, [1, 2], [1, 2])]);
         let mut expected = table_before(&before, &made);
-        let resolved = designcraft_doc::resolve_cell_style(&before.document.styles.cell, CELL_STYLE);
+        let resolved = designwaraq_doc::resolve_cell_style(&before.document.styles.cell, CELL_STYLE);
         for row in 1..=2 {
             for col in 1..=2 {
                 resolved.apply_to(expected.cell_mut(row, col).unwrap());
@@ -1193,7 +1193,7 @@ mod style_control_tests {
             assert_eq!(calls(h.state(), journal, "table.setRowHeight"), [json!({"mode": "exactly"})]);
             let mut expected = table_before(&before, &made);
             for row in &mut expected.rows[1..=2] {
-                row.mode = designcraft_doc::RowHeightMode::Exactly;
+                row.mode = designwaraq_doc::RowHeightMode::Exactly;
             }
             assert_eq!(table(h.state(), &made), expected, "only selected row modes change; all heights/cells/columns stay byte-equivalent");
             assert_eq!(table(h.state(), &other), untouched);
@@ -1241,7 +1241,7 @@ mod style_control_tests {
                     let old = h.state().session.active().unwrap();
                     let uid = old.uid;
                     let epoch = old.identity_epoch;
-                    let mut replacement = designcraft_engine::DocState::new(old.doc.as_ref().clone(), None);
+                    let mut replacement = designwaraq_engine::DocState::new(old.doc.as_ref().clone(), None);
                     replacement.uid = uid;
                     assert_ne!(replacement.identity_epoch, epoch);
                     *h.state_mut().session.active_mut().unwrap() = replacement;
@@ -1504,7 +1504,7 @@ mod style_control_tests {
                 "one explicit equal-name activation still sends the original complete inclusive payload"
             );
             let mut expected = mixed.clone();
-            let resolved = designcraft_doc::resolve_cell_style(&before.document.styles.cell, DISPLAYED);
+            let resolved = designwaraq_doc::resolve_cell_style(&before.document.styles.cell, DISPLAYED);
             for row in 1..=2 {
                 for col in 1..=2 {
                     resolved.apply_to(expected.cell_mut(row, col).unwrap());

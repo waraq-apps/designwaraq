@@ -1,14 +1,14 @@
-//! Agents in the open window: DesignCraft's side of the launcher's switch.
+//! Agents in the open window: DesignWaraq's side of the launcher's switch.
 //!
-//! While the launcher's *Settings › AI agents* switch names DesignCraft (behind the suite's
+//! While the launcher's *Settings › AI agents* switch names DesignWaraq (behind the suite's
 //! `AI-MCP` flag), the desktop app serves agents on loopback and publishes where in its settings
-//! folder (`craft_automation::agents::AgentLink`). Plain `designcraft-cli mcp` reads that file
-//! before every tool call ([`live`], over the shared `craft_control::agents::Live`), so an MCP
+//! folder (`waraq_automation::agents::AgentLink`). Plain `designwaraq-cli mcp` reads that file
+//! before every tool call ([`live`], over the shared `waraq_control::agents::Live`), so an MCP
 //! client's configuration holds no port and no token, and the app may start, quit or move to
-//! another port while the client stays connected. Adding DesignCraft to MCP clients is the
-//! launcher's job (one entry for every Craft app); DesignCraft writes no client configuration.
+//! another port while the client stays connected. Adding DesignWaraq to MCP clients is the
+//! launcher's job (one entry for every Waraq app); DesignWaraq writes no client configuration.
 //!
-//! What is DesignCraft's here: its launcher id, its agent settings file ([`SETTINGS_FILE`], which
+//! What is DesignWaraq's here: its launcher id, its agent settings file ([`SETTINGS_FILE`], which
 //! the app writes and the CLI reads), the folders a session is confined to ([`roots_for`]) and
 //! the `agent_folders` answer ([`folders_answer`]).
 
@@ -19,22 +19,22 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use craft_control::agents::{self as shared, AgentFolders, AgentSettings, Consent, HeadlessFolders, Route, WhenAppClosed};
-use designcraft_engine::file_access::AutomationRoots;
+use waraq_control::agents::{self as shared, AgentFolders, AgentSettings, Consent, HeadlessFolders, Route, WhenAppClosed};
+use designwaraq_engine::file_access::AutomationRoots;
 use serde_json::{Value, json};
 
 use crate::backend::{Backend, Remote};
 use crate::headless::Headless;
 
-/// The id the launcher's app list names DesignCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "designcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/DesignWaraq`).
+/// The id the launcher's app list names DesignWaraq by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "designwaraq";
+/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/DesignWaraq`).
 pub const APP_NAME: &str = "DesignWaraq";
 /// The desktop app's file name beside the CLI (without `.exe`).
-pub const APP_EXE: &str = "designcraft";
+pub const APP_EXE: &str = "designwaraq";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",
-/// "whenAppClosed", "allowAgentControl"}` (`craft_control::agents::AgentSettings`). The app writes it
-/// when they change, so `designcraft-cli mcp` reads the current choice before every tool call.
+/// "whenAppClosed", "allowAgentControl"}` (`waraq_control::agents::AgentSettings`). The app writes it
+/// when they change, so `designwaraq-cli mcp` reads the current choice before every tool call.
 pub const SETTINGS_FILE: &str = "agents.json";
 /// The control method the `agent_folders` tool calls.
 pub const FOLDERS_METHOD: &str = "agent.folders";
@@ -67,16 +67,16 @@ pub fn read_settings(dir: &Path) -> AgentSettings {
 }
 
 /// Saves `settings` in `dir` (created when missing), replacing the file in one step so a
-/// `designcraft-cli mcp` reading it at the same time sees the old or the new settings, never half.
+/// `designwaraq-cli mcp` reading it at the same time sees the old or the new settings, never half.
 pub fn write_settings(dir: &Path, settings: &AgentSettings) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let text = serde_json::to_vec_pretty(settings).map_err(std::io::Error::other)?;
     // The app's own file: written whatever folders an agent request is confined to.
-    designcraft_engine::file_access::unconfined(|| designcraft_engine::atomic::write_atomic(&dir.join(SETTINGS_FILE), &text))
+    designwaraq_engine::file_access::unconfined(|| designwaraq_engine::atomic::write_atomic(&dir.join(SETTINGS_FILE), &text))
 }
 
-/// Whether the person lets agents use DesignCraft now: with the suite's `AI-MCP` flag, the
-/// launcher's switch. DesignCraft had no agent consent of its own before the switch, so without
+/// Whether the person lets agents use DesignWaraq now: with the suite's `AI-MCP` flag, the
+/// launcher's switch. DesignWaraq had no agent consent of its own before the switch, so without
 /// the flag agents get a session without a window, as `mcp` always gave them.
 pub fn allowed_now() -> bool {
     shared::agents_allowed(shared::mcp_flag(), shared::launcher_allows(LAUNCHER_APP_ID), false)
@@ -127,7 +127,7 @@ pub fn folders_answer(roots: Option<&AutomationRoots>) -> Value {
 /// Makes a fresh headless session, with the CLI's own options applied.
 pub type HeadlessFn = Box<dyn Fn() -> Result<Headless, String> + Send + Sync>;
 
-/// What plain `designcraft-cli mcp` needs to find the window.
+/// What plain `designwaraq-cli mcp` needs to find the window.
 pub struct LiveConfig {
     /// The app's settings folder: connection file, token file and agent settings.
     pub config_dir: PathBuf,
@@ -162,9 +162,9 @@ impl LiveConfig {
 /// A route's backend, whichever call used it last (the server runs one call at a time).
 type Shared = Rc<RefCell<Box<dyn Backend>>>;
 
-/// Plain `designcraft-cli mcp`: every call goes to the open window while the person lets agents
+/// Plain `designwaraq-cli mcp`: every call goes to the open window while the person lets agents
 /// use it, otherwise to a headless session; a closed app follows the closed-app choice. The lookup
-/// is the shared `craft_control::agents::Live`; a session that went headless stays headless.
+/// is the shared `waraq_control::agents::Live`; a session that went headless stays headless.
 pub struct Live {
     live: shared::Live<Shared, Shared>,
 }
@@ -179,7 +179,7 @@ pub fn live(cfg: LiveConfig) -> Live {
         Ok(Rc::new(RefCell::new(Box::new(remote) as Box<dyn Backend>)))
     };
     let settings_dir = config_dir.clone();
-    // The command gives no roots here (with them, `designcraft-cli mcp` is headless inside them and
+    // The command gives no roots here (with them, `designwaraq-cli mcp` is headless inside them and
     // never asks for this backend): the folders are the app's agent folders, or none.
     let make_headless = move |folders: &HeadlessFolders| -> Result<Shared, String> {
         let session = headless()?;

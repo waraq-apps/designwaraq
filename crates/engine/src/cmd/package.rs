@@ -10,9 +10,9 @@ use std::io::Write;
 
 use super::{CommandSpec, bad, cmd, has_doc, str_param};
 use crate::{EngineError, Result, Session};
-use designcraft_compose::ComposedStory;
-use designcraft_doc::{AssetId, Document, Fingerprint, LinkedSource, Storage};
-use designcraft_fonts::{FaceRef, FontFace, FontSource};
+use designwaraq_compose::ComposedStory;
+use designwaraq_doc::{AssetId, Document, Fingerprint, LinkedSource, Storage};
+use designwaraq_fonts::{FaceRef, FontFace, FontSource};
 use serde_json::{Value, json};
 
 const MAX_OUTPUT_COMPONENT_BYTES: usize = 200;
@@ -129,7 +129,7 @@ impl OutputRoot {
         let parent = path.parent().ok_or_else(|| path_error(path, "output file has no parent directory"))?;
         self.validate_directory(parent)?;
         let mut builder = tempfile::Builder::new();
-        builder.prefix(".designcraft-package-").suffix(".tmp");
+        builder.prefix(".designwaraq-package-").suffix(".tmp");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -488,12 +488,12 @@ fn package(s: &mut Session, p: &Value) -> Result<Value> {
     let d = s.doc()?.doc.clone();
     let links_dir = root.child(LINKS_FOLDER)?;
     let (packed, mut files, mut warnings) = write_links(&d, &root, &links_dir, None, Some(LINKS_FOLDER))?;
-    let doc_path = package_output_path(&dir, &title, "designcraft")?;
+    let doc_path = package_output_path(&dir, &title, "designwaraq")?;
     root.write(&doc_path, &super::to_bytes(&packed)?)?;
     files.insert(0, doc_path);
     // The font files, and what the report says about each font.
-    let db = designcraft_fonts::FontDb::global().scoped(d.font_scope);
-    let fonts_dir = root.child(designcraft_fonts::DOCUMENT_FONTS_FOLDER)?;
+    let db = designwaraq_fonts::FontDb::global().scoped(d.font_scope);
+    let fonts_dir = root.child(designwaraq_fonts::DOCUMENT_FONTS_FOLDER)?;
     let (mut copied, mut taken) = (Vec::new(), Taken::default());
     let (mut font_lines, mut named) = (Vec::new(), Vec::new());
     // Fonts only unused styles name are not in the document's text: not packaged or reported.
@@ -524,8 +524,8 @@ fn package(s: &mut Session, p: &Value) -> Result<Value> {
     if p.get("idml").and_then(Value::as_bool).unwrap_or(true) {
         let path = package_output_path(&dir, &title, "idml")?;
         // The images are in Links/ beside it: link them there, without embedded copies.
-        let opts = designcraft_idml::ExportOptions { embed_images: false };
-        root.write(&path, &designcraft_idml::export_idml_with(&packed, &opts))?;
+        let opts = designwaraq_idml::ExportOptions { embed_images: false };
+        root.write(&path, &designwaraq_idml::export_idml_with(&packed, &opts))?;
         files.push(path);
         if super::interchange::has_applicable_pdf_layer_overrides(&packed) {
             idml_layer_note = "\nPlaced PDF layers\nThe IDML copy links the placed PDFs, so it shows their file defaults. The DesignWaraq document keeps each placement's Object Layer Options choice.\n";

@@ -32,7 +32,7 @@ pub(super) fn recent_file_stat_at(ctx: &egui::Context, path: &str, now: f64) -> 
     {
         return st;
     }
-    let meta = designcraft_engine::io::metadata(path).ok().filter(designcraft_engine::io::Metadata::is_file);
+    let meta = designwaraq_engine::io::metadata(path).ok().filter(designwaraq_engine::io::Metadata::is_file);
     let st = RecentStat { exists: meta.is_some(), modified: meta.and_then(|m| m.modified().ok()), checked: now };
     ctx.data_mut(|d| d.insert_temp(key, st.clone()));
     st
@@ -47,7 +47,7 @@ fn recent_preview_texture(ctx: &egui::Context, path: &str, modified: Option<std:
     {
         return tex;
     }
-    let tex = designcraft_engine::cmd::recent_preview(path).and_then(|p| {
+    let tex = designwaraq_engine::cmd::recent_preview(path).and_then(|p| {
         let size = [usize::try_from(p.width).ok()?, usize::try_from(p.height).ok()?];
         (size[0].checked_mul(size[1])?.checked_mul(4)? == p.rgba.len()).then(|| {
             ctx.load_texture(format!("recent_preview:{path}"), egui::ColorImage::from_rgba_unmultiplied(size, &p.rgba), egui::TextureOptions::LINEAR)
@@ -61,18 +61,18 @@ fn recent_preview_texture(ctx: &egui::Context, path: &str, modified: Option<std:
 /// files and the presets as cards, with the same commands.
 mod framework {
     use super::{DesignApp, START_SCREEN_RECENT, Tokens, json, recent_file_stat, recent_preview_texture};
-    use craft_behavior::{Metrics, NavShape, Roving, Sense};
-    use craft_ui_panels::sections::GroupBox;
-    use craft_ui_widgets::buttons::{Button, Link};
-    use craft_ui_widgets::contract::{
+    use waraq_behavior::{Metrics, NavShape, Roving, Sense};
+    use waraq_ui_panels::sections::GroupBox;
+    use waraq_ui_widgets::buttons::{Button, Link};
+    use waraq_ui_widgets::contract::{
         BodyLayout, Common, Component, Container, ContainerProps, Cx, MeasureCx, PaintUi, Pointer as _, Props as _, Role, Scroll, Show as _,
         ShowContainer as _, Sizing, clicked,
     };
-    use craft_ui_widgets::display::{Picture, PictureSize, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::list::{ThumbAspect, ThumbSize};
-    use craft_ui_widgets::runtime::env::Label;
-    use craft_ui_widgets::style::{ComponentStyle, FocusLook, StyleCx, TypeRole, Variant};
+    use waraq_ui_widgets::display::{Picture, PictureSize, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::list::{ThumbAspect, ThumbSize};
+    use waraq_ui_widgets::runtime::env::Label;
+    use waraq_ui_widgets::style::{ComponentStyle, FocusLook, StyleCx, TypeRole, Variant};
 
     #[derive(Clone, Debug, PartialEq)]
     struct TileStyle(Option<FocusLook>);
@@ -88,7 +88,7 @@ mod framework {
     }
 
     /// A plain wrapping row, like `Row`, with one Tab stop and arrow navigation in tile order.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     #[component(container, unregistered)]
     struct TileRow {
         #[common]
@@ -124,7 +124,7 @@ mod framework {
     impl Container for TileRow {}
 
     /// The framework owns the button's hit target, name, real focus and activation. The app paints the flat face.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     #[component(content_painter, unregistered)]
     struct Tile<'a> {
         #[common]
@@ -225,7 +225,7 @@ mod framework {
                             Row::new().id_salt("start_links").wrap(true).show(ui, |ui, _| {
                                 for (text, id) in [("waraqapps.com", "help.website"), ("GitHub", "help.github")]
                                 {
-                                    let url = designcraft_engine::links::get(&id[5..]).unwrap_or_default();
+                                    let url = designwaraq_engine::links::get(&id[5..]).unwrap_or_default();
                                     if Link::new(text).url(url.to_string()).id_salt(id).show(ui).clicked() {
                                         asks.push(Ask::Run(id, json!({})));
                                     }
@@ -242,9 +242,9 @@ mod framework {
                             let modified = stat.exists.then_some(stat.modified).flatten();
                             let tex = modified.and_then(|m| recent_preview_texture(&ctx, path, Some(m)));
                             let there = stat.exists;
-                            // The name without `.designcraft`.
+                            // The name without `.designwaraq`.
                             let label = crate::menus::recent_label(path);
-                            let name = label.strip_suffix(".designcraft").unwrap_or(&label).to_string();
+                            let name = label.strip_suffix(".designwaraq").unwrap_or(&label).to_string();
                             let face = |painter: &egui::Painter, cr: egui::Rect| {
                                 let page = egui::Rect::from_center_size(cr.center() - egui::vec2(0.0, 14.0), egui::vec2(80.0, 100.0));
                                 if let Some(tex) = &tex {
@@ -272,7 +272,7 @@ mod framework {
                 TileRow::new().id_salt("start_presets").show(ui, |ui, _| {
                     // A page tile: the panel colour behind a white page, the preset's name and size under it, and no
                     // control chrome (as main draws them).
-                    for p in designcraft_doc::build::PRESETS.iter().filter(|p| p.intent == designcraft_doc::Intent::Print) {
+                    for p in designwaraq_doc::build::PRESETS.iter().filter(|p| p.intent == designwaraq_doc::Intent::Print) {
                         let face = |painter: &egui::Painter, cr: egui::Rect| {
                             let k = (80.0 / p.width.max(p.height)) as f32;
                             let page = egui::Rect::from_center_size(
@@ -289,8 +289,8 @@ mod framework {
                             );
                             let size = format!(
                                 "{} × {}",
-                                designcraft_geom::format_measure(p.width, p.units),
-                                designcraft_geom::format_measure(p.height, p.units)
+                                designwaraq_geom::format_measure(p.width, p.units),
+                                designwaraq_geom::format_measure(p.height, p.units)
                             );
                             painter.text(
                                 egui::pos2(cr.center().x, cr.max.y - 11.0),
@@ -332,9 +332,9 @@ mod tests {
     #[test]
     fn start_screen_tiles_are_reachable_and_activatable_from_the_keyboard() {
         for activate in [Key::Space, Key::Enter] {
-            let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
             for file in ["last-recent", "missing-preview", "first-recent"] {
-                app.session.prefs.note_recent_file(&format!("/nonexistent/designcraft-start-test/{file}.designcraft"));
+                app.session.prefs.note_recent_file(&format!("/nonexistent/designwaraq-start-test/{file}.designwaraq"));
             }
             let ctx = crate::test_window::context();
             crate::theme::install_fonts(&ctx, "");
@@ -387,7 +387,7 @@ mod tests {
                 assert!(focused(&h, "missing-preview"), "Right focuses the next recent file");
                 key(&mut h, activate);
                 let dialog = h.state().ui.dialog.as_ref().expect("Space opens the recent-file error");
-                assert_eq!(dialog.fields["file"], "missing-preview.designcraft");
+                assert_eq!(dialog.fields["file"], "missing-preview.designwaraq");
             } else {
                 key(&mut h, Key::Tab);
                 assert!(focused(&h, "Letter"), "Tab leaves the recent group and enters the presets");
@@ -414,7 +414,7 @@ mod tests {
                 }
                 key(&mut h, activate);
                 let doc = &h.state().session.active().expect("Enter opens a preset document").doc;
-                let p = designcraft_doc::build::PRESETS.iter().find(|p| p.name == "A6").unwrap();
+                let p = designwaraq_doc::build::PRESETS.iter().find(|p| p.name == "A6").unwrap();
                 assert!((doc.settings.page_width - p.width).abs() < 0.01, "Enter opens the named preset");
             }
         }

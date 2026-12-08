@@ -146,7 +146,7 @@ attr_set! {
         ruby_auto_scaling: bool = false,
         ruby_scaling_min: f64 = 0.66,
         /// Ruby Adjusts Leading: the line's leading grows by the room the ruby needs above (or
-        /// below) the parent, instead of the two overlapping the neighbouring line. A DesignCraft
+        /// below) the parent, instead of the two overlapping the neighbouring line. A DesignWaraq
         /// setting with no IDML counterpart; off, ruby never changes leading.
         ruby_adjust_leading: bool = false,
         /// Ruby colour: empty is the text's colour; `None` tint and weight follow the text.

@@ -21,7 +21,7 @@ pub(crate) struct Sheet {
 pub(crate) const MARK_LEN: f64 = 18.0;
 
 /// Whether a layer's items go into the PDF.
-pub fn layer_exported(layer: &designcraft_doc::Layer) -> bool {
+pub fn layer_exported(layer: &designwaraq_doc::Layer) -> bool {
     layer.visible && layer.printable
 }
 
@@ -148,18 +148,18 @@ pub(crate) fn mark_start(opts: &PdfOptions, bleed: [f64; 4]) -> f64 {
 /// working space (which PDF/X also carries as its output intent). True when the document blends
 /// in CMYK, and always in PDF/X; PDF/A exports are RGB.
 pub fn print_color(doc: &Document, opts: &PdfOptions) -> bool {
-    opts.standard != Standard::PdfA2b && (doc.settings.blend_space == designcraft_doc::BlendSpace::Cmyk || opts.standard.is_pdfx())
+    opts.standard != Standard::PdfA2b && (doc.settings.blend_space == designwaraq_doc::BlendSpace::Cmyk || opts.standard.is_pdfx())
 }
 
 /// Like [`export_pdf`], also returning warnings about approximated or dropped features.
 pub fn export_pdf_with_report(doc: &Document, cache: &Cache, opts: &PdfOptions) -> Result<ExportReport> {
-    write::guard(|| export_pdf_with_report_inner(doc, cache, opts, &designcraft_color::cms::active()))
+    write::guard(|| export_pdf_with_report_inner(doc, cache, opts, &designwaraq_color::cms::active()))
 }
 
 /// [`export_pdf_with_report`] with the colour settings of `cms` for the print output, rather than
 /// the process-wide ones other tests share.
 #[cfg(test)]
-pub(crate) fn export_pdf_with_cms(doc: &Document, cache: &Cache, opts: &PdfOptions, cms: &designcraft_color::cms::Cms) -> Result<ExportReport> {
+pub(crate) fn export_pdf_with_cms(doc: &Document, cache: &Cache, opts: &PdfOptions, cms: &designwaraq_color::cms::Cms) -> Result<ExportReport> {
     write::guard(|| export_pdf_with_report_inner(doc, cache, opts, cms))
 }
 
@@ -198,7 +198,7 @@ fn add_form_fields(bytes: &mut Vec<u8>, warnings: &mut Vec<String>, doc: &Docume
     }
 }
 
-fn export_pdf_with_report_inner(doc: &Document, cache: &Cache, opts: &PdfOptions, cms: &designcraft_color::cms::Cms) -> Result<ExportReport> {
+fn export_pdf_with_report_inner(doc: &Document, cache: &Cache, opts: &PdfOptions, cms: &designwaraq_color::cms::Cms) -> Result<ExportReport> {
     export_with_form_fields(doc, cache, opts, cms, true)
 }
 
@@ -208,7 +208,7 @@ fn export_with_form_fields(
     doc: &Document,
     cache: &Cache,
     opts: &PdfOptions,
-    cms: &designcraft_color::cms::Cms,
+    cms: &designwaraq_color::cms::Cms,
     hide_field_text: bool,
 ) -> Result<ExportReport> {
     let sheets = sheets(doc, opts)?;
@@ -290,7 +290,7 @@ fn export_with_form_fields(
         pdf.set_outline(o);
     }
     // Link annotations on tagged text by (story, paragraph), for the structure tree.
-    let mut link_tags: HashMap<(designcraft_doc::StoryId, usize), Vec<Identifier>> = HashMap::new();
+    let mut link_tags: HashMap<(designwaraq_doc::StoryId, usize), Vec<Identifier>> = HashMap::new();
     for (sheet_idx, sh) in sheets.iter().enumerate() {
         let size = Size::from_wh(sh.media.width().max(1.0) as f32, sh.media.height().max(1.0) as f32).ok_or(PdfError::NoPages)?;
         let local = |r: Rect| {

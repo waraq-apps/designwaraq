@@ -8,7 +8,7 @@ use crate::app::file_dialogs::Bound;
 use crate::theme::semibold;
 use std::ops::RangeInclusive;
 
-/// The Data Merge panel: the craft framework's controls.
+/// The Data Merge panel: the waraq framework's controls.
 pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
     framework::show(app, ui);
     super::interactive::bottom_inset(ui);
@@ -60,23 +60,23 @@ impl DataMergeControls {
     }
 
     fn button(&self, ui: &mut egui::Ui, key: &str, caption: &str, name: &str, enabled: bool) -> bool {
-        self.face(ui, key, (caption, name), enabled, (craft_theme::ControlSize::Md, None))
+        self.face(ui, key, (caption, name), enabled, (waraq_theme::ControlSize::Md, None))
     }
 
     /// A small button, for the source actions and the record navigation that stand in one row of the narrow panel.
     /// `tip` names a button whose caption is only a glyph.
     fn compact_button(&self, ui: &mut egui::Ui, key: &str, caption_and_name: (&str, &str), enabled: bool, tip: Option<&str>) -> bool {
-        self.face(ui, key, caption_and_name, enabled, (craft_theme::ControlSize::Sm, tip))
+        self.face(ui, key, caption_and_name, enabled, (waraq_theme::ControlSize::Sm, tip))
     }
 
     /// An icon button of the app's glyph `glyph` (the status bar's first, prev, next and last arrows), named and tipped
     /// `name`: a record move of the navigation row.
     fn nav_button(&self, ui: &mut egui::Ui, key: &str, glyph: &'static str, name: &str) -> bool {
-        use craft_ui_widgets::contract::{Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Props as _, Show as _};
         let id = self.id(ui, "button", key);
         let enabled = self.enabled && ui.is_enabled();
         let face = crate::panels::tabs::TabGlyph(glyph);
-        craft_ui_widgets::buttons::IconButton::new(craft_ui_widgets::primitives::IconSpec::glyph(&face))
+        waraq_ui_widgets::buttons::IconButton::new(waraq_ui_widgets::primitives::IconSpec::glyph(&face))
             .label(name.to_owned())
             .tooltip(name.to_owned())
             .id(id)
@@ -92,12 +92,12 @@ impl DataMergeControls {
         key: &str,
         (caption, name): (&str, &str),
         enabled: bool,
-        (size, tip): (craft_theme::ControlSize, Option<&str>),
+        (size, tip): (waraq_theme::ControlSize, Option<&str>),
     ) -> bool {
-        use craft_ui_widgets::contract::{Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Props as _, Show as _};
         let id = self.id(ui, "button", key);
         let enabled = enabled && self.enabled && ui.is_enabled();
-        let button = craft_ui_widgets::buttons::Button::new(name.to_owned()).painted(caption.to_owned()).id(id).enabled(enabled).size(size);
+        let button = waraq_ui_widgets::buttons::Button::new(name.to_owned()).painted(caption.to_owned()).id(id).enabled(enabled).size(size);
         let button = match tip {
             Some(tip) => button.tooltip(tip.to_owned()),
             None => button,
@@ -106,19 +106,19 @@ impl DataMergeControls {
     }
 
     fn check(&self, ui: &mut egui::Ui, key: &str, name: &str, value: &mut bool) -> bool {
-        use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
         let id = self.id(ui, "check", key);
         let before = *value;
-        craft_ui_widgets::choice::Checkbox::new(Bind::bound(value)).id(id).label(name.to_owned()).enabled(self.enabled && ui.is_enabled()).show(ui);
+        waraq_ui_widgets::choice::Checkbox::new(Bind::bound(value)).id(id).label(name.to_owned()).enabled(self.enabled && ui.is_enabled()).show(ui);
         *value != before
     }
 
     fn choice(&self, ui: &mut egui::Ui, key: &str, current: &str, options: &[(&str, &str)], lang: &str, name: &str) -> Option<String> {
-        use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
         let id = self.id(ui, "choice", key);
         let current_index = options.iter().position(|(value, _)| *value == current).unwrap_or(usize::MAX);
         let entries: Vec<_> = options.iter().enumerate().map(|(i, (_, text))| Entry::new(i, tr(lang, text).to_owned())).collect();
-        let out = craft_ui_widgets::pickers::Select::new(tr(lang, name).to_owned(), Bind::given(current_index), &entries)
+        let out = waraq_ui_widgets::pickers::Select::new(tr(lang, name).to_owned(), Bind::given(current_index), &entries)
             .id(id)
             .enabled(self.enabled && ui.is_enabled())
             .placeholder(current.to_owned())
@@ -128,9 +128,9 @@ impl DataMergeControls {
     }
 
     fn text(&self, ui: &mut egui::Ui, key: &str, name: &str, value: &mut String) -> bool {
-        use craft_ui_widgets::contract::{Bind, Props as _, Show as _, Sizing};
+        use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, Sizing};
         let id = self.id(ui, "text", key);
-        let out = craft_ui_widgets::text::TextField::new(name.to_owned(), Bind::given(value.clone()))
+        let out = waraq_ui_widgets::text::TextField::new(name.to_owned(), Bind::given(value.clone()))
             .id(id)
             .enabled(self.enabled && ui.is_enabled())
             .limit(None)
@@ -146,20 +146,20 @@ impl DataMergeControls {
     }
 
     fn number(&self, ui: &mut egui::Ui, key: &str, name: &str, value: f64, spec: NumberSpec) -> MergeNumber {
-        use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+        use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
         let NumberSpec { range, integer, prefix } = spec;
         let id = self.id(ui, "number", key);
         let mut shown = None;
-        craft_ui_widgets::layout_components::Row::new().id_salt(("datamerge-number", key)).show(ui, |ui, _| {
+        waraq_ui_widgets::layout_components::Row::new().id_salt(("datamerge-number", key)).show(ui, |ui, _| {
             if prefix {
-                craft_ui_widgets::display::Text::new(name.to_owned()).show(ui);
+                waraq_ui_widgets::display::Text::new(name.to_owned()).show(ui);
             }
-            let mut field = craft_ui_widgets::text::NumberField::new(name.to_owned(), Bind::given(Some(value)))
+            let mut field = waraq_ui_widgets::text::NumberField::new(name.to_owned(), Bind::given(Some(value)))
                 .id(id)
                 .enabled(self.enabled && ui.is_enabled())
                 .step(1.0);
             if self.narrow_numbers {
-                field = field.sizing(craft_ui_widgets::contract::Sizing::Content);
+                field = field.sizing(waraq_ui_widgets::contract::Sizing::Content);
             }
             if let Some(range) = &range {
                 field = field.range(range.clone());
@@ -222,17 +222,17 @@ fn tr<'a>(lang: &str, s: &'a str) -> &'a str {
     crate::i18n::tr(lang, s)
 }
 
-/// The Data Merge panel on the craft framework: the live commands through the control adapters, laid out with
+/// The Data Merge panel on the waraq framework: the live commands through the control adapters, laid out with
 /// framework rows and text. Every control's id carries the document's identity.
 mod framework {
     use super::{DataMergeControls, NumberSpec, paint_kind, select_source, tr};
     use crate::DesignApp;
     use crate::theme::Tokens;
-    use craft_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Elide, Picture, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::list::ThumbAspect;
-    use craft_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Elide, Picture, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::list::ThumbAspect;
+    use waraq_ui_widgets::style::TypeRole;
     use serde_json::{Value, json};
 
     fn note(ui: &mut egui::Ui, text: &str) {
@@ -443,9 +443,9 @@ mod tests {
     /// Records and Arrangement each expose exactly one named combo, and the accessibility check passes.
     #[test]
     fn arrangement_combo_is_accessible_and_distinct_from_the_records_combo() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
-        app.run("data.source.select", json!({"bytes": designcraft_engine::cmd::base64_encode(b"Name\nAda\nGrace\n"), "name": "people.csv"})).unwrap();
+        app.run("data.source.select", json!({"bytes": designwaraq_engine::cmd::base64_encode(b"Name\nAda\nGrace\n"), "name": "people.csv"})).unwrap();
         app.run("data.options", json!({"perPage": "multiple"})).unwrap();
         let ctx = egui::Context::default();
         app.install_framework(&ctx);
@@ -481,7 +481,7 @@ mod datamerge_preview_nav_port_tests;
 #[cfg(test)]
 mod ui223_datamerge_workflow_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::{collections::HashSet, sync::Arc};
@@ -491,7 +491,7 @@ mod ui223_datamerge_workflow_tests {
     struct Window {
         app: DesignApp,
         controls: Option<Arc<Recorded>>,
-        number_units: Option<craft_ui_widgets::runtime::env::Units>,
+        number_units: Option<waraq_ui_widgets::runtime::env::Units>,
         enabled: bool,
         sizing: bool,
     }
@@ -503,10 +503,10 @@ mod ui223_datamerge_workflow_tests {
         revision: u64,
         undo: usize,
         redo: usize,
-        document: Arc<designcraft_doc::Document>,
-        saved: Arc<designcraft_doc::Document>,
+        document: Arc<designwaraq_doc::Document>,
+        saved: Arc<designwaraq_doc::Document>,
         preview: Option<u32>,
-        stash: Option<Arc<designcraft_doc::Document>>,
+        stash: Option<Arc<designwaraq_doc::Document>>,
         path: Option<String>,
     }
 
@@ -522,13 +522,13 @@ mod ui223_datamerge_workflow_tests {
     fn select_csv(app: &mut DesignApp, csv: &str) {
         // Same real inline-source adapter as the preserved native navigation tests.
         // data.source.select accepts bytes/base64; csv/rows are data.fields/merge inputs.
-        app.run("data.source.select", json!({"bytes": designcraft_engine::cmd::base64_encode(csv.as_bytes()), "name": "people.csv"})).unwrap();
+        app.run("data.source.select", json!({"bytes": designwaraq_engine::cmd::base64_encode(csv.as_bytes()), "name": "people.csv"})).unwrap();
         assert_eq!(app.session.active().unwrap().doc.data_merge.sources[0].rows.len(), 3);
         assert!(app.session.active().unwrap().doc.data_merge.sources[0].path.is_none());
     }
 
     fn app(pages: u32, facing: bool) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(None));
         app.run("file.new", json!({"pages": pages, "facingPages": facing})).unwrap();
         select_csv(&mut app, CSV);
@@ -556,7 +556,7 @@ mod ui223_datamerge_workflow_tests {
                     ui.add_enabled_ui(state.enabled, |ui| {
                         // Observe only the same inherited formatting configuration that
                         // NumberField reads. Do not override the host locale or widget state.
-                        state.number_units = Some(craft_ui_widgets::runtime::env::Env::of(ui).units());
+                        state.number_units = Some(waraq_ui_widgets::runtime::env::Env::of(ui).units());
                         state.controls = record(ui, egui::Id::NULL.with("datamerge-full-workflow-tests"), |ui| show(&mut state.app, ui)).1;
                     });
                 });
@@ -666,7 +666,7 @@ mod ui223_datamerge_workflow_tests {
         let rect = control(h, "TextField", "Range", 0).rect;
         replace(h, rect, value);
     }
-    fn options(h: &Harness<'_, Window>) -> designcraft_doc::MergeOptions {
+    fn options(h: &Harness<'_, Window>) -> designwaraq_doc::MergeOptions {
         h.state().app.session.active().unwrap().doc.data_merge.options.clone()
     }
     fn effects(h: &Harness<'_, Window>) -> Effects {
@@ -757,7 +757,7 @@ mod ui223_datamerge_workflow_tests {
         let history = h.state().app.session.active().unwrap().history.undo.len();
         click(&mut h, "Button", "Insert field: Name");
         assert_eq!(payload(&h, "data.placeholder.add"), json!({"field": "Name", "role": "text"}));
-        assert_eq!(h.state().app.session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text, "<<Name>>");
+        assert_eq!(h.state().app.session.active().unwrap().doc.story(designwaraq_doc::StoryId(story)).unwrap().text, "<<Name>>");
         assert_eq!(h.state().app.session.active().unwrap().history.undo.len(), history + 1);
         no_idle_replay(&mut h);
         undo(&mut h);
@@ -765,7 +765,7 @@ mod ui223_datamerge_workflow_tests {
         let frame = h.state_mut().app.run("frame.create", json!({"rect": [20, 50, 60, 90], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
         h.state_mut().app.run("selection.set", json!({"ids": [frame]})).unwrap();
         idle(&mut h, 3);
-        for (field, role) in [("Photo", designcraft_doc::PlaceholderRole::Image), ("Code", designcraft_doc::PlaceholderRole::Qr)] {
+        for (field, role) in [("Photo", designwaraq_doc::PlaceholderRole::Image), ("Code", designwaraq_doc::PlaceholderRole::Qr)] {
             let before = h.state().app.session.active().unwrap().doc.clone();
             let history = h.state().app.session.active().unwrap().history.undo.len();
             click(&mut h, "Button", &format!("Bind to frame: {field}"));
@@ -773,8 +773,8 @@ mod ui223_datamerge_workflow_tests {
             let st = h.state().app.session.active().unwrap();
             assert_eq!(st.doc.data_merge.placeholders.len(), 1);
             assert_eq!(st.doc.data_merge.placeholders[0].role, role);
-            assert_eq!(st.doc.data_merge.placeholders[0].anchor, designcraft_doc::PlaceholderAnchor::Item { id: designcraft_doc::ItemId(frame) });
-            assert_eq!(st.doc.item(designcraft_doc::ItemId(frame)).unwrap().label, format!("<<{field}>>"));
+            assert_eq!(st.doc.data_merge.placeholders[0].anchor, designwaraq_doc::PlaceholderAnchor::Item { id: designwaraq_doc::ItemId(frame) });
+            assert_eq!(st.doc.item(designwaraq_doc::ItemId(frame)).unwrap().label, format!("<<{field}>>"));
             assert_eq!(st.history.undo.len(), history + 1);
             no_idle_replay(&mut h);
             undo(&mut h);
@@ -934,7 +934,7 @@ mod ui223_datamerge_workflow_tests {
         assert_eq!(documents[0].doc.as_ref(), template.as_ref());
         assert_eq!(h.state().app.session.active().unwrap().doc.page_count(), 3);
         assert_eq!(
-            h.state().app.session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text,
+            h.state().app.session.active().unwrap().doc.story(designwaraq_doc::StoryId(story)).unwrap().text,
             "Katherine",
             "range order is engine-defined, not sorted by the panel"
         );
@@ -962,7 +962,7 @@ mod ui223_datamerge_workflow_tests {
         let st = h.state().app.session.active().unwrap();
         assert_ne!(st.uid, before.documents[0].uid);
         assert_eq!(st.doc.page_count(), 1);
-        assert_eq!(st.doc.story(designcraft_doc::StoryId(story)).unwrap().text, "Grace");
+        assert_eq!(st.doc.story(designwaraq_doc::StoryId(story)).unwrap().text, "Grace");
         assert!(st.doc.data_merge.placeholders.is_empty());
         assert!(st.history.undo.is_empty());
         assert!(st.path.is_none());
@@ -1112,11 +1112,11 @@ mod ui223_datamerge_workflow_tests {
     fn tab_csv_and_long_field_names_keep_insert_buttons_inside_narrow_panel() {
         use egui_kittest::kittest::NodeT;
 
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(None));
         app.run("file.new", json!({"pages": 1, "facingPages": false})).unwrap();
         let csv = b"Name\tPosition\tVeryLongColumnHeaderNameForNarrowPanel\nAda\tLead\tValue\n";
-        app.run("data.source.select", json!({"bytes": designcraft_engine::cmd::base64_encode(csv), "name": "CSV-Visitenkarten.csv"})).unwrap();
+        app.run("data.source.select", json!({"bytes": designwaraq_engine::cmd::base64_encode(csv), "name": "CSV-Visitenkarten.csv"})).unwrap();
         let mut h = fixture_width(app, 240.0);
         let story = text_target(&mut h);
 
@@ -1160,7 +1160,7 @@ mod ui223_datamerge_workflow_tests {
         );
 
         click(&mut h, "Button", "Insert field: Name");
-        let text = h.state().app.session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text.clone();
+        let text = h.state().app.session.active().unwrap().doc.story(designwaraq_doc::StoryId(story)).unwrap().text.clone();
         assert_eq!(text, "<<Name>>");
         h.check_accessibility();
     }

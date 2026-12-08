@@ -95,11 +95,11 @@ fn opacity_rect(h: &Harness<'_, DesignApp>, key: &str) -> egui::Rect {
 
 #[test]
 fn tab_between_two_framework_stops_commits_and_moves_to_the_next_framework_stop() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"title": "Two stops"})).expect("a new document");
     // Points, so the Transform fields are the framework's number fields.
     app.run("document.preferences", json!({"horizontalUnits": "points", "verticalUnits": "points"})).expect("points");
-    let id = designcraft_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
+    let id = designwaraq_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
     app.run("selection.set", json!({"ids": [id.0]})).expect("the frame is selected");
     let mut h = window_harness(app);
     // Both sections must really be on screen: the Opacity field and the Transform fields.

@@ -21,8 +21,8 @@ fn lowest_top(h: &egui_kittest::Harness<'_, DesignApp>) -> f64 {
 }
 
 /// The corners of item `id`.
-fn corners(h: &egui_kittest::Harness<'_, DesignApp>, id: u64) -> [designcraft_geom::corners::Corner; 4] {
-    h.state().session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().corners.corners
+fn corners(h: &egui_kittest::Harness<'_, DesignApp>, id: u64) -> [designwaraq_geom::corners::Corner; 4] {
+    h.state().session.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().corners.corners
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -110,7 +110,7 @@ fn step_and_repeat_form_previews_and_makes_the_copies_as_one_undo_step() {
 /// the dialog open and Cancel leaves the corners alone.
 #[test]
 fn corner_options_form_sets_each_corner_with_preview_and_one_undo_step() {
-    use designcraft_geom::corners::CornerShape;
+    use designwaraq_geom::corners::CornerShape;
     let mut app = kit::app(1, false);
     let id = app.run("frame.create", json!({"rect": [72, 72, 360, 360]})).unwrap()["id"].as_u64().unwrap();
     app.run("selection.set", json!({"ids": [id]})).unwrap();
@@ -172,7 +172,7 @@ fn corner_options_form_sets_each_corner_with_preview_and_one_undo_step() {
 /// only that corner on both and each keeps its others; a linked change sets all four on both.
 #[test]
 fn corner_options_form_keeps_each_objects_untouched_corners() {
-    use designcraft_geom::corners::CornerShape;
+    use designwaraq_geom::corners::CornerShape;
     let mut app = kit::app(1, false);
     let a = app.run("frame.create", json!({"rect": [72, 72, 200, 200]})).unwrap()["id"].as_u64().unwrap();
     let b = app.run("frame.create", json!({"rect": [272, 72, 400, 200]})).unwrap()["id"].as_u64().unwrap();
@@ -215,7 +215,7 @@ fn corner_options_form_keeps_each_objects_untouched_corners() {
 
 /// The sample document, whose paragraph styles include Headline, in English.
 fn sample_app() -> DesignApp {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".to_owned();
     app.run("file.newSample", json!({})).unwrap();
     app.canvas_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0)));
@@ -245,7 +245,7 @@ fn toc_form_adds_a_style_and_ok_makes_the_table_of_contents() {
     assert!(h.state().ui.dialog.is_none());
     let d = &h.state().session.doc().unwrap().doc;
     let toc = d.toc.clone().unwrap();
-    assert_eq!(toc.entries, vec![designcraft_doc::TocEntry::new("Headline", 1)]);
+    assert_eq!(toc.entries, vec![designwaraq_doc::TocEntry::new("Headline", 1)]);
     let text = &d.story(toc.story).unwrap().text;
     assert!(text.starts_with("Contents\n") && text.contains("\nNotes on the Grid\t"), "{text}");
     assert_eq!(kit::undo_steps(&h), undo + 1);
@@ -361,7 +361,7 @@ fn select_table(app: &mut DesignApp) {
 }
 
 /// The table `id` of the active document.
-fn table_of(h: &egui_kittest::Harness<'_, DesignApp>, id: u64) -> designcraft_doc::Table {
+fn table_of(h: &egui_kittest::Harness<'_, DesignApp>, id: u64) -> designwaraq_doc::Table {
     h.state().session.active().unwrap().doc.stories.values().find_map(|story| story.tables.get(&id)).map(|table| (**table).clone()).unwrap()
 }
 
@@ -427,7 +427,7 @@ fn diagonal_lines_form_applies_its_values_but_not_a_mixed_one() {
     assert!(
         t.cells
             .iter()
-            .all(|c| c.diagonal.lines == designcraft_doc::DiagonalLines::Crossed && !c.diagonal.in_front && c.diagonal.stroke.weight == 0.5)
+            .all(|c| c.diagonal.lines == designwaraq_doc::DiagonalLines::Crossed && !c.diagonal.in_front && c.diagonal.stroke.weight == 0.5)
     );
     let colors: Vec<_> = t.cells.iter().map(|c| c.diagonal.stroke.color.as_str()).collect();
     assert_eq!(colors, ["[Paper]", "[Black]", "[Black]", "[Black]"], "a mixed value is left as it is");
@@ -446,7 +446,7 @@ fn diagonal_lines_form_enter_on_a_line_button_picks_it_and_leaves_the_dialog_ope
     kit::key(&mut h, Key::Enter, Modifiers::NONE);
     let d = h.state().ui.dialog.as_ref().expect("Enter on a line button leaves the dialog open");
     assert_eq!(d.fields["lines"], json!("topLeft"));
-    assert!(table_of(&h, table).cells.iter().all(|c| c.diagonal.lines == designcraft_doc::DiagonalLines::None), "nothing is applied yet");
+    assert!(table_of(&h, table).cells.iter().all(|c| c.diagonal.lines == designwaraq_doc::DiagonalLines::None), "nothing is applied yet");
     // Enter with no line button focused still confirms.
     let ctx = h.ctx.clone();
     ctx.memory_mut(|memory| {
@@ -457,5 +457,5 @@ fn diagonal_lines_form_enter_on_a_line_button_picks_it_and_leaves_the_dialog_ope
     kit::steps(&mut h, 2);
     kit::key(&mut h, Key::Enter, Modifiers::NONE);
     assert!(h.state().ui.dialog.is_none(), "Enter confirms");
-    assert!(table_of(&h, table).cells.iter().all(|c| c.diagonal.lines == designcraft_doc::DiagonalLines::TopLeft));
+    assert!(table_of(&h, table).cells.iter().all(|c| c.diagonal.lines == designwaraq_doc::DiagonalLines::TopLeft));
 }

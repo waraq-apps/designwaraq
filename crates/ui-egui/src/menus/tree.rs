@@ -187,9 +187,9 @@ pub fn has_shown_item(app: &DesignApp, rest: &[Item]) -> bool {
 /// state, submenus as submenu rows, separators as dividers. The row that ran goes in `pick`; returns how many items
 /// Edit › Menus hid.
 pub(super) fn menu_items(app: &DesignApp, ui: &mut egui::Ui, items: &[Item], path: &str, pick: &mut Option<Pick>) -> usize {
-    use craft_ui::contract::Show as _;
-    use craft_ui::display::Divider;
-    use craft_ui::menu::Menu;
+    use waraq_ui::contract::Show as _;
+    use waraq_ui::display::Divider;
+    use waraq_ui::menu::Menu;
     let mut hidden = 0;
     for (i, it) in items.iter().enumerate() {
         match it {
@@ -223,8 +223,8 @@ pub(super) fn menu_items(app: &DesignApp, ui: &mut egui::Ui, items: &[Item], pat
 /// A command's row: its label in the interface language, its shortcut in effect, its check mark, greyed when it can't
 /// run. Whether it ran this pass.
 fn command_row(app: &DesignApp, ui: &mut egui::Ui, label: &str, id: &str, params: &Value) -> bool {
-    use craft_ui::contract::{Props as _, Show as _};
-    use craft_ui::menu::MenuItem;
+    use waraq_ui::contract::{Props as _, Show as _};
+    use waraq_ui::menu::MenuItem;
     let lang = &app.ui.language;
     let label = match id {
         "window.workspace" => format!("[{}]", crate::i18n::workspace_name(lang, label)),
@@ -269,9 +269,9 @@ pub fn recent_items(app: &DesignApp) -> Vec<Item> {
 /// is gone says so in a muted line under its name (a framework row has no dimmed label of its own), and choosing it
 /// says so too.
 fn recent_menu_items(app: &DesignApp, ui: &mut egui::Ui, pick: &mut Option<Pick>) {
-    use craft_ui::contract::{Props as _, Show as _};
-    use craft_ui::display::Divider;
-    use craft_ui::menu::MenuItem;
+    use waraq_ui::contract::{Props as _, Show as _};
+    use waraq_ui::display::Divider;
+    use waraq_ui::menu::MenuItem;
     for it in recent_items(app) {
         match it {
             Item::Cmd { label, id, params, .. } => {

@@ -1,20 +1,20 @@
 //! Agents in the open window: the launcher's switch lets agents into this window.
 //!
-//! The switch, the control server, its token and the connection file `designcraft-cli mcp` finds
-//! the window by are the framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`).
-//! DesignCraft supplies its agent settings (saved by the desktop app, `app.agentSettings`), runs
+//! The switch, the control server, its token and the connection file `designwaraq-cli mcp` finds
+//! the window by are the framework's (`waraq_automation::agents::AgentSwitch` and `AgentLink`).
+//! DesignWaraq supplies its agent settings (saved by the desktop app, `app.agentSettings`), runs
 //! the requests that arrive through its own control methods ([`crate::control::handle`]), and
 //! keeps them inside the agent folders: the folders set on the Agents page of Preferences, or
-//! `Documents/ArtCraft/Agents/DesignCraft` for an empty one ([`AgentScope`], made by the desktop
+//! `Documents/Waraq/Agents/DesignWaraq` for an empty one ([`AgentScope`], made by the desktop
 //! app with the same folder checks a headless agent session runs under).
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use craft_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
-use craft_automation::control::ControlChannel;
-use craft_control::agents::AgentFolders;
-use craft_ui::runtime::windows::WindowHost;
+use waraq_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
+use waraq_automation::control::ControlChannel;
+use waraq_control::agents::AgentFolders;
+use waraq_ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
 
 use crate::control::{AgentScope, ControlRequest};
@@ -22,7 +22,7 @@ use crate::control::{AgentScope, ControlRequest};
 /// The UI command the Agents page runs to change the agent settings.
 pub const SETTINGS_COMMAND: &str = "app.agentSettings";
 
-/// Saves the agent settings where `designcraft-cli mcp` reads them; `Err` says why it couldn't.
+/// Saves the agent settings where `designwaraq-cli mcp` reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings) -> Result<(), String>>;
 /// The scope agent requests run in for these folders; `Err` when they can't be used.
 pub type ScopeFn = Box<dyn Fn(&AgentFolders) -> Result<AgentScope, String>>;
@@ -58,7 +58,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("DesignWaraq"),
+            default_folder: waraq_control::agents::default_folder("DesignWaraq"),
         }
     }
 
@@ -92,9 +92,9 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether the launcher's switch lets agents use DesignCraft now.
+    /// Whether the launcher's switch lets agents use DesignWaraq now.
     pub fn allowed(&self) -> bool {
-        // DesignCraft had no agent consent of its own before the switch.
+        // DesignWaraq had no agent consent of its own before the switch.
         self.switch.allows(false)
     }
 
@@ -166,10 +166,10 @@ impl Agents {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_control::agents::CONNECTION_FILE;
+    use waraq_control::agents::CONNECTION_FILE;
 
     fn scope(_: &AgentFolders) -> Result<AgentScope, String> {
-        Ok(AgentScope { roots: designcraft_engine::file_access::AutomationRoots::none(), folders: json!({}) })
+        Ok(AgentScope { roots: designwaraq_engine::file_access::AutomationRoots::none(), folders: json!({}) })
     }
 
     fn agents(dir: &std::path::Path, switch: AgentSwitch) -> Agents {
@@ -208,7 +208,7 @@ mod tests {
     /// A connection to the window's agents channel, signed in through the challenge handshake
     /// with `token`; `Err` with the refusal when the window doesn't accept the proof.
     fn signed_in(port: u16, token: &str) -> Result<(std::io::BufReader<std::net::TcpStream>, std::net::TcpStream), Value> {
-        use craft_automation::security::{self, ProofRole};
+        use waraq_automation::security::{self, ProofRole};
         let stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
         stream.set_read_timeout(Some(std::time::Duration::from_secs(20))).unwrap();
         let mut conn = (std::io::BufReader::new(stream.try_clone().unwrap()), stream);
@@ -222,7 +222,7 @@ mod tests {
 
     #[test]
     fn an_agent_reaches_the_window_only_with_its_token_and_only_inside_its_folders() {
-        use designcraft_engine::file_access::AutomationRoots;
+        use designwaraq_engine::file_access::AutomationRoots;
         let ctx = crate::test_window::context();
         let dir = tempfile::tempdir().unwrap();
         let (inside, outside) = (dir.path().join("Agents"), dir.path().join("elsewhere"));
@@ -244,19 +244,19 @@ mod tests {
             scope_for,
         )
         .with_default_folder(Some(inside.clone()));
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default()).with_agents(agents);
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default()).with_agents(agents);
         app.run("file.new", json!({})).unwrap();
         app.logic(&ctx);
-        let connection = craft_control::agents::read_connection(dir.path()).unwrap().expect("the window publishes where agents connect");
-        let token = std::fs::read_to_string(dir.path().join(craft_control::agents::TOKEN_FILE)).unwrap().trim().to_string();
+        let connection = waraq_control::agents::read_connection(dir.path()).unwrap().expect("the window publishes where agents connect");
+        let token = std::fs::read_to_string(dir.path().join(waraq_control::agents::TOKEN_FILE)).unwrap().trim().to_string();
 
         let (save_in, save_out, shot_out) =
-            (inside.join("a.designcraft"), outside.join("a.designcraft"), outside.join("shot.png").to_string_lossy().into_owned());
+            (inside.join("a.designwaraq"), outside.join("a.designwaraq"), outside.join("shot.png").to_string_lossy().into_owned());
         let (save_in_c, save_out_c) = (save_in.clone(), save_out.clone());
         let client = std::thread::spawn(move || {
             let (save_in, save_out) = (save_in_c, save_out_c);
             let port = connection.port;
-            let stranger = signed_in(port, &craft_automation::security::generate_token().unwrap()).expect_err("a wrong token was accepted");
+            let stranger = signed_in(port, &waraq_automation::security::generate_token().unwrap()).expect_err("a wrong token was accepted");
             let mut conn = signed_in(port, &token).expect("the window's own token was refused");
             let mut call = |method: &str, params: Value| round_trip(&mut conn, json!({"id": 1, "method": method, "params": params}));
             let save = |path: &PathBuf| json!({"command": "file.save", "params": {"path": path}});
@@ -291,11 +291,11 @@ mod tests {
     fn only_the_person_changes_the_agent_settings() {
         let dir = tempfile::tempdir().unwrap();
         let agents = agents(dir.path(), AgentSwitch::fixed(true, true));
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default()).with_agents(agents);
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default()).with_agents(agents);
         let change = json!({"writeRoot": dir.path()});
         // Under an agent's folders (its request, or a click it queued on Preferences) the change is refused.
-        let none = designcraft_engine::file_access::AutomationRoots::none();
-        assert!(designcraft_engine::file_access::confine(Some(&none), || app.run(SETTINGS_COMMAND, change.clone())).is_err());
+        let none = designwaraq_engine::file_access::AutomationRoots::none();
+        assert!(designwaraq_engine::file_access::confine(Some(&none), || app.run(SETTINGS_COMMAND, change.clone())).is_err());
         assert!(app.agents().unwrap().settings().write_root.is_empty());
         app.run(SETTINGS_COMMAND, change).unwrap();
         assert!(!app.agents().unwrap().settings().write_root.is_empty(), "the person's change was not saved");
@@ -304,15 +304,15 @@ mod tests {
     #[test]
     fn a_save_that_waits_for_the_link_checks_stays_in_the_agents_folders() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("late.designcraft");
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join("late.designwaraq");
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let uid = app.session.active().unwrap().uid;
         let target = path.clone();
         let save = move |app: &mut crate::DesignApp| app.run("file.save", json!({"path": target}));
         // Asked for under an agent's folders (none here), it runs after them, on a later frame.
         app.waiting_save =
-            Some(crate::WaitingSave { uid, roots: Some(designcraft_engine::file_access::AutomationRoots::none()), save: Box::new(save) });
+            Some(crate::WaitingSave { uid, roots: Some(designwaraq_engine::file_access::AutomationRoots::none()), save: Box::new(save) });
         app.run_waiting_save(true);
         assert!(!path.exists(), "a deferred agent save was written outside its folders");
     }
@@ -320,24 +320,24 @@ mod tests {
     #[test]
     fn a_persons_waiting_save_is_not_held_to_an_agents_folders() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("mine.designcraft");
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join("mine.designwaraq");
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let uid = app.session.active().unwrap().uid;
         let target = path.clone();
         let save = move |app: &mut crate::DesignApp| app.run("file.save", json!({"path": target}));
         app.waiting_save = Some(crate::WaitingSave { uid, roots: None, save: Box::new(save) });
         // It resumes while an agent's queued input is applied, inside that agent's folders.
-        let agent = designcraft_engine::file_access::AutomationRoots::none();
-        designcraft_engine::file_access::confine(Some(&agent), || app.run_waiting_save(true));
+        let agent = designwaraq_engine::file_access::AutomationRoots::none();
+        designwaraq_engine::file_access::confine(Some(&agent), || app.run_waiting_save(true));
         assert!(path.exists(), "the person's save was held to the agent's folders");
     }
 
     #[test]
     fn input_an_agent_queues_stays_in_its_folders_until_it_is_applied() {
         let ctx = crate::test_window::context();
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
-        let scope = Arc::new(AgentScope { roots: designcraft_engine::file_access::AutomationRoots::none(), folders: json!({}) });
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
+        let scope = Arc::new(AgentScope { roots: designwaraq_engine::file_access::AutomationRoots::none(), folders: json!({}) });
         let (tx, _rx) = std::sync::mpsc::channel();
         let key = ControlRequest::for_agent("ui.key".into(), json!({"key": "a"}), tx, scope);
         app.handle_control(&ctx, &key);

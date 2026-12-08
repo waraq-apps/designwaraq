@@ -2,9 +2,9 @@
 //! sections per selection state — `plan/indesign/11-observed-ui.md` §4.1) and small
 //! single-purpose panels (Stroke, Character, Paragraph, Text Wrap, Align, Links, Info).
 
-use designcraft_doc::{Align, Arrowhead, Cap, Join, StrokeAlign, StrokeType};
-use designcraft_geom::corners::CornerShape;
-use designcraft_geom::{Unit, units};
+use designwaraq_doc::{Align, Arrowhead, Cap, Join, StrokeAlign, StrokeType};
+use designwaraq_geom::corners::CornerShape;
+use designwaraq_geom::{Unit, units};
 use egui::{Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -236,7 +236,7 @@ fn auto_fit(app: &DesignApp) -> bool {
         .active()
         .and_then(|st| st.selection.items.first().and_then(|id| st.doc.item(*id)))
         .and_then(|it| it.graphic())
-        .is_some_and(|g| g.auto_fit != designcraft_doc::Fitting::None)
+        .is_some_and(|g| g.auto_fit != designwaraq_doc::Fitting::None)
 }
 
 /// Frame Fitting for a graphic frame: the fitting buttons, Frame Fitting Options… beside them, then Auto-Fit.

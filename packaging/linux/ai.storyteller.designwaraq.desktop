@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=DesignWaraq
+GenericName=Page Layout
+Comment=Lay out magazines, books and print documents
+Exec=designwaraq %F
+TryExec=designwaraq
+Icon=ai.storyteller.designwaraq
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.designwaraq
+Categories=Graphics;Publishing;
+MimeType=application/x-designwaraq;application/vnd.adobe.indesign-idml-package;
+Keywords=layout;page;desktop publishing;dtp;magazine;book;indesign;idml;typesetting;

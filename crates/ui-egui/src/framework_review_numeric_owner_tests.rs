@@ -3,7 +3,7 @@
 
 use crate::DesignApp;
 use crate::test_window::{self, Window};
-use designcraft_doc::{Item, ItemId};
+use designwaraq_doc::{Item, ItemId};
 use egui::{Event, Key, Modifiers, Pos2, Rect, accesskit::Role, vec2};
 use egui_kittest::{
     Harness,
@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 type Test = Harness<'static, Window>;
 
 fn document(units: &str) -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     app.run("document.preferences", json!({"horizontalUnits": units, "verticalUnits": units, "rulerOrigin": "spread"})).unwrap();

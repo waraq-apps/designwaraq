@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use designcraft_doc::{SpreadId, SpreadRef};
+use designwaraq_doc::{SpreadId, SpreadRef};
 use egui::Color32;
 use serde_json::json;
 
@@ -91,7 +91,7 @@ fn thumb(app: &mut DesignApp, ctx: &egui::Context, of: ThumbOf, h: f32) -> Optio
     if let Some((rev, pending, t)) = map.get(&key) {
         if *rev == st.revision {
             // Images it drew as decoding have finished since: draw it again, in batches.
-            let stale = pending.and_then(|(images, at)| (images != designcraft_render::images::generation()).then_some(at + THUMB_IMAGES_SECS - now));
+            let stale = pending.and_then(|(images, at)| (images != designwaraq_render::images::generation()).then_some(at + THUMB_IMAGES_SECS - now));
             match stale {
                 Some(wait) if wait <= 0.0 && clock.refreshed < THUMB_REFRESHES_PER_FRAME => {}
                 _ => {
@@ -115,11 +115,11 @@ fn thumb(app: &mut DesignApp, ctx: &egui::Context, of: ThumbOf, h: f32) -> Optio
     #[cfg(test)]
     THUMB_RENDERS.with(|n| n.set(n.get() + 1));
     let px = h as f64 * ctx.pixels_per_point() as f64;
-    let mut r = designcraft_render::Renderer::new();
+    let mut r = designwaraq_render::Renderer::new();
     r.threads = 0;
     // Thumbnails don't wait for decodes: images still decoding are drawn when they finish.
-    let opts = designcraft_render::RenderOptions { printing_only: true, defer_images: true, ..Default::default() };
-    let images = designcraft_render::images::generation();
+    let opts = designwaraq_render::RenderOptions { printing_only: true, defer_images: true, ..Default::default() };
+    let images = designwaraq_render::images::generation();
     let (img, name) = match of {
         ThumbOf::Page(abs) => {
             let page = st.doc.page(abs)?;
@@ -134,9 +134,9 @@ fn thumb(app: &mut DesignApp, ctx: &egui::Context, of: ThumbOf, h: f32) -> Optio
             }
             let scale = (px / b.height()).min(MAX_THUMB_W / b.width());
             let (w, h) = ((b.width() * scale).round().max(1.0) as u32, (b.height() * scale).round().max(1.0) as u32);
-            let view = designcraft_geom::Affine::scale(scale) * designcraft_geom::Affine::translate(-b.origin().to_vec2());
-            let o = designcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..opts };
-            let placed = [designcraft_render::Placed { spread: SpreadRef::Parent(i), xf: designcraft_geom::Affine::IDENTITY }];
+            let view = designwaraq_geom::Affine::scale(scale) * designwaraq_geom::Affine::translate(-b.origin().to_vec2());
+            let o = designwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..opts };
+            let placed = [designwaraq_render::Placed { spread: SpreadRef::Parent(i), xf: designwaraq_geom::Affine::IDENTITY }];
             (r.render(&st.doc, &app.session.cache, &placed, (w, h), view, &o), format!("thumbp{}", id.0))
         }
     };
@@ -294,7 +294,7 @@ const LAYOUT_COL_MIN: f32 = 96.0;
 /// inside the spread.
 /// The names read left to right as the thumbnails are drawn, so a spread bound right to left
 /// lists its second page first.
-pub(crate) fn spread_label(app: &DesignApp, doc: &designcraft_doc::Document, first: usize, n: usize) -> String {
+pub(crate) fn spread_label(app: &DesignApp, doc: &designwaraq_doc::Document, first: usize, n: usize) -> String {
     let mut order: Vec<usize> = (first..first + n).collect();
     // In the order the thumbnails are drawn: by each page's x (a right-to-left pair shows its second page on the left).
     if let Some(sp) = doc.page_loc(first).and_then(|(si, _)| doc.spreads.get(si)) {
@@ -329,7 +329,7 @@ struct ParentRow {
 
 impl ParentRow {
     /// A parent's row, from the spread's own pages; blank pages of `aspect` when it has no size.
-    fn new(i: usize, sp: &designcraft_doc::Spread, aspect: f32) -> ParentRow {
+    fn new(i: usize, sp: &designwaraq_doc::Spread, aspect: f32) -> ParentRow {
         let b = sp.bounds();
         let (pages, unit_w) = if b.width() > 0.0 && b.height() > 0.0 && b.width().is_finite() && b.height().is_finite() {
             let k = 1.0 / b.height();
@@ -380,7 +380,7 @@ struct Plan {
     /// A page thumbnail's height.
     th: f32,
     thumbnails: bool,
-    layouts: Vec<designcraft_doc::LayoutRange>,
+    layouts: Vec<designwaraq_doc::LayoutRange>,
     columns: bool,
 }
 
@@ -390,11 +390,11 @@ fn tile_width(icon_h: f32, unit_w: f32) -> f32 {
 }
 
 impl Plan {
-    fn new(app: &DesignApp, ui: &egui::Ui, doc: &designcraft_doc::Document, uid: u64, editing_parents: bool) -> Plan {
+    fn new(app: &DesignApp, ui: &egui::Ui, doc: &designwaraq_doc::Document, uid: u64, editing_parents: bool) -> Plan {
         let aspect = (doc.settings.page_width / doc.settings.page_height.max(1.0)) as f32;
         // While parents are edited, the row of the parent the canvas shows is selected.
         let cur_parent = if editing_parents {
-            let layout = designcraft_tools::CanvasLayout::new(doc, true);
+            let layout = designwaraq_tools::CanvasLayout::new(doc, true);
             crate::canvas::current_slot(app, &layout).and_then(|i| layout.slots.get(i)).and_then(|s| match s.spread {
                 SpreadRef::Parent(i) => Some(i),
                 SpreadRef::Doc(_) => None,
@@ -483,7 +483,7 @@ impl Plan {
 
     /// One scale for the whole document (pages of their own size show in proportion): the document's page size at the
     /// panel's size, unless a taller page would pass 1.8 times it.
-    fn scale(&self, doc: &designcraft_doc::Document) -> f32 {
+    fn scale(&self, doc: &designwaraq_doc::Document) -> f32 {
         (self.th / doc.settings.page_height.max(1.0) as f32).min(1.8 * self.th / self.tallest as f32)
     }
 }
@@ -493,7 +493,7 @@ type PageDrop = (PageDrag, usize, bool);
 
 /// Applies a drop on a page: pages reorder (Alt copies a page that is a spread of its own to where it is dropped, in one
 /// undo step; a page from a larger spread moves as usual), parents apply.
-fn apply_drop(app: &mut DesignApp, doc: &designcraft_doc::Document, drop: Option<PageDrop>) {
+fn apply_drop(app: &mut DesignApp, doc: &designwaraq_doc::Document, drop: Option<PageDrop>) {
     match drop {
         Some((PageDrag::Page(from), to, alt)) => {
             let copy = doc.page_loc(from).and_then(|(si, _)| (alt && doc.spreads.get(si).is_some_and(|s| s.pages.len() == 1)).then_some(si));
@@ -542,19 +542,19 @@ pub fn open_panel_options(app: &mut DesignApp) {
 }
 
 /// The spreads holding layout `l`'s pages (every layout starts a spread of its own).
-fn spread_range(doc: &designcraft_doc::Document, l: &designcraft_doc::LayoutRange) -> std::ops::Range<usize> {
+fn spread_range(doc: &designwaraq_doc::Document, l: &designwaraq_doc::LayoutRange) -> std::ops::Range<usize> {
     let first = doc.page_loc(l.start).map_or(doc.spreads.len(), |(si, _)| si);
     let end = l.end.checked_sub(1).and_then(|last| doc.page_loc(last)).map_or(first, |(si, _)| si.saturating_add(1));
     first..end.max(first)
 }
 
 /// The size of layout `l`'s first page, in points.
-fn layout_size(doc: &designcraft_doc::Document, l: &designcraft_doc::LayoutRange) -> (f64, f64) {
+fn layout_size(doc: &designwaraq_doc::Document, l: &designwaraq_doc::LayoutRange) -> (f64, f64) {
     doc.page(l.start).map_or((doc.settings.page_width, doc.settings.page_height), |p| (p.width, p.height))
 }
 
 /// The layout (index into `layouts`) holding absolute page `abs`.
-pub(crate) fn layout_index(layouts: &[designcraft_doc::LayoutRange], abs: usize) -> usize {
+pub(crate) fn layout_index(layouts: &[designwaraq_doc::LayoutRange], abs: usize) -> usize {
     layouts.iter().rposition(|l| l.start <= abs).unwrap_or(0)
 }
 
@@ -564,7 +564,7 @@ fn truncate(s: &str, n: usize) -> String {
 }
 
 /// Create Alternate Layout…, from layout `k`, at its pages' other orientation.
-pub(crate) fn open_create_alternate(app: &mut DesignApp, doc: &designcraft_doc::Document, layouts: &[designcraft_doc::LayoutRange], k: usize) {
+pub(crate) fn open_create_alternate(app: &mut DesignApp, doc: &designwaraq_doc::Document, layouts: &[designwaraq_doc::LayoutRange], k: usize) {
     let Some(l) = layouts.get(k) else { return };
     let (w, h) = layout_size(doc, l);
     let (nw, nh) = (h, w);
@@ -573,7 +573,7 @@ pub(crate) fn open_create_alternate(app: &mut DesignApp, doc: &designcraft_doc::
 }
 
 /// Alternate Layout Options… for layout `k`: its name and page size.
-pub(crate) fn open_layout_options(app: &mut DesignApp, doc: &designcraft_doc::Document, layouts: &[designcraft_doc::LayoutRange], k: usize) {
+pub(crate) fn open_layout_options(app: &mut DesignApp, doc: &designwaraq_doc::Document, layouts: &[designwaraq_doc::LayoutRange], k: usize) {
     let Some(l) = layouts.get(k) else { return };
     let (w, h) = layout_size(doc, l);
     app.ui.dialog = Some(crate::dialogs::Dialog::new(
@@ -583,7 +583,7 @@ pub(crate) fn open_layout_options(app: &mut DesignApp, doc: &designcraft_doc::Do
 }
 
 /// Parent Options… for parent `id`: prefix, name and Based on Parent.
-pub(crate) fn open_parent_options(app: &mut DesignApp, doc: &designcraft_doc::Document, id: SpreadId) {
+pub(crate) fn open_parent_options(app: &mut DesignApp, doc: &designwaraq_doc::Document, id: SpreadId) {
     let Some(info) = doc.parent_index(id).and_then(|i| doc.parents.get(i)).and_then(|p| p.parent.as_ref()) else { return };
     let bases: Vec<serde_json::Value> =
         doc.parents.iter().filter(|p| p.id != id).filter_map(|p| p.parent.as_ref().map(|i| json!([p.id.0.to_string(), i.label()]))).collect();
@@ -612,14 +612,14 @@ pub(crate) fn select_parent(app: &mut DesignApp, id: Option<SpreadId>) {
 
 /// The parent the panel menu's parent commands act on: the one selected in the list, or the one
 /// the canvas shows while parents are edited.
-pub(crate) fn target_parent(app: &DesignApp, doc: &designcraft_doc::Document) -> Option<SpreadId> {
+pub(crate) fn target_parent(app: &DesignApp, doc: &designwaraq_doc::Document) -> Option<SpreadId> {
     if let Some(id) = selected_parent(app).filter(|id| doc.parent_index(*id).is_some()) {
         return Some(id);
     }
     if !app.session.active().is_some_and(|st| st.editing_parents) {
         return None;
     }
-    let layout = designcraft_tools::CanvasLayout::new(doc, true);
+    let layout = designwaraq_tools::CanvasLayout::new(doc, true);
     let i = crate::canvas::current_slot(app, &layout).and_then(|i| layout.slots.get(i)).and_then(|s| match s.spread {
         SpreadRef::Parent(i) => Some(i),
         SpreadRef::Doc(_) => None,
@@ -646,7 +646,7 @@ impl ParentAction {
         }
     }
 
-    fn run(self, app: &mut DesignApp, doc: &designcraft_doc::Document, id: SpreadId) {
+    fn run(self, app: &mut DesignApp, doc: &designwaraq_doc::Document, id: SpreadId) {
         match self {
             ParentAction::Duplicate => {
                 if let Ok(r) = app.run("layout.parents.duplicate", json!({"parent": id.0})) {
@@ -707,7 +707,7 @@ enum Act {
 
 impl Act {
     /// Does it. `layouts` are the document's layouts, for the layout commands.
-    fn run(self, app: &mut DesignApp, doc: &designcraft_doc::Document, layouts: &[designcraft_doc::LayoutRange]) {
+    fn run(self, app: &mut DesignApp, doc: &designwaraq_doc::Document, layouts: &[designwaraq_doc::LayoutRange]) {
         match self {
             Act::InsertPages(page) => {
                 crate::dialogs::open_insert_pages(app, page);
@@ -825,7 +825,7 @@ fn layout_entries(lang: &str, count: usize, k: usize) -> Vec<MenuEntry> {
 
 /// The parent commands. `target` set: each acts on that parent (named in the entry when `named`); unset: each is a
 /// submenu of the parents.
-fn parent_entries(lang: &str, doc: &designcraft_doc::Document, target: Option<SpreadId>, named: bool) -> Vec<MenuEntry> {
+fn parent_entries(lang: &str, doc: &designwaraq_doc::Document, target: Option<SpreadId>, named: bool) -> Vec<MenuEntry> {
     let tr = |label: &str| crate::i18n::tr(lang, label).to_owned();
     let label_of = |id: SpreadId| doc.parent_index(id).and_then(|i| doc.parents.get(i)).and_then(|p| p.parent.as_ref()).map(|i| i.label());
     let mut entries = vec![MenuEntry::item(tr("New Parent…"), Act::NewParent)];
@@ -855,7 +855,7 @@ fn parent_entries(lang: &str, doc: &designcraft_doc::Document, target: Option<Sp
 
 /// The entries of the menu of page `abs` in spread `si`, in InDesign's order: pages, parents, layouts and numbering,
 /// shuffling.
-fn page_entries(app: &DesignApp, doc: &designcraft_doc::Document, layouts: &[designcraft_doc::LayoutRange], abs: usize, si: usize) -> Vec<MenuEntry> {
+fn page_entries(app: &DesignApp, doc: &designwaraq_doc::Document, layouts: &[designwaraq_doc::LayoutRange], abs: usize, si: usize) -> Vec<MenuEntry> {
     let lang = app.ui.language.as_str();
     let tr = |label: &str| crate::i18n::tr(lang, label).to_owned();
     let pages_in_spread = doc.spreads.get(si).map_or(1, |sp| sp.pages.len());
@@ -930,7 +930,7 @@ mod spread_label_tests {
 
     /// Create a facing-page document for section navigation tests.
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"facingPages": true, "pages": 9})).unwrap();
         app
     }
@@ -980,7 +980,7 @@ mod spread_label_tests {
 #[cfg(test)]
 mod pages_footer_workflow_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
     use egui::vec2;
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder};
     use egui_kittest::{
@@ -997,7 +997,7 @@ mod pages_footer_workflow_tests {
         sizing: bool,
         full_panel: bool,
     }
-    type Mark = (Arc<designcraft_doc::Document>, String, (usize, usize));
+    type Mark = (Arc<designwaraq_doc::Document>, String, (usize, usize));
     fn step(h: &mut Harness<'_, Rig>) {
         let mut raw = std::mem::take(h.input_mut());
         let ctx = h.ctx.clone();
@@ -1037,7 +1037,7 @@ mod pages_footer_workflow_tests {
         let regular = "Regular";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let regular = "Book";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, regular);
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -1049,7 +1049,7 @@ mod pages_footer_workflow_tests {
         assert_eq!(face.index(), 0, "the observed existing Geeza Pro Regular fixture is TTC face0");
         assert!(face.style.eq_ignore_ascii_case(regular), "the genuine fixture requires the requested regular face");
         for key in ACTIONS.into_iter().chain(crate::panels::properties::PAGE_PRESETS.iter().map(|preset| preset.0)).chain(["Custom Page Size…"]) {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c)) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| designwaraq_fonts::is_rtl(*c)) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
@@ -1110,7 +1110,7 @@ mod pages_footer_workflow_tests {
         h
     }
     fn fixture() -> DesignApp {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({"pages":3,"facingPages":true})).unwrap();
         session.execute("layout.pageSize", &json!({"pages":[1],"width":605,"height":805})).unwrap();
         session.execute("layout.pageSize", &json!({"pages":[1],"width":615,"height":815})).unwrap();
@@ -1334,7 +1334,7 @@ mod pages_footer_workflow_tests {
         idle(&mut h, 2);
         unchanged(&h, &before);
         assert!(h.state().app.ui.dialog.is_none());
-        assert!(h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(item)).is_some());
+        assert!(h.state().app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(item)).is_some());
     }
     #[test]
     fn installed_pages_footer_size_popup_uses_current_one_based_page_and_keeps_landscape() {
@@ -1395,7 +1395,7 @@ mod pages_footer_workflow_tests {
         event(&mut h, Event::PointerMoved(from + vec2(10.0, 0.0)));
         idle(&mut h, 2);
         assert!(
-            matches!(craft_ui_widgets::runtime::drag::active::<PageDrag>(&h.ctx).as_deref(), Some(PageDrag::Page(1))),
+            matches!(waraq_ui_widgets::runtime::drag::active::<PageDrag>(&h.ctx).as_deref(), Some(PageDrag::Page(1))),
             "actual app thumbnail drag source"
         );
         for n in 1..=5 {
@@ -1450,7 +1450,7 @@ mod pages_footer_workflow_tests {
         pointer(&mut h, p, true);
         h.state_mut().app.run("file.new", json!({"pages":3,"facingPages":true})).unwrap();
         let dir = tempfile::tempdir().unwrap();
-        h.state_mut().app.run("file.saveAs", json!({"path":dir.path().join("Other.designcraft")})).unwrap();
+        h.state_mut().app.run("file.saveAs", json!({"path":dir.path().join("Other.designwaraq")})).unwrap();
         crate::canvas::go_to_page(&mut h.state_mut().app, 0);
         idle(&mut h, 2);
         assert_eq!(crate::canvas::current_page(&h.state().app), Some(0));
@@ -1495,7 +1495,7 @@ mod pages_footer_workflow_tests {
         idle(&mut h, 2);
         click(&mut h, "Create new page");
         assert_eq!(count(&h), 4);
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         let mut empty = harness(app, false);
         let start = empty.state().app.session.journal.len();
         assert_eq!(empty.query_all_by_role(egui::accesskit::Role::Button).count(), 0);
@@ -1527,7 +1527,7 @@ mod pages_footer_workflow_tests {
             click(&mut h, "Edit page size");
             native_click(&mut h, "A4");
             let dir = tempfile::tempdir().unwrap();
-            let path = dir.path().join("صفحات & Seiten.designcraft");
+            let path = dir.path().join("صفحات & Seiten.designwaraq");
             h.state_mut().app.run("file.saveAs", json!({"path":path})).unwrap();
             let expected = sizes(&h);
             let saved = mark(&h).0;

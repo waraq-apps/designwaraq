@@ -13,7 +13,7 @@ const INDESIGN_CORNER_SIZE: f64 = 12.0;
 #[derive(Clone, Copy)]
 struct AnyTag;
 
-impl craft_xml::Pat for AnyTag {
+impl waraq_xml::Pat for AnyTag {
     fn matches(self, _: &str) -> bool {
         true
     }
@@ -28,7 +28,7 @@ fn svg_viewbox_size(data: &[u8]) -> Option<(f64, f64)> {
     if data.len() > 16 << 20 || data.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'<') {
         return None;
     }
-    let root = craft_xml::Options::default().first_start(data, AnyTag)?;
+    let root = waraq_xml::Options::default().first_start(data, AnyTag)?;
     if root.local() != "svg" {
         return None;
     }
@@ -47,14 +47,14 @@ fn svg_viewbox_size(data: &[u8]) -> Option<(f64, f64)> {
 
 impl<'r> Importer<'r> {
     pub(super) fn item(&mut self, e: &El, parent: Affine) -> Option<Item> {
-        let model_item = craft_idml::model::PageItem::from_el(&crate::xml::to_craft(e))?;
+        let model_item = waraq_idml::model::PageItem::from_el(&crate::xml::to_waraq(e))?;
         let tag = model_item.kind.name();
         let shape = match &model_item.kind {
-            craft_idml::model::ItemKind::Rectangle | craft_idml::model::ItemKind::TextFrame => Shape::Rectangle,
-            craft_idml::model::ItemKind::Oval => Shape::Oval,
-            craft_idml::model::ItemKind::Polygon => Shape::Polygon,
-            craft_idml::model::ItemKind::GraphicLine => Shape::GraphicLine,
-            craft_idml::model::ItemKind::Group => Shape::Group,
+            waraq_idml::model::ItemKind::Rectangle | waraq_idml::model::ItemKind::TextFrame => Shape::Rectangle,
+            waraq_idml::model::ItemKind::Oval => Shape::Oval,
+            waraq_idml::model::ItemKind::Polygon => Shape::Polygon,
+            waraq_idml::model::ItemKind::GraphicLine => Shape::GraphicLine,
+            waraq_idml::model::ItemKind::Group => Shape::Group,
             _ => return None,
         };
         let id = ItemId(self.alloc());
@@ -78,13 +78,13 @@ impl<'r> Importer<'r> {
                     .cloned()
                     .unwrap_or_else(|| names::style_name_in(OBJECT_BUILTINS, &unescape_id(r.trim_start_matches("ObjectStyle/"))))
             })
-            .unwrap_or_else(|| designcraft_doc::NO_OBJECT_STYLE.into());
+            .unwrap_or_else(|| designwaraq_doc::NO_OBJECT_STYLE.into());
         // Fill and stroke.
         if tag != "Group" {
             let style_chain = self.object_style_chain(e);
-            let fill_elements = std::iter::once(e).chain(style_chain.iter()).map(crate::xml::to_craft).collect::<Vec<_>>();
+            let fill_elements = std::iter::once(e).chain(style_chain.iter()).map(crate::xml::to_waraq).collect::<Vec<_>>();
             let fill_refs: Vec<_> = fill_elements.iter().collect();
-            let fill_values = craft_idml::model::FillValues::from_elements(&fill_refs);
+            let fill_values = waraq_idml::model::FillValues::from_elements(&fill_refs);
             if let Some(f) = fill_values.color.as_deref() {
                 it.fill.swatch = self.swatch_ref(f);
             }
@@ -126,8 +126,8 @@ impl<'r> Importer<'r> {
         if tag != "Group" {
             let style_chain = self.object_style_chain(e);
             let levels: Vec<&El> = std::iter::once(e).chain(style_chain.iter()).collect();
-            let corner_option = |n: &str| levels.iter().find_map(|s| craft_idml::model::Values::of(&crate::xml::to_craft(s)).corner_values(n).option);
-            let corner_radius = |n: &str| levels.iter().find_map(|s| craft_idml::model::Values::of(&crate::xml::to_craft(s)).corner_values(n).radius);
+            let corner_option = |n: &str| levels.iter().find_map(|s| waraq_idml::model::Values::of(&crate::xml::to_waraq(s)).corner_values(n).option);
+            let corner_radius = |n: &str| levels.iter().find_map(|s| waraq_idml::model::Values::of(&crate::xml::to_waraq(s)).corner_values(n).radius);
             let mut corners = CornerOptions::default();
             for (i, n) in crate::export::corner_names(&it.path).iter().enumerate() {
                 let shape = corner_option(n).as_deref().map(names::corner_in).unwrap_or_default();
@@ -140,7 +140,7 @@ impl<'r> Importer<'r> {
         }
         // Transparency.
         if let Some(t) = self.with_style(e, "TransparencySetting") {
-            let settings = craft_idml::model::TransparencySetting::from_el(&crate::xml::to_craft(&t));
+            let settings = waraq_idml::model::TransparencySetting::from_el(&crate::xml::to_waraq(&t));
             if let Some(o) = settings.opacity {
                 it.opacity = (o / 100.0).clamp(0.0, 1.0) as f32;
             }
@@ -166,19 +166,19 @@ impl<'r> Importer<'r> {
             self.object_export_option(&x, &mut it, model_item.self_id().unwrap_or("an item"));
         }
         // Type on a path.
-        if !matches!(&model_item.kind, craft_idml::model::ItemKind::TextFrame)
+        if !matches!(&model_item.kind, waraq_idml::model::ItemKind::TextFrame)
             && let Some(tp) = model_item.text_path()
         {
             let story_self = tp.parent_story().unwrap_or("n").to_string();
             if let Some(story) = self.story_ids.get(&story_self).copied() {
                 let options = TextFrameOptions {
-                    path: Some(designcraft_doc::PathType {
+                    path: Some(designwaraq_doc::PathType {
                         start: tp.start_bracket().unwrap_or(0.0).max(0.0),
                         // At (or past) the path's length it is the path's end: no end bracket.
                         end: tp
                             .end_bracket()
                             .filter(|e| e.is_finite() && *e >= 0.0)
-                            .filter(|e| *e < designcraft_geom::warp::PathWarp::new(&it.path.to_bezpath(), false).length() - 0.01),
+                            .filter(|e| *e < designwaraq_geom::warp::PathWarp::new(&it.path.to_bezpath(), false).length() - 0.01),
                         flip: tp.flipped(),
                         align: names::path_align_in(tp.alignment().unwrap_or("")),
                     }),
@@ -206,7 +206,7 @@ impl<'r> Importer<'r> {
             // for points off the axis, so its axis is compensated; a radial vector is a centre
             // and a radius point, so both just move back.
             let linear = |name: &str| {
-                designcraft_color::swatch::resolve_gradient(&self.swatches, name).is_some_and(|g| g.kind == designcraft_color::GradientKind::Linear)
+                designwaraq_color::swatch::resolve_gradient(&self.swatches, name).is_some_and(|g| g.kind == designwaraq_color::GradientKind::Linear)
             };
             if let Some(v) = it.fill.gradient_vector {
                 it.fill.gradient_vector = Some(unslant_gradient_vector(v, back, linear(&it.fill.swatch)));
@@ -221,7 +221,7 @@ impl<'r> Importer<'r> {
     /// Alt text and decoration from an `ObjectExportOption`, as InDesign writes them. Typed-in
     /// alt text (`SourceCustom`) is read; a decorative image (`SourceDecorativeImage`, or an
     /// artifact in tagged PDF) is an artifact with none. InDesign works out alt text from an image's
-    /// XMP metadata when it exports, which DesignCraft doesn't: such an item gets none, and a
+    /// XMP metadata when it exports, which DesignWaraq doesn't: such an item gets none, and a
     /// warning says so. `SourceXMLStructure`, InDesign's default, is no alt text of its own.
     fn object_export_option(&mut self, x: &El, it: &mut Item, who: &str) {
         let source = x.get("AltTextSourceType").unwrap_or_default();
@@ -244,7 +244,7 @@ impl<'r> Importer<'r> {
         }
     }
 
-    fn read_content(&mut self, e: &El, model_item: &craft_idml::model::PageItem, tag: &str, id: ItemId, item: &mut Item) {
+    fn read_content(&mut self, e: &El, model_item: &waraq_idml::model::PageItem, tag: &str, id: ItemId, item: &mut Item) {
         match tag {
             "TextFrame" => {
                 let mut story_self = model_item.parent_story().unwrap_or("n").to_string();
@@ -268,16 +268,16 @@ impl<'r> Importer<'r> {
                     options.column_rule_color = self.swatch_ref(&r);
                 }
                 if let Some(g) = self.with_style(e, "BaselineFrameGridOption") {
-                    let grid = craft_idml::model::BaselineFrameGridOption::from_el(&crate::xml::to_craft(&g));
+                    let grid = waraq_idml::model::BaselineFrameGridOption::from_el(&crate::xml::to_waraq(&g));
                     if grid.use_custom {
-                        options.baseline_grid = Some(designcraft_doc::FrameBaselineGrid {
+                        options.baseline_grid = Some(designwaraq_doc::FrameBaselineGrid {
                             start: grid.start,
                             increment: grid.increment,
                             relative_to: match grid.relative_to {
-                                craft_idml::model::BaselineFrameGridRelative::TopMargin => designcraft_doc::FrameGridRelative::TopMargin,
-                                craft_idml::model::BaselineFrameGridRelative::TopOfFrame => designcraft_doc::FrameGridRelative::TopOfFrame,
-                                craft_idml::model::BaselineFrameGridRelative::TopInset => designcraft_doc::FrameGridRelative::TopInset,
-                                craft_idml::model::BaselineFrameGridRelative::TopOfPage => designcraft_doc::FrameGridRelative::TopOfPage,
+                                waraq_idml::model::BaselineFrameGridRelative::TopMargin => designwaraq_doc::FrameGridRelative::TopMargin,
+                                waraq_idml::model::BaselineFrameGridRelative::TopOfFrame => designwaraq_doc::FrameGridRelative::TopOfFrame,
+                                waraq_idml::model::BaselineFrameGridRelative::TopInset => designwaraq_doc::FrameGridRelative::TopInset,
+                                waraq_idml::model::BaselineFrameGridRelative::TopOfPage => designwaraq_doc::FrameGridRelative::TopOfPage,
                             },
                         });
                     }
@@ -294,7 +294,7 @@ impl<'r> Importer<'r> {
                 let mut kids = Vec::new();
                 let outer = self.parent_layer.replace(item.layer);
                 for child in model_item.items() {
-                    let child = crate::xml::from_craft(child.to_el());
+                    let child = crate::xml::from_waraq(child.to_el());
                     if let Some(k) = self.item(&child, Affine::IDENTITY) {
                         kids.push(Arc::new(k));
                     }
@@ -306,21 +306,21 @@ impl<'r> Importer<'r> {
             }
             _ => {
                 if let Some(graphic) = model_item.graphics().next() {
-                    let graphic_xml = crate::xml::from_craft(graphic.to_el());
+                    let graphic_xml = crate::xml::from_waraq(graphic.to_el());
                     item.content = self.graphic(&graphic_xml, graphic);
                     let fill = self.image_fill(graphic);
                     if let Content::Graphic(gr) = &mut item.content {
                         gr.fill = fill;
                     }
                     if let (Some(ff), Content::Graphic(gr)) = (self.with_style(e, "FrameFittingOption"), &mut item.content) {
-                        let fitting = craft_idml::model::FrameFittingOption::from_el(&crate::xml::to_craft(&ff));
+                        let fitting = waraq_idml::model::FrameFittingOption::from_el(&crate::xml::to_waraq(&ff));
                         gr.crop = fitting.crop.map(|v| v.unwrap_or(0.0));
                         gr.fit_align = fitting.alignment.as_deref().map_or(4, names::anchor_in);
                         if fitting.auto_fit {
                             gr.auto_fit =
-                                fitting.fitting_on_empty_frame.as_deref().map_or(designcraft_doc::Fitting::FillProportionally, names::fitting_in);
-                            if gr.auto_fit == designcraft_doc::Fitting::None {
-                                gr.auto_fit = designcraft_doc::Fitting::FillProportionally;
+                                fitting.fitting_on_empty_frame.as_deref().map_or(designwaraq_doc::Fitting::FillProportionally, names::fitting_in);
+                            if gr.auto_fit == designwaraq_doc::Fitting::None {
+                                gr.auto_fit = designwaraq_doc::Fitting::FillProportionally;
                             }
                         }
                     }
@@ -344,7 +344,7 @@ impl<'r> Importer<'r> {
 
     /// The swatch applied to a placed image (`FillColor`, `FillTint`): it colours a greyscale or
     /// bitmap image. Black at 100% is how InDesign writes an image nobody coloured: no swatch.
-    fn image_fill(&mut self, graphic: &craft_idml::model::Graphic) -> Fill {
+    fn image_fill(&mut self, graphic: &waraq_idml::model::Graphic) -> Fill {
         let Some(r) = graphic.fill_color() else { return Fill::none() };
         let swatch = self.swatch_ref(r);
         let tint = tint(graphic.fill_tint()).unwrap_or(1.0);
@@ -354,14 +354,14 @@ impl<'r> Importer<'r> {
         Fill { swatch, tint, ..Fill::none() }
     }
 
-    fn graphic(&mut self, g: &El, model: &craft_idml::model::Graphic) -> Content {
-        let layer_options = model.layer_options().map(|options| designcraft_doc::GraphicLayerOptions {
+    fn graphic(&mut self, g: &El, model: &waraq_idml::model::Graphic) -> Content {
+        let layer_options = model.layer_options().map(|options| designwaraq_doc::GraphicLayerOptions {
             attributes: options.attributes.into_iter().collect(),
             layers: options.layers.into_iter().map(IntoIterator::into_iter).map(Iterator::collect).collect(),
             parents: options.parents,
         });
-        if layer_options.as_ref().is_some_and(designcraft_doc::GraphicLayerOptions::has_visibility_overrides) {
-            self.warnings.push(format!("graphic {}: {}", model.self_id().unwrap_or("(unnamed)"), designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING));
+        if layer_options.as_ref().is_some_and(designwaraq_doc::GraphicLayerOptions::has_visibility_overrides) {
+            self.warnings.push(format!("graphic {}: {}", model.self_id().unwrap_or("(unnamed)"), designwaraq_doc::GRAPHIC_LAYER_RENDERING_WARNING));
         }
         let gxf = Affine::new(model.item_transform());
         let [l, t, r, b] = model.bounds();
@@ -372,7 +372,7 @@ impl<'r> Importer<'r> {
         let clip = clipping_path(g, Affine::translate((-l, -t)));
         let uri = model.link().and_then(|link| link.uri()).map(uri_to_path);
         let graphic = |asset, size| {
-            Content::Graphic(designcraft_doc::Graphic {
+            Content::Graphic(designwaraq_doc::Graphic {
                 layer_options: layer_options.clone(),
                 asset,
                 size,
@@ -389,10 +389,10 @@ impl<'r> Importer<'r> {
         };
         let mut data = model.contents().unwrap_or_default();
         let pdf_attribute = model.pdf_attribute();
-        let page = pdf_attribute.as_ref().map(craft_idml::model::PdfAttribute::page_index).unwrap_or(0);
+        let page = pdf_attribute.as_ref().map(waraq_idml::model::PdfAttribute::page_index).unwrap_or(0);
         // Where the box sits on the page needs the PDF parsed: the engine finds it after import.
         let pdf_crop =
-            pdf_attribute.as_ref().and_then(craft_idml::model::PdfAttribute::crop).map_or(designcraft_doc::PdfCrop::Crop, names::pdf_crop_in);
+            pdf_attribute.as_ref().and_then(waraq_idml::model::PdfAttribute::crop).map_or(designwaraq_doc::PdfCrop::Crop, names::pdf_crop_in);
         let mut read_from = None;
         if data.is_empty()
             && let Some(p) = &uri
@@ -417,7 +417,7 @@ impl<'r> Importer<'r> {
         // file can't be read; the engine makes one from the bytes when there is none.
         let proxy = read_from.as_ref().and(stored_preview).and_then(|p| {
             let (mime, px) = sniff_image(p);
-            Some(designcraft_doc::Proxy { mime: mime?.to_string(), pixels: px?, data: designcraft_doc::AssetData::embedded(Arc::clone(p)) })
+            Some(designwaraq_doc::Proxy { mime: mime?.to_string(), pixels: px?, data: designwaraq_doc::AssetData::embedded(Arc::clone(p)) })
         });
         // InDesign draws a viewBox-only SVG at one unit to the point: its GraphicBounds are the
         // art's bounds, which can overhang the viewBox, so they must not size the viewBox.
@@ -440,7 +440,7 @@ impl<'r> Importer<'r> {
                 name,
                 mime,
                 link: link_path,
-                data: designcraft_doc::AssetData::embedded(preview.cloned().unwrap_or_else(|| Arc::new(data))),
+                data: designwaraq_doc::AssetData::embedded(preview.cloned().unwrap_or_else(|| Arc::new(data))),
                 pixels,
                 pdf_crop,
                 proxy,
@@ -457,8 +457,8 @@ impl<'r> Importer<'r> {
 /// A graphic's `ClippingPathSettings` with its saved geometry, moved into graphic space by
 /// `to_graphic`. `None` for type None, an unknown type, or no geometry (the outline is never
 /// traced here).
-fn clipping_path(g: &El, to_graphic: Affine) -> Option<Arc<designcraft_doc::ClippingPath>> {
-    let settings = craft_idml::model::ClippingPathValues::from_graphic(&crate::xml::to_craft(g), designcraft_doc::MAX_CLIP_ANCHORS)?;
+fn clipping_path(g: &El, to_graphic: Affine) -> Option<Arc<designwaraq_doc::ClippingPath>> {
+    let settings = waraq_idml::model::ClippingPathValues::from_graphic(&crate::xml::to_waraq(g), designwaraq_doc::MAX_CLIP_ANCHORS)?;
     let kind = names::clipping_kind_in(settings.clipping_type.as_deref().unwrap_or("None"))?;
     let mut path = path_from_model(settings.geometry);
     path.subpaths.retain(|sp| sp.anchors.len() > 1 && sp.anchors.iter().all(|a| a.p.is_finite() && a.h_in.is_finite() && a.h_out.is_finite()));
@@ -466,7 +466,7 @@ fn clipping_path(g: &El, to_graphic: Affine) -> Option<Arc<designcraft_doc::Clip
         return None;
     }
     path.transform(to_graphic);
-    let mut c = designcraft_doc::ClippingPath::new(kind, path);
+    let mut c = designwaraq_doc::ClippingPath::new(kind, path);
     c.invert = settings.invert.unwrap_or(false);
     c.include_inside_edges = settings.include_inside_edges.unwrap_or(false);
     c.restrict_to_frame = settings.restrict_to_frame.unwrap_or(false);
@@ -544,7 +544,7 @@ fn unslant_gradient_vector([x0, y0, x1, y1]: [f64; 4], back: Affine, linear: boo
     [a.x, a.y, a.x + k * ex, a.y + k * ey]
 }
 
-fn path_from_model(geometry: craft_idml::model::PathGeometry) -> PathData {
+fn path_from_model(geometry: waraq_idml::model::PathGeometry) -> PathData {
     let subpaths = geometry
         .paths
         .into_iter()
@@ -574,11 +574,11 @@ const MAX_WRAP_PATH_ANCHORS: usize = 4096;
 /// point, or no points at all.
 fn wrap_path_of(pg: &El) -> std::result::Result<PathData, &'static str> {
     let geometry =
-        craft_idml::model::PathGeometry::try_from_el_capped(&crate::xml::to_craft(pg), MAX_WRAP_PATH_ANCHORS).map_err(|error| match error {
-            craft_idml::model::PathGeometryError::TooManyPoints => "too many points",
-            craft_idml::model::PathGeometryError::MissingAnchor => "point without an anchor",
-            craft_idml::model::PathGeometryError::MalformedPoint => "malformed or non-finite point",
-            craft_idml::model::PathGeometryError::NonFinitePoint => "malformed or non-finite point",
+        waraq_idml::model::PathGeometry::try_from_el_capped(&crate::xml::to_waraq(pg), MAX_WRAP_PATH_ANCHORS).map_err(|error| match error {
+            waraq_idml::model::PathGeometryError::TooManyPoints => "too many points",
+            waraq_idml::model::PathGeometryError::MissingAnchor => "point without an anchor",
+            waraq_idml::model::PathGeometryError::MalformedPoint => "malformed or non-finite point",
+            waraq_idml::model::PathGeometryError::NonFinitePoint => "malformed or non-finite point",
         })?;
     let path = path_from_model(geometry);
     if path.subpaths.is_empty() {

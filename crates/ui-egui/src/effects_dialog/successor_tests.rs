@@ -22,8 +22,8 @@ fn st<'a>(h: &'a mut egui_kittest::Harness<'static, DesignApp>) -> &'a mut Desig
     h.state_mut()
 }
 
-fn fx(h: &egui_kittest::Harness<'static, DesignApp>, id: u64) -> designcraft_doc::Effects {
-    h.state().session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().effects.clone()
+fn fx(h: &egui_kittest::Harness<'static, DesignApp>, id: u64) -> designwaraq_doc::Effects {
+    h.state().session.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().effects.clone()
 }
 
 /// The effects dialog the menu command `command` opens, in the real host.
@@ -101,7 +101,7 @@ fn effects_form_opens_on_the_chosen_effect_previews_and_applies_once() {
     let e = fx(&h, id);
     assert!(e.inner_shadow.on && e.inner_shadow.size == 9.0);
     assert_eq!(undo(&h), u0 + 1, "one undo step");
-    assert!((h.state().session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().opacity - 0.8).abs() < 1e-6);
+    assert!((h.state().session.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().opacity - 0.8).abs() < 1e-6);
     st(&mut h).run("edit.undo", json!({})).unwrap();
     assert!(!fx(&h, id).inner_shadow.on);
 }
@@ -123,7 +123,7 @@ fn effects_form_shadows_and_glows_have_a_blend_mode() {
     assert!(h.state().ui.dialog.is_none());
     let e = fx(&h, id);
     assert!(e.outer_glow.on);
-    assert_eq!(e.outer_glow.mode, designcraft_color::BlendMode::Normal);
+    assert_eq!(e.outer_glow.mode, designwaraq_color::BlendMode::Normal);
 }
 
 /// The angle control of the open dialog: the node named like `Angle` that can be turned (a slider or a spin button).

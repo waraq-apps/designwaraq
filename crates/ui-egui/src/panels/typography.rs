@@ -76,7 +76,7 @@ const SWITCH_SECTIONS: &[&[Switch]] = &[LIGATURES, ALTERNATES, FRACTION_AND_ORDI
 /// The character format's on/off features (`otf::TOGGLES`) no other section shows, so each one the
 /// character style dialog and IDML carry has a control here too.
 fn other_toggles() -> Vec<Switch> {
-    designcraft_doc::otf::TOGGLES
+    designwaraq_doc::otf::TOGGLES
         .iter()
         .filter(|(tag, ..)| !SWITCH_SECTIONS.iter().any(|section| section.iter().any(|(t, _)| t == tag)))
         .map(|(tag, label, _)| (*tag, *label))
@@ -174,7 +174,7 @@ impl Controls {
 }
 
 pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::runtime::env::{Direction, with_env};
+    use waraq_ui_widgets::runtime::env::{Direction, with_env};
 
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     with_env(ui, |scope| scope.direction = Some(direction), |ui| show_contents(app, ui));
@@ -182,9 +182,9 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 
 /// A line of the panel's own text: a message, or the panel's title when `strong`.
 fn note(ui: &mut egui::Ui, text: &str, strong: bool) {
-    use craft_ui_widgets::contract::{Props as _, Show as _, Sizing};
-    use craft_ui_widgets::display::Text;
-    use craft_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::contract::{Props as _, Show as _, Sizing};
+    use waraq_ui_widgets::display::Text;
+    use waraq_ui_widgets::style::TypeRole;
 
     let text = Text::new(text.to_owned()).sizing(Sizing::FillWidth);
     if strong {
@@ -221,8 +221,8 @@ fn show_contents(app: &mut DesignApp, ui: &mut egui::Ui) {
         section(ui, &lang, "Capitals", |ui| choices(&controls, ui, &lang, &offered, CAPITALS, changes));
         section(ui, &lang, "Other Features", |ui| switches(&controls, ui, &lang, &offered, &other_toggles(), changes));
     };
-    use craft_ui_widgets::contract::{Props as _, Scroll, ShowContainer as _};
-    use craft_ui_widgets::layout_components::Stack;
+    use waraq_ui_widgets::contract::{Props as _, Scroll, ShowContainer as _};
+    use waraq_ui_widgets::layout_components::Stack;
 
     // Less than the group's room by a margin, so the last row does not touch the window's edge.
     let room = (ui.available_height() - 8.0).max(0.0);
@@ -232,8 +232,8 @@ fn show_contents(app: &mut DesignApp, ui: &mut egui::Ui) {
 
 /// A collapsible section, open at first. Its body runs only when it has something to show.
 fn section(ui: &mut egui::Ui, lang: &str, title: &str, mut body: impl FnMut(&mut egui::Ui)) {
-    use craft_ui_panels::sections::Section;
-    use craft_ui_widgets::contract::{Props as _, ShowContainer as _};
+    use waraq_ui_panels::sections::Section;
+    use waraq_ui_widgets::contract::{Props as _, ShowContainer as _};
 
     Section::new(crate::i18n::tr(lang, title).to_owned()).id_salt(("typography-section", title)).show(ui, |ui, _| body(ui));
 }
@@ -242,11 +242,11 @@ fn section(ui: &mut egui::Ui, lang: &str, title: &str, mut body: impl FnMut(&mut
 /// it does, italic when only some of the selection's fonts offer it. Returns the state to set when
 /// clicked.
 fn tri_checkbox(controls: &Controls, ui: &mut egui::Ui, key: &str, text: &str, feature: Feature) -> Option<bool> {
-    use craft_behavior::Mixed;
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{Bind, FieldLayout, LabelKind, Props as _, Show as _, ShowContainer as _, SideLabel};
-    use craft_ui_widgets::display::Text;
-    use craft_ui_widgets::layout_components::Row;
+    use waraq_behavior::Mixed;
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{Bind, FieldLayout, LabelKind, Props as _, Show as _, ShowContainer as _, SideLabel};
+    use waraq_ui_widgets::display::Text;
+    use waraq_ui_widgets::layout_components::Row;
 
     let value = match feature.applied {
         Covered::Some => Mixed::Mixed,
@@ -395,7 +395,7 @@ mod tests {
     /// A Typography panel over "office" (all selected), its fonts installed before the first frame, on a context that has
     /// the framework's runtime installed.
     fn harness() -> Harness<'static, DesignApp> {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "office 1024", "caret": true})).unwrap();
         app.run("edit.selectAll", json!({})).unwrap();
@@ -439,7 +439,7 @@ mod tests {
 
     /// Every `OTFFigureStyle` the stories' IDML export writes is `expected`.
     fn assert_idml_figures(h: &Harness<'static, DesignApp>, expected: &str, why: &str) {
-        let idml = designcraft_idml::export_idml(&h.state().session.active().unwrap().doc);
+        let idml = designwaraq_idml::export_idml(&h.state().session.active().unwrap().doc);
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(idml)).unwrap();
         let mut stories = String::new();
         for i in 0..z.len() {
@@ -456,7 +456,7 @@ mod tests {
     fn every_character_format_toggle_has_a_control() {
         let mut tags: Vec<&str> = SWITCH_SECTIONS.iter().flat_map(|s| s.iter().map(|(t, _)| *t)).collect();
         tags.extend(other_toggles().iter().map(|(t, _)| *t));
-        for (tag, ..) in designcraft_doc::otf::TOGGLES {
+        for (tag, ..) in designwaraq_doc::otf::TOGGLES {
             assert!(tags.contains(tag), "{tag} has no Typography panel control");
         }
         assert_eq!(tags.len(), tags.iter().collect::<std::collections::BTreeSet<_>>().len(), "a feature shown twice: {tags:?}");
@@ -507,7 +507,7 @@ mod tests {
 #[cfg(test)]
 mod framework_controls_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded};
     use egui::{Event, Key, Modifiers, PointerButton, vec2};
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT, Queryable};
@@ -519,7 +519,7 @@ mod framework_controls_tests {
     }
 
     fn text_app() -> (DesignApp, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "office 1024", "caret": true})).unwrap();
         app.run("edit.selectAll", json!({})).unwrap();
@@ -537,7 +537,7 @@ mod framework_controls_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -576,7 +576,7 @@ mod framework_controls_tests {
         }
         let mut checked = std::collections::BTreeSet::new();
         for label in &labels {
-            for c in label.chars().filter(|c| designcraft_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
+            for c in label.chars().filter(|c| designwaraq_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
                 assert!(face.covers(c), "{family} lacks real Typography glyph U+{:04X} from {label}", u32::from(c));
                 checked.insert(c);
             }
@@ -612,7 +612,7 @@ mod framework_controls_tests {
                     }
                 }
                 let region = ui.scope_id();
-                let (_, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
+                let (_, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
                 if recorded.is_some() {
                     state.recorded = recorded;
                 }

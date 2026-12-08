@@ -1,4 +1,4 @@
-//! File › Print: the pages go to a printer through the system print spooler (craft-print), as PDF.
+//! File › Print: the pages go to a printer through the system print spooler (waraq-print), as PDF.
 
 use serde_json::{Value, json};
 
@@ -33,7 +33,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 fn printers() -> Value {
-    let printers = craft_print::printers();
+    let printers = waraq_print::printers();
     let default = printers.iter().find(|p| p.default).map(|p| p.name.clone());
     let names: Vec<_> = printers.into_iter().map(|p| p.name).collect();
     json!({"printers": names, "default": default})
@@ -44,7 +44,7 @@ fn printer_options(_s: &mut Session, p: &Value) -> Result<Value> {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .ok_or_else(|| bad("file.printerOptions", "`printer` must be a non-empty printer name"))?;
-    let options: Vec<Value> = craft_print::printer_options(printer)
+    let options: Vec<Value> = waraq_print::printer_options(printer)
         .into_iter()
         .map(|opt| {
             let choices: Vec<Value> = opt.choices.into_iter().map(|(value, label)| json!({"value": value, "label": label})).collect();
@@ -98,13 +98,13 @@ fn bool_opt(p: &Value, key: &str, default: bool) -> Result<bool> {
     }
 }
 
-/// Validates a CUPS PPD option through `craft-print`'s own `lp_args` filter so the keyword
-/// grammar stays in one place (`craft-print`'s `is_ppd_keyword` is private).
-fn craft_print_accepts_driver_option(base_args: &[String], key: &str, value: &str) -> bool {
-    let probe = craft_print::Job { options: vec![(key.to_string(), value.to_string())], ..craft_print::Job::default() };
+/// Validates a CUPS PPD option through `waraq-print`'s own `lp_args` filter so the keyword
+/// grammar stays in one place (`waraq-print`'s `is_ppd_keyword` is private).
+fn waraq_print_accepts_driver_option(base_args: &[String], key: &str, value: &str) -> bool {
+    let probe = waraq_print::Job { options: vec![(key.to_string(), value.to_string())], ..waraq_print::Job::default() };
     let expected = format!("{key}={value}");
     let base_count = base_args.iter().filter(|arg| *arg == &expected).count();
-    let probe_count = craft_print::lp_args(&probe).into_iter().filter(|arg| arg == &expected).count();
+    let probe_count = waraq_print::lp_args(&probe).into_iter().filter(|arg| arg == &expected).count();
     probe_count > base_count
 }
 
@@ -142,25 +142,25 @@ impl PageOrder {
     }
 }
 
-fn build_job(p: &Value, title: String, backend: Option<craft_print::Backend>) -> Result<craft_print::Job> {
+fn build_job(p: &Value, title: String, backend: Option<waraq_print::Backend>) -> Result<waraq_print::Job> {
     let copies = p.get("copies").and_then(Value::as_u64).unwrap_or(1).clamp(1, 999) as u32;
     let collate = bool_opt(p, "collate", true)?;
     let duplex = match p.get("duplex") {
         None | Some(Value::Null) => None,
         Some(Value::String(s)) => match s.as_str() {
             "default" => None,
-            "off" => Some(craft_print::Duplex::Off),
-            "longEdge" => Some(craft_print::Duplex::LongEdge),
-            "shortEdge" => Some(craft_print::Duplex::ShortEdge),
+            "off" => Some(waraq_print::Duplex::Off),
+            "longEdge" => Some(waraq_print::Duplex::LongEdge),
+            "shortEdge" => Some(waraq_print::Duplex::ShortEdge),
             _ => return Err(bad("file.print", format!("unknown `duplex` `{s}` (default, off, longEdge, shortEdge)"))),
         },
         Some(_) => return Err(bad("file.print", "`duplex` must be a string (default, off, longEdge, shortEdge)")),
     };
     let scaling = match p.get("scaling") {
-        None | Some(Value::Null) => craft_print::Scaling::ShrinkToFit,
+        None | Some(Value::Null) => waraq_print::Scaling::ShrinkToFit,
         Some(Value::String(s)) => match s.as_str() {
-            "shrinkToFit" => craft_print::Scaling::ShrinkToFit,
-            "exact" => craft_print::Scaling::Exact,
+            "shrinkToFit" => waraq_print::Scaling::ShrinkToFit,
+            "exact" => waraq_print::Scaling::Exact,
             _ => return Err(bad("file.print", format!("unknown `scaling` `{s}` (shrinkToFit, exact)"))),
         },
         Some(_) => return Err(bad("file.print", "`scaling` must be a string (shrinkToFit, exact)")),
@@ -172,22 +172,22 @@ fn build_job(p: &Value, title: String, backend: Option<craft_print::Backend>) ->
             if map.len() > MAX_DRIVER_OPTIONS {
                 return Err(bad("file.print", format!("too many `driverOptions` (max {MAX_DRIVER_OPTIONS})")));
             }
-            if !map.is_empty() && backend != Some(craft_print::Backend::Cups) {
+            if !map.is_empty() && backend != Some(waraq_print::Backend::Cups) {
                 return Err(bad("file.print", "`driverOptions` (CUPS PPD options) is only supported on CUPS backends"));
             }
-            let base_args = if map.is_empty() { Vec::new() } else { craft_print::lp_args(&craft_print::Job::default()) };
+            let base_args = if map.is_empty() { Vec::new() } else { waraq_print::lp_args(&waraq_print::Job::default()) };
             let mut opts: Vec<(String, String)> = Vec::with_capacity(map.len());
             for (key, value) in map {
                 let Some(val) = value.as_str() else {
                     return Err(bad("file.print", format!("`driverOptions.{key}` must be a string")));
                 };
-                if craft_print::HANDLED_OPTIONS.iter().any(|h| h.eq_ignore_ascii_case(key)) {
+                if waraq_print::HANDLED_OPTIONS.iter().any(|h| h.eq_ignore_ascii_case(key)) {
                     return Err(bad("file.print", format!("`driverOptions` cannot set `{key}` (use the dedicated print option instead)")));
                 }
                 if opts.iter().any(|(seen, _)| seen.eq_ignore_ascii_case(key)) {
                     return Err(bad("file.print", format!("duplicate `driverOptions` key `{key}`")));
                 }
-                if !craft_print_accepts_driver_option(&base_args, key, val) {
+                if !waraq_print_accepts_driver_option(&base_args, key, val) {
                     return Err(bad("file.print", format!("invalid PPD option `{key}={val}`")));
                 }
                 opts.push((key.clone(), val.to_string()));
@@ -196,7 +196,7 @@ fn build_job(p: &Value, title: String, backend: Option<craft_print::Backend>) ->
         }
         Some(_) => return Err(bad("file.print", "`driverOptions` must be an object of PPD keyword strings")),
     };
-    Ok(craft_print::Job {
+    Ok(waraq_print::Job {
         printer: str_param(p, "printer").map(str::to_string),
         copies,
         collate,
@@ -205,7 +205,7 @@ fn build_job(p: &Value, title: String, backend: Option<craft_print::Backend>) ->
         grayscale,
         title,
         options,
-        ..craft_print::Job::default()
+        ..waraq_print::Job::default()
     })
 }
 
@@ -216,28 +216,28 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
         let opts = super::export::options(p, page_count)?;
         let order = PageOrder::parse(p)?;
         order.apply(opts.pages.as_deref(), page_count)?;
-        let _ = build_job(p, String::new(), craft_print::backend())?;
+        let _ = build_job(p, String::new(), waraq_print::backend())?;
         Err(bad("file.print", "printing isn't available on the web: export a PDF and print it"))
     }
     #[cfg(not(target_arch = "wasm32"))]
-    print_with(s, p, craft_print::submit)
+    print_with(s, p, waraq_print::submit)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn print_with(
     s: &mut Session,
     p: &Value,
-    submit: impl FnMut(&[u8], &craft_print::Job) -> std::result::Result<String, craft_print::Error>,
+    submit: impl FnMut(&[u8], &waraq_print::Job) -> std::result::Result<String, waraq_print::Error>,
 ) -> Result<Value> {
-    print_with_backend(s, p, craft_print::backend(), submit)
+    print_with_backend(s, p, waraq_print::backend(), submit)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn print_with_backend(
     s: &mut Session,
     p: &Value,
-    backend: Option<craft_print::Backend>,
-    mut submit: impl FnMut(&[u8], &craft_print::Job) -> std::result::Result<String, craft_print::Error>,
+    backend: Option<waraq_print::Backend>,
+    mut submit: impl FnMut(&[u8], &waraq_print::Job) -> std::result::Result<String, waraq_print::Error>,
 ) -> Result<Value> {
     let d = &s.doc()?.doc;
     let page_count = d.page_count();
@@ -274,7 +274,7 @@ fn print_with_backend(
             o.insert("pages".into(), json!(pages.iter().map(|p| p.saturating_add(1)).collect::<Vec<_>>()));
         }
         let pdf = super::export::pdf_export(s, &params)?;
-        let command = craft_print::command_preview(&job).map_err(|e| bad("file.print", e.to_string()))?;
+        let command = waraq_print::command_preview(&job).map_err(|e| bad("file.print", e.to_string()))?;
         total_pages += resolved_pages.as_ref().or(opts.pages.as_ref()).map_or(page_count, Vec::len);
         total_bytes += pdf.bytes.len();
         for w in pdf.warnings {
@@ -309,7 +309,7 @@ mod tests {
         let r = s.execute("file.print", &json!({"printer": "Office", "copies": 2, "pages": "2-3", "dryRun": true})).unwrap();
         assert_eq!(r["pages"], 2);
         let command: Vec<&str> = r["command"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
-        if craft_print::backend() == Some(craft_print::Backend::Cups) {
+        if waraq_print::backend() == Some(waraq_print::Backend::Cups) {
             assert_eq!(&command[..5], ["lp", "-d", "Office", "-n", "2"]);
             assert!(command.contains(&"print-scaling=auto-fit"));
             assert!(!command.iter().any(|a| a.starts_with("sides=")));
@@ -352,15 +352,15 @@ mod tests {
             assert_eq!(job.printer.as_deref(), Some("Press"));
             assert_eq!(job.copies, 3);
             assert!(!job.collate);
-            assert_eq!(job.duplex, Some(craft_print::Duplex::ShortEdge));
-            assert_eq!(job.scaling, craft_print::Scaling::Exact);
+            assert_eq!(job.duplex, Some(waraq_print::Duplex::ShortEdge));
+            assert_eq!(job.scaling, waraq_print::Scaling::Exact);
             assert!(job.grayscale);
             assert!(job.options.is_empty());
             Ok("ok".into())
         })
         .unwrap();
         let command: Vec<&str> = r["command"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
-        if craft_print::backend() == Some(craft_print::Backend::Cups) {
+        if waraq_print::backend() == Some(waraq_print::Backend::Cups) {
             assert!(command.contains(&"collate=false"));
             assert!(command.contains(&"sides=two-sided-short-edge"));
             assert!(command.contains(&"fit-to-page=false"));
@@ -378,9 +378,9 @@ mod tests {
             "driverOptions": {"InputSlot": "Tray2", "MediaType": "Glossy"}
         });
         let mut captured_lp = Vec::new();
-        print_with_backend(&mut s, &cups_params, Some(craft_print::Backend::Cups), |_pdf, job| {
+        print_with_backend(&mut s, &cups_params, Some(waraq_print::Backend::Cups), |_pdf, job| {
             assert_eq!(job.options, vec![("InputSlot".to_string(), "Tray2".to_string()), ("MediaType".to_string(), "Glossy".to_string())]);
-            captured_lp = craft_print::lp_args(job);
+            captured_lp = waraq_print::lp_args(job);
             Ok("ok".into())
         })
         .unwrap();
@@ -393,7 +393,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"pages": 2})).unwrap();
         let with_ppd = json!({"printer": "Office", "driverOptions": {"InputSlot": "Tray2"}});
-        for backend in [Some(craft_print::Backend::WindowsPdf), None] {
+        for backend in [Some(waraq_print::Backend::WindowsPdf), None] {
             let err = print_with_backend(&mut s, &with_ppd, backend, |_, _| panic!("non-CUPS backend must refuse driverOptions before submission"))
                 .unwrap_err()
                 .to_string();
@@ -428,7 +428,7 @@ mod tests {
         .unwrap();
         let mut heights = Vec::new();
         let r = print_with(&mut s, &json!({"sequence": "even", "reverseOrder": true}), |pdf, _| {
-            heights = designcraft_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
+            heights = designwaraq_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
             Ok("ok".into())
         })
         .unwrap();
@@ -437,7 +437,7 @@ mod tests {
 
         heights.clear();
         let r = print_with(&mut s, &json!({"pages": "1-3", "sequence": "odd"}), |pdf, _| {
-            heights = designcraft_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
+            heights = designwaraq_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
             Ok("ok".into())
         })
         .unwrap();
@@ -471,7 +471,7 @@ mod tests {
             json!({"driverOptions": {"pagesize": "A4"}}),
             json!({"driverOptions": {"InputSlot": "Tray1", "inputslot": "Tray2"}}),
         ] {
-            let res = print_with_backend(&mut s, &bad_params, Some(craft_print::Backend::Cups), |_, _| {
+            let res = print_with_backend(&mut s, &bad_params, Some(waraq_print::Backend::Cups), |_, _| {
                 panic!("invalid params must not spool: {bad_params}")
             });
             assert!(res.is_err(), "expected error for {bad_params}");
@@ -498,13 +498,13 @@ mod tests {
             assert_eq!(job.copies, 2);
             assert_eq!(job.duplex, None);
             assert!(!job.grayscale);
-            assert_eq!(job.scaling, craft_print::Scaling::ShrinkToFit);
+            assert_eq!(job.scaling, waraq_print::Scaling::ShrinkToFit);
             assert!(!job.title.is_empty());
             Ok("request id is Office-1".into())
         })
         .unwrap();
         assert_eq!(r["pages"], 2);
-        let refusal = print_with(&mut s, &params, |_, _| Err(craft_print::Error::Spool("printer offline".into()))).unwrap_err();
+        let refusal = print_with(&mut s, &params, |_, _| Err(waraq_print::Error::Spool("printer offline".into()))).unwrap_err();
         assert!(refusal.to_string().contains("printer offline"));
         print_with(&mut s, &json!({"dryRun": true}), |_, _| panic!("dry runs must not spool")).unwrap();
         assert!(print_with(&mut s, &json!({"pages": "9"}), |_, _| panic!("invalid ranges must not spool")).is_err());
@@ -548,7 +548,7 @@ mod tests {
         s.execute("layout.createAlternate", &json!({"name": "Wide", "width": 900, "height": 600})).unwrap();
         let mut sent = Vec::new();
         let r = print_with(&mut s, &json!({"layouts": ["Wide"]}), |pdf, job| {
-            sent.push((designcraft_render::pdf_page_count(pdf), job.title.clone()));
+            sent.push((designwaraq_render::pdf_page_count(pdf), job.title.clone()));
             Ok(String::new())
         })
         .unwrap();
@@ -556,7 +556,7 @@ mod tests {
         assert_eq!(sent, [(Some(2), "Mag".to_string())]);
         sent.clear();
         let r = print_with(&mut s, &json!({"layouts": [], "separateJobs": true}), |pdf, job| {
-            sent.push((designcraft_render::pdf_page_count(pdf), job.title.clone()));
+            sent.push((designwaraq_render::pdf_page_count(pdf), job.title.clone()));
             Ok(String::new())
         })
         .unwrap();

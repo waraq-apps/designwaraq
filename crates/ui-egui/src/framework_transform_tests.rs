@@ -1,4 +1,4 @@
-//! Properties › Transform's X/Y/W/H on the craft UI framework, in the real section of a real document, driven with
+//! Properties › Transform's X/Y/W/H on the waraq UI framework, in the real section of a real document, driven with
 //! real pointer and key events.
 //!
 //! One scenario matters here: a person types a width into the framework's field, the panel's own `transform.set` runs,
@@ -13,7 +13,7 @@
 
 use crate::DesignApp;
 use crate::panels::sel_info;
-use designcraft_geom::Rect;
+use designwaraq_geom::Rect;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
@@ -24,15 +24,15 @@ use serde_json::json;
 /// The rulers are in points, so a bare number typed into a field is points (the framework shows the
 /// document's own unit); the reference point is the panel's default, the top-left corner, so a width
 /// leaves the left edge where it is.
-fn app_with_frame() -> (DesignApp, designcraft_doc::ItemId) {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+fn app_with_frame() -> (DesignApp, designwaraq_doc::ItemId) {
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"title": "Transform"})).expect("a new document");
     {
         let st = app.session.doc_mut().expect("a document");
         let doc = std::sync::Arc::make_mut(&mut st.doc);
-        (doc.settings.horizontal_units, doc.settings.vertical_units) = (designcraft_geom::Unit::Points, designcraft_geom::Unit::Points);
+        (doc.settings.horizontal_units, doc.settings.vertical_units) = (designwaraq_geom::Unit::Points, designwaraq_geom::Unit::Points);
     }
-    let id = designcraft_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
+    let id = designwaraq_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
     app.run("selection.set", json!({"ids": [id.0]})).expect("the frame is selected");
     assert_eq!(app.ui.ref_point, 0, "the panel's reference point is the top-left corner");
     (app, id)
@@ -92,7 +92,7 @@ fn type_value(h: &mut Harness<'_, DesignApp>, rect: egui::Rect, text: &str) {
 }
 
 /// The selected frame's bounds, from the document itself.
-fn bounds(h: &Harness<'_, DesignApp>, id: designcraft_doc::ItemId) -> Rect {
+fn bounds(h: &Harness<'_, DesignApp>, id: designwaraq_doc::ItemId) -> Rect {
     h.state().session.doc().expect("a document").doc.item(id).expect("the frame").bounds()
 }
 
@@ -156,7 +156,7 @@ fn a_unit_the_number_field_cannot_name_is_typed_in_the_apps_own_spelling() {
     {
         let st = app.session.doc_mut().expect("a document");
         let doc = std::sync::Arc::make_mut(&mut st.doc);
-        doc.settings.horizontal_units = designcraft_geom::Unit::Ciceros;
+        doc.settings.horizontal_units = designwaraq_geom::Unit::Ciceros;
     }
     let mut h = properties_harness(app);
     assert_eq!(h.state().framework_fields.len(), 4, "the framework draws the four fields for ciceros too: {:?}", h.state().framework_fields);
@@ -167,7 +167,7 @@ fn a_unit_the_number_field_cannot_name_is_typed_in_the_apps_own_spelling() {
     let steps = undo_steps(&h);
     let field = field_rect(&h, "width");
     type_value(&mut h, field, "10");
-    let expected = designcraft_geom::units::parse_measure("10", designcraft_geom::Unit::Ciceros).expect("ten ciceros");
+    let expected = designwaraq_geom::units::parse_measure("10", designwaraq_geom::Unit::Ciceros).expect("ten ciceros");
     let after = bounds(&h, id);
     assert!((after.width() - expected).abs() < 1e-3, "a bare number is ciceros, as the app reads it: {after:?} (want {expected} pt)");
     assert_eq!(undo_steps(&h) - steps, 1, "one gesture, one undo step ({steps} → {})", undo_steps(&h));
@@ -179,7 +179,7 @@ fn a_pica_document_reads_the_apps_pica_spelling() {
     {
         let st = app.session.doc_mut().expect("a document");
         let doc = std::sync::Arc::make_mut(&mut st.doc);
-        (doc.settings.horizontal_units, doc.settings.vertical_units) = (designcraft_geom::Unit::Picas, designcraft_geom::Unit::Picas);
+        (doc.settings.horizontal_units, doc.settings.vertical_units) = (designwaraq_geom::Unit::Picas, designwaraq_geom::Unit::Picas);
     }
     let mut h = properties_harness(app);
     let before = bounds(&h, id);
@@ -261,7 +261,7 @@ fn arrow_keys_step_a_picas_field_by_a_point_and_shift_by_ten() {
     {
         let st = app.session.doc_mut().expect("a document");
         let doc = std::sync::Arc::make_mut(&mut st.doc);
-        (doc.settings.horizontal_units, doc.settings.vertical_units) = (designcraft_geom::Unit::Picas, designcraft_geom::Unit::Picas);
+        (doc.settings.horizontal_units, doc.settings.vertical_units) = (designwaraq_geom::Unit::Picas, designwaraq_geom::Unit::Picas);
     }
     let mut h = properties_harness(app);
     let at = field_rect(&h, "width").center();
@@ -296,7 +296,7 @@ fn an_emptied_picas_field_unsets_a_value_that_may_be_unset() {
                 let n = crate::framework_transform::Number::new(
                     "Space",
                     Some(6.0),
-                    crate::framework_transform::Quantity::Length(designcraft_geom::Unit::Picas),
+                    crate::framework_transform::Quantity::Length(designwaraq_geom::Unit::Picas),
                 );
                 let n = if ignorable { n.ignore("Ignore") } else { n };
                 let at = egui::Rect::from_min_size(egui::pos2(10.0, 10.0), vec2(120.0, 22.0));

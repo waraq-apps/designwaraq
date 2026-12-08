@@ -10,7 +10,7 @@ use egui::vec2;
 
 #[test]
 fn double_clicking_a_parent_shows_that_parent() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     for prefix in ["B", "C", "D"] {
         app.run("layout.parents.new", json!({"prefix": prefix})).unwrap();
@@ -32,9 +32,9 @@ fn double_clicking_a_parent_shows_that_parent() {
     let app = &h.state().app;
     assert!(app.session.active().unwrap().editing_parents);
     let st = app.session.active().unwrap();
-    let layout = designcraft_tools::CanvasLayout::new(&st.doc, true);
+    let layout = designwaraq_tools::CanvasLayout::new(&st.doc, true);
     let slot = crate::canvas::current_slot(app, &layout).unwrap();
-    assert_eq!(layout.slots[slot].spread, designcraft_doc::SpreadRef::Parent(2));
+    assert_eq!(layout.slots[slot].spread, designwaraq_doc::SpreadRef::Parent(2));
     for name in names {
         assert_eq!(h.get_by_label(name).accesskit_node().is_selected() == Some(true), name == "C-Parent", "{name}");
     }
@@ -50,7 +50,7 @@ fn double_clicking_a_parent_shows_that_parent() {
 #[test]
 fn the_footer_stays_put_and_the_divider_resizes_the_parents() {
     use egui::{Event, Modifiers, PointerButton};
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 60, "facingPages": true})).unwrap();
     for prefix in ["B", "C", "D", "E", "F", "G"] {
         app.run("layout.parents.new", json!({"prefix": prefix})).unwrap();
@@ -87,7 +87,7 @@ fn the_footer_stays_put_and_the_divider_resizes_the_parents() {
 /// side, pages on top.
 #[test]
 fn panel_options_size_and_arrange_the_panel() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 6, "facingPages": true})).unwrap();
     app.run("layout.parents.new", json!({"prefix": "B"})).unwrap();
     app.ui.dock_tab = "pages".into();
@@ -142,7 +142,7 @@ fn panel_options_size_and_arrange_the_panel() {
 #[test]
 fn parent_thumbnails_follow_panel_options() {
     let parent_thumb_heights = |thumbnails: bool| {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.ui.dock_tab = "pages".into();
         app.ui.pages_panel.parent_size = IconSize::Large;
@@ -160,7 +160,7 @@ fn parent_thumbnails_follow_panel_options() {
 
 #[test]
 fn renaming_an_alternate_layout_keeps_its_page_sizes() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 1, "width": 600, "height": 800, "facingPages": false})).unwrap();
     app.run("layout.createAlternate", json!({"name": "Wide", "width": 900, "height": 600})).unwrap();
     app.run("layout.pages.insert", json!({"after": 1, "count": 1})).unwrap();
@@ -185,7 +185,7 @@ fn renaming_an_alternate_layout_keeps_its_page_sizes() {
 
 #[test]
 fn layout_menu_options_open_the_pages_panel_dialogs() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 2, "facingPages": false})).unwrap();
     app.run("layout.parents.new", json!({"prefix": "B"})).unwrap();
     app.run("app.parentOptions", json!({})).unwrap();
@@ -221,7 +221,7 @@ mod framework_path {
     type Installed = Harness<'static, DesignApp>;
 
     fn app_with(pages: u32, facing: bool) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": pages, "facingPages": facing})).unwrap();
         app
     }
@@ -324,7 +324,7 @@ mod framework_path {
         steps(h, 3);
     }
 
-    fn document(h: &Installed) -> Arc<designcraft_doc::Document> {
+    fn document(h: &Installed) -> Arc<designwaraq_doc::Document> {
         h.state().session.doc().unwrap().doc.clone()
     }
 
@@ -431,7 +431,7 @@ mod framework_path {
     /// scan the whole cache again.
     #[test]
     fn switching_to_a_cached_document_stores_it_in_the_clock() {
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         let mut h = open(app, vec2(280.0, 520.0));
         for _ in 0..2 {
             h.state_mut().run("file.new", json!({"pages": 2, "facingPages": false})).unwrap();
@@ -673,7 +673,7 @@ mod framework_path {
     #[test]
     fn a_page_dropped_on_create_new_page_is_duplicated_at_the_end() {
         // Chris Cicchino's Page Tool video (2:06): "click and drag onto my plus sign I can duplicate that".
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 252, "height": 144, "facingPages": false})).unwrap();
         app.run("layout.pages.insert", json!({"count": 1})).unwrap();
         app.run("layout.pageSize", json!({"pages": [2], "width": 612, "height": 792})).unwrap();

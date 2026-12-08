@@ -8,10 +8,10 @@
 use std::collections::{BTreeMap, HashSet};
 use std::io::Write;
 
-use craft_pdf::syntax::Pdf;
-use craft_pdf::syntax::content::UntypedIter;
-use craft_pdf::syntax::object::{Dict, Name, Object, ObjectIdentifier, Stream};
-use craft_pdf::syntax::page::{Page, Resources};
+use waraq_pdf::syntax::Pdf;
+use waraq_pdf::syntax::content::UntypedIter;
+use waraq_pdf::syntax::object::{Dict, Name, Object, ObjectIdentifier, Stream};
+use waraq_pdf::syntax::page::{Page, Resources};
 use flate2::Compression;
 use flate2::write::ZlibEncoder;
 
@@ -691,7 +691,7 @@ impl<'a> CmykScan<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_cms::builtin::COATED_FOGRA39_ICC;
+    use waraq_cms::builtin::COATED_FOGRA39_ICC;
 
     fn build_pdf(objects: &[Vec<u8>], trailer_extra: &str) -> Vec<u8> {
         let mut out = b"%PDF-1.4\n".to_vec();
@@ -724,8 +724,8 @@ mod tests {
 
     #[test]
     fn inline_resources_inherited_pages_preserved_existing_and_cyclic_forms() {
-        let generic = designcraft_color::cms::Cms::new(&designcraft_color::cms::ColorSettings {
-            cmyk: designcraft_color::cms::GENERIC_CMYK.into(),
+        let generic = designwaraq_color::cms::Cms::new(&designwaraq_color::cms::ColorSettings {
+            cmyk: designwaraq_color::cms::GENERIC_CMYK.into(),
             ..Default::default()
         })
         .unwrap();

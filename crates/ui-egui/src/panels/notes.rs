@@ -17,13 +17,13 @@ enum NoteAction {
 /// caret Split Note splits at) and its Go To, Convert to Text, Split Note and Delete buttons. A note is its story and id,
 /// never its place in the list.
 fn show_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_panels::sections::GroupBox;
-    use craft_ui_widgets::buttons::Button;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::style::{TypeRole, Variant};
-    use craft_ui_widgets::text::TextField;
+    use waraq_ui_panels::sections::GroupBox;
+    use waraq_ui_widgets::buttons::Button;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::style::{TypeRole, Variant};
+    use waraq_ui_widgets::text::TextField;
 
     let Ok(list) = app.session.execute("note.list", &json!({})) else { return };
     let notes = list.as_array().cloned().unwrap_or_default();
@@ -143,7 +143,7 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod installed_action_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT, Queryable};
@@ -156,7 +156,7 @@ mod installed_action_tests {
     }
 
     fn text_app() -> (DesignApp, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let made = app.run("frame.create", json!({"rect": [72, 72, 400, 300], "content": "text", "text": "Draft copy."})).unwrap();
         app.run("text.select", json!({"story": made["story"], "anchor": 5, "focus": 5})).unwrap();
@@ -171,7 +171,7 @@ mod installed_action_tests {
         let mut h = Harness::builder().with_context(ctx).with_size(egui::vec2(640.0, 680.0)).build_ui_state(
             |ui, state: &mut State| {
                 let region = ui.scope_id();
-                let (_, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
+                let (_, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
                 if recorded.is_some() {
                     state.recorded = recorded;
                 }
@@ -402,7 +402,7 @@ mod installed_action_tests {
 #[cfg(test)]
 mod draft_composition_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
     use egui::{Event, Key, Modifiers, PointerButton, Rect, UiBuilder, vec2};
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT, Queryable};
@@ -418,7 +418,7 @@ mod draft_composition_tests {
     }
 
     fn text_app() -> (DesignApp, Value) {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [72, 72, 400, 300], "content": "text", "text": "Draft copy."})).unwrap();
         app.run("text.select", json!({"story": frame["story"], "anchor": 5, "focus": 5})).unwrap();
@@ -441,13 +441,13 @@ mod draft_composition_tests {
         let regular = "Regular";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let regular = "Book";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the complete Arabic case requires the real existing {family}");
         let face = db.face(family, regular);
         assert!(face.family.eq_ignore_ascii_case(family) && !face.is_placeholder() && face.style.eq_ignore_ascii_case(regular));
         let texts = ["Note text", "New Note at Cursor", "No notes in this document.", "Go To", "Convert to Text", "Split Note", "Delete"];
         for text in texts.into_iter().map(|text| crate::i18n::tr(language, text)).chain(std::iter::once("مرحبا")) {
-            for ch in text.chars().filter(|ch| designcraft_fonts::is_rtl(*ch)) {
+            for ch in text.chars().filter(|ch| designwaraq_fonts::is_rtl(*ch)) {
                 assert!(face.covers(ch), "{family} must cover the full actual U+{:04X}", u32::from(ch));
             }
         }
@@ -620,7 +620,7 @@ mod draft_composition_tests {
         }
         panic!("natural Tab failed to reach the actual New action in one real focus cycle");
     }
-    type Mark = (Arc<designcraft_doc::Document>, String, (usize, usize));
+    type Mark = (Arc<designwaraq_doc::Document>, String, (usize, usize));
     fn mark(h: &Harness<'_, Window>) -> Mark {
         let st = h.state().app.session.active().unwrap();
         (
@@ -874,7 +874,7 @@ mod draft_composition_tests {
 
     #[test]
     fn notes_draft_no_document_and_real_sizing_parent_do_not_create_or_change_draft() {
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         let empty = harness(app);
         assert!(empty.state().controls.as_ref().unwrap().elements.is_empty());
         assert_eq!(empty.query_all_by(|n| n.role() == egui::accesskit::Role::MultilineTextInput).count(), 0);

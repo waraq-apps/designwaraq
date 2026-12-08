@@ -1,9 +1,9 @@
 //! Anchored objects on the canvas: where composition placed them, so the Selection tool can
 //! select and resize them (they live in the text, not on a spread).
 
-use designcraft_compose::Cache;
-use designcraft_doc::{AnchoredSel, Document, SpreadRef, StoryId};
-use designcraft_geom::{Affine, Rect};
+use designwaraq_compose::Cache;
+use designwaraq_doc::{AnchoredSel, Document, SpreadRef, StoryId};
+use designwaraq_geom::{Affine, Rect};
 
 use crate::layout::CanvasLayout;
 
@@ -17,7 +17,7 @@ pub struct Placed {
     pub canvas_rect: Rect,
     pub turned: bool,
     /// The text frame it was composed in.
-    pub frame: designcraft_doc::ItemId,
+    pub frame: designwaraq_doc::ItemId,
 }
 
 /// The anchored objects of `story` (every story's when `None`) composed in frames on the
@@ -82,6 +82,6 @@ pub fn selected(doc: &Document, cache: &Cache, layout: &CanvasLayout, sel: Optio
 
 /// The anchored object under canvas point `p` (the last placed, so an object drawn over another
 /// wins).
-pub fn at(doc: &Document, cache: &Cache, layout: &CanvasLayout, p: designcraft_geom::Point) -> Option<Placed> {
+pub fn at(doc: &Document, cache: &Cache, layout: &CanvasLayout, p: designwaraq_geom::Point) -> Option<Placed> {
     placed(doc, cache, layout, None).into_iter().rev().find(|o| o.canvas_rect.contains(p))
 }

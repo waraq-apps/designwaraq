@@ -18,8 +18,8 @@
 //! A selected placed graphic shows its own bounding box: its handles resize the graphic (Shift keeps
 //! its proportions, Alt from its centre) and leave the frame as it is.
 
-use designcraft_doc::{Content, Item, ItemId, SpreadRef};
-use designcraft_geom::{Affine, Point, Rect, Vec2};
+use designwaraq_doc::{Content, Item, ItemId, SpreadRef};
+use designwaraq_geom::{Affine, Point, Rect, Vec2};
 use serde_json::{Value, json};
 
 use crate::corners::{self, LiveFrame};
@@ -66,7 +66,7 @@ enum Drag {
     /// pointer (`to`, on the spread, with the pointer and Cmd); the object resizes on release,
     /// when the text places it again.
     AnchoredResize {
-        sel: designcraft_doc::AnchoredSel,
+        sel: designwaraq_doc::AnchoredSel,
         handle: usize,
         from: Rect,
         local: Rect,
@@ -114,20 +114,20 @@ const BRACKET_PX: f64 = 9.0;
 
 /// A selected type-on-a-path item's path (inner space), its inner → canvas transform and its
 /// brackets' arc lengths (start, end).
-fn path_type_of(cx: &ToolContext, id: ItemId) -> Option<(designcraft_geom::warp::PathWarp, designcraft_geom::Affine, f64, f64)> {
+fn path_type_of(cx: &ToolContext, id: ItemId) -> Option<(designwaraq_geom::warp::PathWarp, designwaraq_geom::Affine, f64, f64)> {
     let it = cx.doc.item(id)?;
     let pt = it.text_frame()?.options.path.as_ref()?;
-    let warp = designcraft_geom::warp::PathWarp::new(&it.path.to_bezpath(), pt.flip);
+    let warp = designwaraq_geom::warp::PathWarp::new(&it.path.to_bezpath(), pt.flip);
     let end = pt.end.unwrap_or(warp.length()).min(warp.length());
     Some((warp, cx.item_canvas_xf(id)? * it.xf, pt.start, end))
 }
 
 /// The bracket line at arc length `s`: across the path, `BRACKET_PX` either side (canvas).
-fn bracket_line(cx: &ToolContext, warp: &designcraft_geom::warp::PathWarp, xf: designcraft_geom::Affine, s: f64) -> Option<(Point, Point)> {
+fn bracket_line(cx: &ToolContext, warp: &designwaraq_geom::warp::PathWarp, xf: designwaraq_geom::Affine, s: f64) -> Option<(Point, Point)> {
     let (p, a) = warp.at(s)?;
     let c = xf * p;
-    let t = xf * (p + designcraft_geom::Vec2::new(a.cos(), a.sin())) - c;
-    let n = designcraft_geom::Vec2::new(-t.y, t.x);
+    let t = xf * (p + designwaraq_geom::Vec2::new(a.cos(), a.sin())) - c;
+    let n = designwaraq_geom::Vec2::new(-t.y, t.x);
     let n = n / n.hypot().max(1e-9) * cx.tol(BRACKET_PX);
     Some((c - n, c + n))
 }
@@ -178,7 +178,7 @@ pub fn handle_shown(n: usize, closed: bool, ai: usize, out: bool, chosen: impl F
 
 /// [`anchor_at`] over the given items. Of the direction handles, only those [`handle_shown`]
 /// shows are found.
-pub fn anchor_at_in(cx: &ToolContext, ids: &[designcraft_doc::ItemId], p: Point) -> Option<(u64, usize, usize, Option<&'static str>)> {
+pub fn anchor_at_in(cx: &ToolContext, ids: &[designwaraq_doc::ItemId], p: Point) -> Option<(u64, usize, usize, Option<&'static str>)> {
     let tol = cx.tol(5.0);
     for id in ids {
         let (Some(it), Some(xf)) = (cx.doc.item(*id), cx.item_canvas_xf(*id)) else { continue };
@@ -268,12 +268,12 @@ fn guides_crossing(cx: &ToolContext, r: Rect) -> Vec<Value> {
                 // vertical one the spread's height and a little), a page guide its page.
                 let span = match (g.spread, g.orientation) {
                     (false, _) => pg.bounds(),
-                    (true, designcraft_doc::Orientation::Horizontal) => pasteboard,
-                    (true, designcraft_doc::Orientation::Vertical) => sp.bounds().inflate(0.0, 36.0),
+                    (true, designwaraq_doc::Orientation::Horizontal) => pasteboard,
+                    (true, designwaraq_doc::Orientation::Vertical) => sp.bounds().inflate(0.0, 36.0),
                 };
                 let line = match g.orientation {
-                    designcraft_doc::Orientation::Horizontal => Rect::new(span.x0, g.position, span.x1, g.position),
-                    designcraft_doc::Orientation::Vertical => Rect::new(g.position, span.y0, g.position, span.y1),
+                    designwaraq_doc::Orientation::Horizontal => Rect::new(span.x0, g.position, span.x1, g.position),
+                    designwaraq_doc::Orientation::Vertical => Rect::new(g.position, span.y0, g.position, span.y1),
                 };
                 let b = slot.xf.transform_rect_bbox(line);
                 if b.x0 <= r.x1 && b.x1 >= r.x0 && b.y0 <= r.y1 && b.y1 >= r.y0 {
@@ -646,7 +646,7 @@ fn fitting_params(cx: &ToolContext, handle: usize) -> Option<(&'static str, Opti
     Some((axis, if ref_mixed { None } else { ref_pt }))
 }
 
-fn fitting_item_params(xf: designcraft_geom::Affine, handle: usize, dir: Point) -> Option<(&'static str, usize)> {
+fn fitting_item_params(xf: designwaraq_geom::Affine, handle: usize, dir: Point) -> Option<(&'static str, usize)> {
     let [a, b, c, d, _, _] = xf.as_coeffs();
     let det = a * d - b * c;
     let sx = a.hypot(b);
@@ -1648,14 +1648,14 @@ impl Tool for SelectionTool {
             Drag::AnchoredResize { spread, to: Some((to, p, _)), .. } => {
                 let r = cx.layout.xf(*spread).transform_rect_bbox(*to);
                 vec![
-                    Overlay::Path { path: designcraft_geom::Shape::to_path(&r, 0.1), color: [79, 153, 255], dashed: false },
+                    Overlay::Path { path: designwaraq_geom::Shape::to_path(&r, 0.1), color: [79, 153, 255], dashed: false },
                     // In the document's ruler units, as its Control and Properties fields show them.
                     Overlay::Measure {
                         p: *p,
                         text: format!(
                             "W: {}\nH: {}",
-                            designcraft_geom::format_measure(to.width(), cx.doc.settings.horizontal_units),
-                            designcraft_geom::format_measure(to.height(), cx.doc.settings.vertical_units)
+                            designwaraq_geom::format_measure(to.width(), cx.doc.settings.horizontal_units),
+                            designwaraq_geom::format_measure(to.height(), cx.doc.settings.vertical_units)
                         ),
                     },
                 ]

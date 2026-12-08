@@ -7,10 +7,10 @@ use super::framework::Form;
 use super::text_forms::{Attrs, check, field, message, select_at, text_of};
 use super::{CommandField, Dialog, command_fields, humanize};
 use crate::DesignApp;
-use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft_ui_widgets::form::FieldGroup;
-use craft_ui_widgets::layout_components::Stack;
-use craft_ui_widgets::text::TextField;
+use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq_ui_widgets::form::FieldGroup;
+use waraq_ui_widgets::layout_components::Stack;
+use waraq_ui_widgets::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -26,7 +26,7 @@ fn command_form(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool
     let lang = app.ui.language.clone();
     let lang = lang.as_str();
     let command = d.id.strip_prefix("cmd:").unwrap_or_default().to_owned();
-    let fields = command_fields(designcraft_engine::find_command(&command).map_or("", |c| c.params));
+    let fields = command_fields(designwaraq_engine::find_command(&command).map_or("", |c| c.params));
     let none = Value::Null;
     let a = Attrs::new("", &none);
     // The document's layouts, for a parameter that names one: it is picked from them, not typed.
@@ -116,7 +116,7 @@ mod tests {
     /// type, so it is a text field the command reads as JSON, as in the native form.
     #[test]
     fn command_form_edits_the_documented_parameters_and_ok_runs_the_command() {
-        let fields = command_fields(designcraft_engine::find_command("file.new").unwrap().params);
+        let fields = command_fields(designwaraq_engine::find_command("file.new").unwrap().params);
         assert!(fields.iter().any(|f| f.key == "title") && fields.iter().any(|f| f.key == "primaryTextFrame" && f.boolean), "{fields:?}");
         let mut app = kit::app(1, false);
         app.ui.dialog = Some(Dialog::new("cmd:file.new", json!({})));

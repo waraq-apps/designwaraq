@@ -57,14 +57,14 @@ impl<'a> Ex<'a> {
         }
         self.char_decoration_attrs(el, a);
         if let Some(list) = &a.otf_features {
-            for (tag, _, attr) in designcraft_doc::otf::TOGGLES {
-                el.set(attr, bool_s(designcraft_doc::otf::is_on(list, tag)));
+            for (tag, _, attr) in designwaraq_doc::otf::TOGGLES {
+                el.set(attr, bool_s(designwaraq_doc::otf::is_on(list, tag)));
             }
-            let fig = designcraft_doc::otf::figures(list);
-            if let Some(f) = designcraft_doc::otf::FIGURES.iter().find(|f| f.0 == fig) {
+            let fig = designwaraq_doc::otf::figures(list);
+            if let Some(f) = designwaraq_doc::otf::FIGURES.iter().find(|f| f.0 == fig) {
                 el.set("OTFFigureStyle", f.3);
             }
-            el.set("OTFStylisticSets", designcraft_doc::otf::stylistic_sets(list).to_string());
+            el.set("OTFStylisticSets", designwaraq_doc::otf::stylistic_sets(list).to_string());
         }
         if let Some(v) = &a.glyph_form {
             el.set("GlyphForm", v);
@@ -129,10 +129,10 @@ impl<'a> Ex<'a> {
         }
         if let Some(k) = a.kerning {
             match k {
-                designcraft_doc::Kerning::Metrics => el.set("KerningMethod", "$ID/Metrics"),
-                designcraft_doc::Kerning::Optical => el.set("KerningMethod", "$ID/Optical"),
-                designcraft_doc::Kerning::None => el.set("KerningMethod", "None"),
-                designcraft_doc::Kerning::Manual(v) => el.set("KerningValue", num(v)),
+                designwaraq_doc::Kerning::Metrics => el.set("KerningMethod", "$ID/Metrics"),
+                designwaraq_doc::Kerning::Optical => el.set("KerningMethod", "$ID/Optical"),
+                designwaraq_doc::Kerning::None => el.set("KerningMethod", "None"),
+                designwaraq_doc::Kerning::Manual(v) => el.set("KerningValue", num(v)),
             }
         }
         if let Some(v) = a.tracking {
@@ -242,16 +242,16 @@ impl<'a> Ex<'a> {
         if let (Some(cap), Some(list)) = (cap, list.as_mut()) {
             match list.first_mut() {
                 Some(ns) if ns.is_drop_cap() => ns.style = cap.to_string(),
-                _ if real(cap) => list.insert(0, designcraft_doc::NestedStyle::drop_cap(cap)),
+                _ if real(cap) => list.insert(0, designwaraq_doc::NestedStyle::drop_cap(cap)),
                 _ => {}
             }
         }
-        let values = craft_idml::model::NestedStyleValues {
+        let values = waraq_idml::model::NestedStyleValues {
             nested: list.map(|list| {
                 list.iter()
                     .map(|style| {
                         let (delimiter_type, delimiter) = names::nested_until_out(&style.until);
-                        craft_idml::model::NestedStyleValue {
+                        waraq_idml::model::NestedStyleValue {
                             character_style: names::style_self("CharacterStyle", CHAR_BUILTINS, &style.style),
                             inclusive: style.through,
                             repetition: style.count,
@@ -263,7 +263,7 @@ impl<'a> Ex<'a> {
             }),
             lines: a.nested_line_styles.as_ref().map(|list| {
                 list.iter()
-                    .map(|style| craft_idml::model::NestedLineStyleValue {
+                    .map(|style| waraq_idml::model::NestedLineStyleValue {
                         character_style: names::style_self("CharacterStyle", CHAR_BUILTINS, &style.style),
                         line_count: style.lines,
                     })
@@ -271,14 +271,14 @@ impl<'a> Ex<'a> {
             }),
             grep: a.grep_styles.as_ref().map(|list| {
                 list.iter()
-                    .map(|style| craft_idml::model::GrepStyleValue {
+                    .map(|style| waraq_idml::model::GrepStyleValue {
                         character_style: names::style_self("CharacterStyle", CHAR_BUILTINS, &style.style),
                         expression: style.pattern.clone(),
                     })
                     .collect()
             }),
         };
-        props.extend(values.to_els().into_iter().map(crate::xml::from_craft));
+        props.extend(values.to_els().into_iter().map(crate::xml::from_waraq));
     }
 
     fn para_alignment_attrs(&self, el: &mut El, a: &ParaAttrs, parent: Option<&str>) {
@@ -292,19 +292,19 @@ impl<'a> Ex<'a> {
             None
         };
         let (grid_alignment, grid_align_first_line_only) = match a.grid_align {
-            Some(designcraft_doc::GridAlign::None) => (Some("None".to_string()), None),
-            Some(designcraft_doc::GridAlign::AllLines) => {
+            Some(designwaraq_doc::GridAlign::None) => (Some("None".to_string()), None),
+            Some(designwaraq_doc::GridAlign::AllLines) => {
                 (Some(crate::cjk::grid_reference_out(a.grid_reference.unwrap_or_default()).into()), Some(false))
             }
-            Some(designcraft_doc::GridAlign::FirstLineOnly) => {
+            Some(designwaraq_doc::GridAlign::FirstLineOnly) => {
                 (Some(crate::cjk::grid_reference_out(a.grid_reference.unwrap_or_default()).into()), Some(true))
             }
             None => (None, None),
         };
-        let values = craft_idml::model::ParagraphAlignmentValues {
+        let values = waraq_idml::model::ParagraphAlignmentValues {
             justification: a.align.map(|value| names::align_out(value).into()),
             direction: a.direction.map(|value| {
-                if value == designcraft_doc::TextDirection::RightToLeft { "RightToLeftDirection" } else { "LeftToRightDirection" }.into()
+                if value == designwaraq_doc::TextDirection::RightToLeft { "RightToLeftDirection" } else { "LeftToRightDirection" }.into()
             }),
             kashidas: a.kashidas.map(|value| if value { "DefaultKashidas" } else { "KashidasOff" }.into()),
             paragraph_justification: a.arabic_justification.clone(),
@@ -323,10 +323,10 @@ impl<'a> Ex<'a> {
             grid_align_first_line_only,
             composer: a.composer.map(|value| {
                 match value {
-                    designcraft_doc::Composer::Paragraph => "HL Composer",
-                    designcraft_doc::Composer::SingleLine => "HL Single",
-                    designcraft_doc::Composer::Japanese => "HL Composer J",
-                    designcraft_doc::Composer::JapaneseSingleLine => "HL Single J",
+                    designwaraq_doc::Composer::Paragraph => "HL Composer",
+                    designwaraq_doc::Composer::SingleLine => "HL Single",
+                    designwaraq_doc::Composer::Japanese => "HL Composer J",
+                    designwaraq_doc::Composer::JapaneseSingleLine => "HL Single J",
                 }
                 .into()
             }),
@@ -340,7 +340,7 @@ impl<'a> Ex<'a> {
     /// paragraph start position.
     fn para_flow_attrs(&self, el: &mut El, a: &ParaAttrs) {
         let percent = |value: Option<f64>| value.map(|value| value * 100.0);
-        let values = craft_idml::model::ParagraphFlowValues {
+        let values = waraq_idml::model::ParagraphFlowValues {
             hyphenate: a.hyphenate,
             hyphenate_min_word: a.hyph_min_word.map(f64::from),
             hyphenate_after_first: a.hyph_after_first.map(f64::from),
@@ -374,7 +374,7 @@ impl<'a> Ex<'a> {
     }
 
     fn para_columns_and_list_attrs(&mut self, el: &mut El, props: &mut Vec<El>, a: &ParaAttrs) {
-        let span = craft_idml::model::ParagraphSpanValues {
+        let span = waraq_idml::model::ParagraphSpanValues {
             kind: a.span_columns.map(|span| match span {
                 SpanColumns::Single => "SingleColumn".into(),
                 SpanColumns::Span(_) => "SpanColumns".into(),
@@ -393,7 +393,7 @@ impl<'a> Ex<'a> {
         for (key, value) in span_attrs {
             el.set(&key, value);
         }
-        props.extend(span_properties.into_iter().map(crate::xml::from_craft));
+        props.extend(span_properties.into_iter().map(crate::xml::from_waraq));
         if let Some(r) = &a.rule_above {
             self.rule(el, props, "RuleAbove", r);
         }
@@ -403,17 +403,17 @@ impl<'a> Ex<'a> {
         if let Some(tabs) = &a.tabs {
             let values: Vec<_> = tabs
                 .iter()
-                .map(|t| craft_idml::model::TabStopValues {
+                .map(|t| waraq_idml::model::TabStopValues {
                     position: t.position,
                     alignment: names::tab_align_out(t.align).into(),
                     leader: t.leader.clone(),
                     alignment_character: if t.align_on.is_empty() { ".".into() } else { t.align_on.clone() },
                 })
                 .collect();
-            props.push(crate::xml::from_craft(craft_idml::model::TabStopValues::to_list(&values)));
+            props.push(crate::xml::from_waraq(waraq_idml::model::TabStopValues::to_list(&values)));
         }
-        let list = craft_idml::model::ParagraphListValues {
-            applied_list: a.list_name.as_deref().map(craft_idml::model::ParagraphListValues::numbering_list_reference),
+        let list = waraq_idml::model::ParagraphListValues {
+            applied_list: a.list_name.as_deref().map(waraq_idml::model::ParagraphListValues::numbering_list_reference),
             list_type: a.list_type.map(|list| {
                 match list {
                     ListType::None => "NoList",
@@ -444,14 +444,14 @@ impl<'a> Ex<'a> {
         for (key, value) in list.to_attrs() {
             el.set(&key, value);
         }
-        props.extend(list.to_els().into_iter().map(crate::xml::from_craft));
+        props.extend(list.to_els().into_iter().map(crate::xml::from_waraq));
     }
 
     fn para_box_attrs(&self, el: &mut El, props: &mut Vec<El>, a: &ParaAttrs) {
-        let corners = |values: Option<[designcraft_geom::corners::Corner; 4]>| {
+        let corners = |values: Option<[designwaraq_geom::corners::Corner; 4]>| {
             values.map(|corners| corners.map(|corner| (names::corner_out(corner.shape).to_string(), corner.size)))
         };
-        let values = craft_idml::model::ParagraphBoxValues {
+        let values = waraq_idml::model::ParagraphBoxValues {
             shading_on: a.shading_on,
             shading_color: a.shading_color.as_ref().map(|color| self.sw(color)),
             shading_tint: a.shading_tint.map(color_percent),
@@ -486,24 +486,24 @@ impl<'a> Ex<'a> {
         for (key, value) in attributes {
             el.set(&key, value);
         }
-        props.extend(properties.into_iter().map(crate::xml::from_craft));
+        props.extend(properties.into_iter().map(crate::xml::from_waraq));
     }
 
     /// Write paragraph attributes `a`, set over the resolved paragraph style `parent` (`None` for the
     /// root style).
     pub(super) fn para_attrs(&mut self, el: &mut El, props: &mut Vec<El>, a: &ParaAttrs, parent: Option<&str>) {
-        let cjk = craft_idml::model::CjkParagraphValues {
+        let cjk = waraq_idml::model::CjkParagraphValues {
             kinsoku_hang: a.kinsoku_hang.map(|value| match value {
-                designcraft_doc::cjk::KinsokuHang::None => "None".into(),
-                designcraft_doc::cjk::KinsokuHang::Regular => "KinsokuHangRegular".into(),
-                designcraft_doc::cjk::KinsokuHang::Force => "KinsokuHangForce".into(),
+                designwaraq_doc::cjk::KinsokuHang::None => "None".into(),
+                designwaraq_doc::cjk::KinsokuHang::Regular => "KinsokuHangRegular".into(),
+                designwaraq_doc::cjk::KinsokuHang::Force => "KinsokuHangForce".into(),
             }),
             mojikumi: a.mojikumi.clone(),
             kinsoku_type: a.kinsoku_type.clone(),
             bunri_kinshi: a.bunri_kinshi,
             rensuuji: a.rensuuji,
             treat_ideographic_space_as_space: a.treat_ideographic_space_as_space,
-            kinsoku_set: a.kinsoku.as_ref().and_then(Option::as_ref).map(|set| craft_idml::model::CjkParagraphValues::kinsoku_reference(&set.name)),
+            kinsoku_set: a.kinsoku.as_ref().and_then(Option::as_ref).map(|set| waraq_idml::model::CjkParagraphValues::kinsoku_reference(&set.name)),
             auto_tcy: a.auto_tcy.map(f64::from),
             auto_tcy_include_roman: a.auto_tcy_include_roman,
             rotate_single_byte_characters: a.rotate_roman,
@@ -515,7 +515,7 @@ impl<'a> Ex<'a> {
         for (key, value) in attributes {
             el.set(&key, value);
         }
-        props.extend(properties.into_iter().map(crate::xml::from_craft));
+        props.extend(properties.into_iter().map(crate::xml::from_waraq));
         self.para_nested_styles(props, a, parent);
         self.para_alignment_attrs(el, a, parent);
         self.para_flow_attrs(el, a);
@@ -527,7 +527,7 @@ impl<'a> Ex<'a> {
 impl Ex<'_> {
     /// Kenten Settings, Kenten Color and Shatai of a character range or style.
     fn cjk_settings_chars(&self, el: &mut El, props: &mut Vec<El>, a: &CharAttrs) {
-        use designcraft_doc::cjk_settings::KentenKind;
+        use designwaraq_doc::cjk_settings::KentenKind;
         if let Some(k) = a.kenten_kind
             && a.kenten != Some(false)
         {

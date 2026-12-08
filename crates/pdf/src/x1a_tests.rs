@@ -5,13 +5,13 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft_pdf::syntax::Pdf;
-use craft_pdf::syntax::object::{Dict, Name, Object};
-use designcraft_color::{Color, ColorType, Swatch, SwatchValue};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Content, Document, Fill, Item, ItemId, ParaFormat, SpreadRef};
-use designcraft_geom::Rect;
+use waraq_pdf::syntax::Pdf;
+use waraq_pdf::syntax::object::{Dict, Name, Object};
+use designwaraq_color::{Color, ColorType, Swatch, SwatchValue};
+use designwaraq_compose::Cache;
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{Content, Document, Fill, Item, ItemId, ParaFormat, SpreadRef};
+use designwaraq_geom::Rect;
 
 use crate::tests::extract_text;
 use crate::{PdfOptions, ShadowMask, Standard, check_pdfx1a, export_pdf_with_report};
@@ -19,7 +19,7 @@ use crate::{PdfOptions, ShadowMask, Standard, check_pdfx1a, export_pdf_with_repo
 fn add(d: &mut Document, r: Rect, swatch: &str, edit: impl FnOnce(&mut Item)) -> ItemId {
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
-    let mut b = Item::new(id, lid, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+    let mut b = Item::new(id, lid, designwaraq_doc::Shape::Rectangle, designwaraq_geom::shapes::rectangle(r));
     b.fill = Fill::swatch(swatch);
     edit(&mut b);
     d.insert_item(SpreadRef::Doc(0), b, None).unwrap();
@@ -40,7 +40,7 @@ fn transparent_doc() -> (Document, PdfOptions) {
     add(&mut d, Rect::new(300.0, 72.0, 400.0, 172.0), "C=100 M=0 Y=0 K=0", |b| b.opacity = 0.5);
     let lid = d.default_layer();
     let child = |d: &mut Document, r: Rect, swatch: &str| {
-        let mut b = Item::new(ItemId(d.alloc()), lid, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+        let mut b = Item::new(ItemId(d.alloc()), lid, designwaraq_doc::Shape::Rectangle, designwaraq_geom::shapes::rectangle(r));
         b.fill = Fill::swatch(swatch);
         b.opacity = 0.5;
         Arc::new(b)
@@ -50,7 +50,7 @@ fn transparent_doc() -> (Document, PdfOptions) {
         child(&mut d, Rect::new(122.0, 350.0, 222.0, 450.0), "C=0 M=0 Y=100 K=0"),
     ];
     let mut g =
-        Item::new(ItemId(d.alloc()), lid, designcraft_doc::Shape::Group, designcraft_geom::shapes::rectangle(Rect::new(72.0, 300.0, 222.0, 450.0)));
+        Item::new(ItemId(d.alloc()), lid, designwaraq_doc::Shape::Group, designwaraq_geom::shapes::rectangle(Rect::new(72.0, 300.0, 222.0, 450.0)));
     g.content = Content::Group { items };
     g.knockout = true;
     d.insert_item(SpreadRef::Doc(0), g, None).unwrap();
@@ -114,8 +114,8 @@ fn x1a_export_flattens_transparency_into_inks() {
     // The default Coated FOGRA39 is a registered condition: no (ICC v4) profile in the file.
     let pdf = Pdf::new(bytes.to_vec()).unwrap();
     let oi = pdfx_intent(&pdf);
-    assert_eq!(oi.get::<craft_pdf::syntax::object::String<'_>>(b"OutputConditionIdentifier").unwrap().as_bytes(), b"FOGRA39");
-    assert_eq!(oi.get::<craft_pdf::syntax::object::String<'_>>(b"RegistryName").unwrap().as_bytes(), b"http://www.color.org");
+    assert_eq!(oi.get::<waraq_pdf::syntax::object::String<'_>>(b"OutputConditionIdentifier").unwrap().as_bytes(), b"FOGRA39");
+    assert_eq!(oi.get::<waraq_pdf::syntax::object::String<'_>>(b"RegistryName").unwrap().as_bytes(), b"http://www.color.org");
     assert!(!oi.contains_key(b"DestOutputProfile"), "no destination profile");
     let profiles = pdf.objects().into_iter().filter(|o| matches!(o, Object::Stream(s) if s.dict().get::<i32>(b"N") == Some(4))).count();
     assert_eq!(profiles, 0, "the profile is left out of the file");
@@ -144,7 +144,7 @@ fn x1a_export_flattens_transparency_into_inks() {
 fn pdfx_intent<'a>(pdf: &'a Pdf) -> Dict<'a> {
     let xref = pdf.xref();
     let catalog = xref.get::<Dict<'_>>(xref.root_id()).unwrap();
-    let intents = catalog.get::<craft_pdf::syntax::object::Array<'_>>(b"OutputIntents").unwrap();
+    let intents = catalog.get::<waraq_pdf::syntax::object::Array<'_>>(b"OutputIntents").unwrap();
     intents.iter::<Dict<'_>>().find(|oi| oi.get::<Name<'_>>(b"S").is_some_and(|s| s.as_ref() == b"GTS_PDFX")).unwrap()
 }
 
@@ -204,10 +204,10 @@ fn x1a_checks_preserve_findings_after_the_title_preference_update() {
     let mut invalid =
         tiny_objects("/Resources<<>>", "1 0 0 rg 0 0 10 10 re f", "/OutputConditionIdentifier(Custom)/DestOutputProfile 4 0 R", &icc_header(2));
     invalid[5] = b"<</GTS_PDFXConformance(PDF/X-3:2003)/Trapped/False>>".to_vec();
-    let valid_findings = craft_prepress::pdfx1a::check_pdfx1a(&valid);
+    let valid_findings = waraq_prepress::pdfx1a::check_pdfx1a(&valid);
     assert!(valid_findings.is_empty(), "{valid_findings:?}");
     let invalid = assemble(&invalid);
-    let invalid_findings = craft_prepress::pdfx1a::check_pdfx1a(&invalid);
+    let invalid_findings = waraq_prepress::pdfx1a::check_pdfx1a(&invalid);
     for diagnostic in ["PDF/X-1:2003", "PDF/X-1a:2003", "DeviceRGB"] {
         assert!(invalid_findings.iter().any(|finding| finding.contains(diagnostic)), "{invalid_findings:?}");
     }
@@ -332,7 +332,7 @@ fn x1a_refuses_to_leave_images_out() {
 /// Spot inks past the flattener's ink set lose their tints: the warning says they won't print.
 #[test]
 fn x1a_dropped_inks_warning_says_they_wont_print() {
-    let mut totals = craft_prepress::flatten::FlattenTotals::default();
+    let mut totals = waraq_prepress::flatten::FlattenTotals::default();
     totals.dropped_inks = 3;
     let warnings = crate::pdfx1a::flatten_warnings(&totals, 300.0);
     assert!(warnings.iter().any(|w| w.contains("3 tint(s)") && w.contains("dropped and won't print")), "{warnings:?}");
@@ -359,7 +359,7 @@ fn cmyk_fills(bytes: &[u8]) -> Vec<Vec<f32>> {
 /// without it.
 #[test]
 fn x1a_converts_rgb_fills_with_black_point_compensation() {
-    use designcraft_color::cms::{Cms, ColorSettings};
+    use designwaraq_color::cms::{Cms, ColorSettings};
     let mut d = Document::new(&NewDocument::default());
     d.swatches.push(Swatch::color("Blue", Color::rgb(40.0 / 255.0, 60.0 / 255.0, 180.0 / 255.0)));
     d.swatches.push(Swatch::color("Shadow", Color::rgb(30.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0)));
@@ -387,7 +387,7 @@ fn x1a_converts_rgb_fills_with_black_point_compensation() {
 /// numbers.
 #[test]
 fn x1a_converts_rgb_fills_with_the_rendering_intent() {
-    use designcraft_color::cms::{Cms, ColorSettings, Intent};
+    use designwaraq_color::cms::{Cms, ColorSettings, Intent};
     let mut d = Document::new(&NewDocument::default());
     d.swatches.push(Swatch::color("Blue", Color::rgb(40.0 / 255.0, 60.0 / 255.0, 180.0 / 255.0)));
     add(&mut d, Rect::new(72.0, 72.0, 172.0, 172.0), "Blue", |_| {});

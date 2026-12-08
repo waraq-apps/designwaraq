@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-10-11 · **Last updated:** 2026-12-02 · **Change:** minor (Estonian document language and hyphenation; clarified the Japanese unit-name observation and which labels have shipped) · **Target:** Adobe InDesign 2026 (21.6)
 
-Per-language status of the DesignCraft interface and of document typesetting in each script.
+Per-language status of the DesignWaraq interface and of document typesetting in each script.
 Script-specific typesetting detail: [cjk.md](cjk.md), [cjk-typography.md](cjk-typography.md),
 [arabic-typography.md](arabic-typography.md). Overall numbers: [target-app-parity.md](target-app-parity.md).
 
@@ -16,7 +16,7 @@ Untranslated strings fall back to English. A script (2026-10-10) built the set o
 interface strings as the union of every catalog's keys, every engine command label and every
 literal passed to `tr`/`t` in the UI crate: **1,724 strings**. A further ~145 capitalized literals
 in the UI crate appear in no catalog (some are test data or proper names), so the true total is
-somewhat higher and every percentage below is a slight overestimate. Help: DesignCraft has no
+somewhat higher and every percentage below is a slight overestimate. Help: DesignWaraq has no
 help content in any language (Help ▸ opens the project's pages).
 
 Missing translations normally fall back to English and are reported without blocking a build.
@@ -41,7 +41,7 @@ come as Middle East editions with an English or French interface and right-to-le
 | French | fr | ✓ | 1,438 (83%) | menus, panels, most dialogs; no help | Latin ✓; French hyphenation ✓ (hyph-fr) | no | partial | 6–10 |
 | Portuguese (Brazil) | pt-br | ✓ (pt) | 2,936 of 2,939 (~100%, 2026-11-04 missing-translations report) | whole interface but the Control panel's `IT`, `VA` and `Y:` captions; no help | Latin ✓; Portuguese hyphenation ✓ | no | partial | 1–2 |
 | Indonesian | id | ✗ | 0 (0%) | none | Latin ✓ | no | none | 12–18 |
-| Japanese | ja | ✓ | 1,644 (95%) | whole interface (#272), vertical-type commands; no help | vertical text, kinsoku, aki, ruby, warichu ✓ (partial depth, cjk.md); canvas IME ✓, not checked by hand (#322); Japanese UI and Mincho fonts from craft-fonts | no | partial | 6–10 (+ IME checks, shared with zh) |
+| Japanese | ja | ✓ | 1,644 (95%) | whole interface (#272), vertical-type commands; no help | vertical text, kinsoku, aki, ruby, warichu ✓ (partial depth, cjk.md); canvas IME ✓, not checked by hand (#322); Japanese UI and Mincho fonts from waraq-fonts | no | partial | 6–10 (+ IME checks, shared with zh) |
 | German | de | ✓ | 1,438 (83%) | menus, panels, most dialogs; no help | Latin ✓; German 2006 hyphenation ✓ (hyph-de-1996, MIT) | no | partial | 6–10 |
 | Korean | ko | ✓ | 0 (0%) | none | Korean line breaking at spaces ✓; canvas IME ✓, not checked by hand (#322) | no | none | 15–25 |
 | Vietnamese | vi | ✗ | 0 (0%) | none | Latin with stacked diacritics via harfrust, untested | no | none | 12–18 |
@@ -52,16 +52,16 @@ string is translated and its script renders and edits correctly; none but Englis
 Japanese follow-up (2026-10-11): print ranges, imported style handling, the built-in `(import)`
 caption, table row/column movement and row-height distribution now use the existing translation
 catalog. Print, import options and an active table were rendered in Japanese and English with
-craft-fonts. The language totals above retain their dated measurement; this is a targeted fix.
+waraq-fonts. The language totals above retain their dated measurement; this is a targeted fix.
 
 Japanese unit names (2026-11-11): The historical observation records InDesign 2025's Japanese
 Preferences › Units & Increments listing ruler units as ポイント, パイカ, インチ, デシマルインチ,
 ミリメートル, センチメートル, シセロ, アゲート, ピクセル and 歯, and offering 級 for text size.
-The current parity target is InDesign 2026 (21.6). See [#2583](https://github.com/storytold/designcraft/pull/2583).
+The current parity target is InDesign 2026 (21.6). See [#2583](https://github.com/waraq-apps/designwaraq/pull/2583).
 
-DesignCraft's Japanese interface displays パイカ for Picas and デシマルインチ for Inches Decimal.
+DesignWaraq's Japanese interface displays パイカ for Picas and デシマルインチ for Inches Decimal.
 The remaining unit labels still fall back to English. Their Japanese translations are pending in
-[#1507](https://github.com/storytold/designcraft/pull/1507).
+[#1507](https://github.com/waraq-apps/designwaraq/pull/1507).
 
 Hungarian interface (2026-11-01): `hu.rs` contains **1,906 entries and four context-specific
 captions**, including all 37 tool names. The initial catalog was prepared with AI assistance
@@ -75,7 +75,7 @@ The interface uses bundled **Source Sans 3 Regular** and **Source Sans 3 Semibol
 labels use **JetBrains Mono Regular** (`assets/fonts/`, registered by `theme::font_definitions`).
 `hungarian_catalog_glyphs_exist_in_the_bundled_ui_fonts` checks the actual configured font
 bytes, every Latin letter used by the catalog and all Hungarian accented vowels in both cases,
-including **ŐőŰű**, with system and optional craft-fonts fallbacks disabled. No new font asset
+including **ŐőŰű**, with system and optional waraq-fonts fallbacks disabled. No new font asset
 or font dependency is needed.
 
 Hungarian regressions cover placeholder/context integrity, formal address and count/column
@@ -105,13 +105,13 @@ for a story.
 | Georgian | ka | 1,724 (~100%: every catalog key plus the command labels the others lack), count captions as `noun: n` | partial (reviewed by a native speaker) |
 | Swedish | sv | 2,857 of 2,891 (99%, 2026-11-01 missing-translations report): menus, panels, dialogs and messages; singular for a count of one; AI-drafted with Claude Code from the English source, spot-checked by a native speaker (not every string) | partial |
 
-DesignCraft ships **8** interface languages beyond the twelve; InDesign ships 17 beyond its
+DesignWaraq ships **8** interface languages beyond the twelve; InDesign ships 17 beyond its
 eight of the twelve (cs, da, el, en_GB, fi, hu, it, nb, nl, pl, ro, ru, sq, sv, tr, uk, zh_TW).
 
 ## Document languages
 
 InDesign 2026 hyphenates and spell-checks ~40 languages (Hunspell and Duden dictionaries).
-DesignCraft hyphenates **English, Croatian, Danish, Dutch, Estonian, French, German (2006 reform), Greek, Italian, Norwegian, Portuguese and Spanish**, as well as **Hindi, Marathi, Bengali, Assamese, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada and Malayalam**, and spell-checks **English** only. Text language
+DesignWaraq hyphenates **English, Croatian, Danish, Dutch, Estonian, French, German (2006 reform), Greek, Italian, Norwegian, Portuguese and Spanish**, as well as **Hindi, Marathi, Bengali, Assamese, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada and Malayalam**, and spell-checks **English** only. Text language
 can be set per paragraph and character (Properties, Character panel) and drives quotes and
 locale shaping; Esperanto is offered too (not hyphenated yet, #1201). See
 [typography-parity.md](typography-parity.md).

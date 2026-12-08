@@ -12,7 +12,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 /// Something that answers control-channel methods (`engine.execute`, `document.inspect`,
-/// `ui.pointer`, `ui.render`, …). See `designcraft_ui_egui::control` for the full list.
+/// `ui.pointer`, `ui.render`, …). See `designwaraq_ui_egui::control` for the full list.
 pub trait Backend {
     /// Call one method. `Ok` carries the `result`, `Err` the error message.
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String>;
@@ -22,7 +22,7 @@ pub trait Backend {
     /// `render_page`). A backend that confines file access (see [`crate::Headless`]) applies it
     /// here too.
     fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), String> {
-        designcraft_engine::io::write_file(path, bytes)
+        designwaraq_engine::io::write_file(path, bytes)
     }
     /// Short human description ("headless", "connected to 127.0.0.1:7979").
     fn describe(&self) -> String;
@@ -33,7 +33,7 @@ pub trait Backend {
     }
 }
 
-/// A running DesignCraft app, reached through its loopback control port.
+/// A running DesignWaraq app, reached through its loopback control port.
 pub struct Remote {
     addr: String,
     conn: Option<(BufReader<TcpStream>, TcpStream)>,
@@ -55,7 +55,7 @@ impl Remote {
     /// The open window's agents channel on `127.0.0.1:port`, signed in with `token` (from the
     /// connection file's token file) through the challenge handshake, now and on every reconnect.
     pub fn agents(port: u16, token: String) -> std::io::Result<Self> {
-        let max_request = Some(craft_automation::security::MAX_REQUEST_BYTES);
+        let max_request = Some(waraq_automation::security::MAX_REQUEST_BYTES);
         let mut r = Self { addr: format!("127.0.0.1:{port}"), conn: None, next_id: 1, token: Some(token), max_request };
         r.reconnect()?;
         Ok(r)
@@ -64,7 +64,7 @@ impl Remote {
     /// The challenge handshake: `auth.challenge` with our nonce, check the app's proof, then send
     /// ours. Nothing derived from the token goes to a listener that can't prove it holds it.
     fn sign_in(&mut self, token: &str) -> std::io::Result<()> {
-        use craft_automation::security::{self, ProofRole};
+        use waraq_automation::security::{self, ProofRole};
         let failed = |e: security::AutomationError| std::io::Error::other(e.to_string());
         let client_nonce = security::generate_nonce().map_err(failed)?;
         let challenge = self
@@ -196,20 +196,20 @@ impl Backend for Remote {
     /// folders the window gives agents, as the window's own commands do.
     fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), String> {
         if self.token.is_none() {
-            return designcraft_engine::io::write_file(path, bytes);
+            return designwaraq_engine::io::write_file(path, bytes);
         }
         let answer = self.call(crate::agents::FOLDERS_METHOD, json!({}))?;
         let folder = |key: &str| answer.get(key).and_then(Value::as_str).map(std::path::PathBuf::from);
-        let mut folders = craft_control::agents::AgentFolders::default();
+        let mut folders = waraq_control::agents::AgentFolders::default();
         folders.read = folder("read_folder");
         folders.write = folder("write_folder");
-        let roots = crate::agents::roots_for(&folders, designcraft_engine::profile::settings_dir().as_deref())?;
+        let roots = crate::agents::roots_for(&folders, designwaraq_engine::profile::settings_dir().as_deref())?;
         // The command's own write roots (`--automation-write-root`) still apply: the window's
         // folders narrow what this process may write, they don't widen it.
-        if let Some(command) = designcraft_engine::file_access::current() {
-            command.check(path, designcraft_engine::file_access::Access::Write)?;
+        if let Some(command) = designwaraq_engine::file_access::current() {
+            command.check(path, designwaraq_engine::file_access::Access::Write)?;
         }
-        designcraft_engine::file_access::confine(Some(&roots), || designcraft_engine::io::write_file(path, bytes))
+        designwaraq_engine::file_access::confine(Some(&roots), || designwaraq_engine::io::write_file(path, bytes))
     }
 
     fn screenshot_inline(&mut self) -> Result<bool, String> {

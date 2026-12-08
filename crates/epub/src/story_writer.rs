@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use designcraft_doc::AssetId;
+use designwaraq_doc::AssetId;
 
 use super::chapters::{CHAPTER_MARK, heading_level, starts_chapter};
 use super::css::{char_classes, export_mapping, override_css, para_classes};
@@ -55,7 +55,7 @@ pub(crate) struct StoryWriter<'a, 'f> {
     next_footnote: u32,
     next_endnote: u32,
     /// Where footnote and endnote numbering starts in each story, built once per export.
-    starts: designcraft_doc::numbering::NumberStarts,
+    starts: designwaraq_doc::numbering::NumberStarts,
     /// Endnotes met so far: (number, list item markup).
     endnotes: Vec<(u32, String)>,
     /// Names each packaged file (a package path, or a data URI for single-file HTML). Without
@@ -152,7 +152,7 @@ impl<'a, 'f> StoryWriter<'a, 'f> {
                 // Export Tagging: the style's element and class.
                 let (tag, class) = export_mapping(&doc.styles, &pf.style, false, &self.pc);
                 let props = doc.styles.resolve_para(pf).0;
-                let rtl = props.direction == designcraft_doc::TextDirection::RightToLeft;
+                let rtl = props.direction == designwaraq_doc::TextDirection::RightToLeft;
                 // Chapter files start only at top-level paragraphs, after any open list or
                 // preformatted block is closed, so each file stays balanced.
                 if depth == 0 && self.heading_ids.is_some() && starts_chapter(&self.split, &doc.styles, &pf.style) {
@@ -164,9 +164,9 @@ impl<'a, 'f> StoryWriter<'a, 'f> {
                     out.push_str("</pre>\n");
                 }
                 let list_tag = (tag == "li").then_some(match props.list_type {
-                    designcraft_doc::ListType::Numbers => "ol",
-                    designcraft_doc::ListType::Bullets => "ul",
-                    designcraft_doc::ListType::None => "ul style=\"list-style:none\"",
+                    designwaraq_doc::ListType::Numbers => "ol",
+                    designwaraq_doc::ListType::Bullets => "ul",
+                    designwaraq_doc::ListType::None => "ul style=\"list-style:none\"",
                 });
                 if list != list_tag {
                     close_list(&mut list, out);
@@ -256,7 +256,7 @@ impl<'a, 'f> StoryWriter<'a, 'f> {
         st: &Story,
         runs: &[(std::ops::Range<usize>, &story::CharFormat)],
         para: std::ops::Range<usize>,
-        base: &designcraft_doc::CharProps,
+        base: &designwaraq_doc::CharProps,
         depth: usize,
         out: &mut String,
         after: &mut String,
@@ -303,9 +303,9 @@ impl<'a, 'f> StoryWriter<'a, 'f> {
         match &o.position {
             AnchorPosition::AboveLine { align, .. } if !out.is_empty() => {
                 let align = match align {
-                    designcraft_doc::anchored::AnchorAlign::Left => "left",
-                    designcraft_doc::anchored::AnchorAlign::Center => "center",
-                    designcraft_doc::anchored::AnchorAlign::Right => "right",
+                    designwaraq_doc::anchored::AnchorAlign::Left => "left",
+                    designwaraq_doc::anchored::AnchorAlign::Center => "center",
+                    designwaraq_doc::anchored::AnchorAlign::Right => "right",
                 };
                 format!("<span class=\"anchored\" style=\"display:block;text-align:{align}\">{out}</span>")
             }
@@ -328,7 +328,7 @@ impl<'a, 'f> StoryWriter<'a, 'f> {
         }
         let mime = safe_mime(&a.mime);
         // Video and sound: an HTML5 player (with the poster, when there is one).
-        if let Some(kind) = designcraft_doc::media_kind(mime) {
+        if let Some(kind) = designwaraq_doc::media_kind(mime) {
             let name = asset_path("media", a, mime);
             self.images.insert(name.clone(), (mime, data));
             let m = it.media.clone().unwrap_or_default();
@@ -483,10 +483,10 @@ impl<'a, 'f> StoryWriter<'a, 'f> {
 /// Run text with variables replaced by their values; `left` is what the export may still write
 /// of them (a value that doesn't fit is left out).
 fn run_text(doc: &Document, raw: &str, left: &mut usize) -> String {
-    if raw.chars().any(|c| designcraft_doc::vars::var_index(c).is_some()) {
+    if raw.chars().any(|c| designwaraq_doc::vars::var_index(c).is_some()) {
         let sub: String = raw
             .chars()
-            .map(|c| match designcraft_doc::vars::var_index(c) {
+            .map(|c| match designwaraq_doc::vars::var_index(c) {
                 Some(i) => {
                     let v = doc.variable_value(i, None).unwrap_or_default();
                     if v.len() > *left {
@@ -515,7 +515,7 @@ pub(crate) fn collect_graphic_assets(doc: &Document, it: &Item, out: &mut BTreeS
     let Content::Graphic(g) = &it.content else { return };
     let Some(a) = doc.assets.get(&g.asset) else { return };
     out.insert(g.asset);
-    if designcraft_doc::media_kind(safe_mime(&a.mime)).is_some()
+    if designwaraq_doc::media_kind(safe_mime(&a.mime)).is_some()
         && let Some(poster) = it.media.as_ref().and_then(|m| m.poster)
         && doc.assets.contains_key(&poster)
     {

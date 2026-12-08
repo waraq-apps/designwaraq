@@ -16,7 +16,7 @@
 use egui::epaint::{Mesh, TessellationOptions, Tessellator, Vertex};
 use egui::{Color32, CustomCursorImage, Pos2, Shape, Stroke, Vec2, pos2, vec2};
 
-use designcraft_tools::Cursor;
+use designwaraq_tools::Cursor;
 
 const INK: Color32 = Color32::BLACK;
 const HALO: Color32 = Color32::WHITE;
@@ -320,10 +320,10 @@ struct Shown {
 }
 
 fn shown_id() -> egui::Id {
-    egui::Id::unique("designcraft-tool-cursor-shown")
+    egui::Id::unique("designwaraq-tool-cursor-shown")
 }
 
-/// Hands the window the canvas's tool cursor image ([`Mode::Os`]) once the frame's passes are done. The craft UI
+/// Hands the window the canvas's tool cursor image ([`Mode::Os`]) once the frame's passes are done. The waraq UI
 /// runtime settles the window's cursor at the end of each pass from the requests its components made, and clears the
 /// image the window had, so an image the canvas set during the pass would never reach the window. The image goes out
 /// only where no framework component asked for a cursor of its own in that pass.
@@ -331,12 +331,12 @@ struct CursorImagePlugin;
 
 impl egui::Plugin for CursorImagePlugin {
     fn debug_name(&self) -> &'static str {
-        "designcraft.tool_cursor_image"
+        "designwaraq.tool_cursor_image"
     }
 
     fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
         let Some(shown) = ctx.data_mut(|data| data.remove_temp::<Shown>(shown_id())) else { return };
-        if craft_ui_widgets::runtime::cursor::current(ctx).is_some() {
+        if waraq_ui_widgets::runtime::cursor::current(ctx).is_some() {
             return;
         }
         output.platform_output.cursor_image = shown.image;
@@ -344,7 +344,7 @@ impl egui::Plugin for CursorImagePlugin {
     }
 }
 
-/// Puts the tool cursor's hand-over on `ctx`, once: with the craft UI runtime, after it is installed.
+/// Puts the tool cursor's hand-over on `ctx`, once: with the waraq UI runtime, after it is installed.
 pub(crate) fn install(ctx: &egui::Context) {
     if ctx.plugin_opt::<CursorImagePlugin>().is_none() {
         ctx.add_plugin(CursorImagePlugin);
@@ -360,7 +360,7 @@ pub fn show(ctx: &egui::Context, images: &mut Images, c: Cursor, hover: Pos2) ->
             let ppp = ctx.pixels_per_point() / ctx.zoom_factor().max(0.01);
             let image = images.get(c, ppp);
             ctx.set_cursor_image(image.clone());
-            // The craft UI runtime's cursor stage clears the window's image at the end of every pass, after the canvas
+            // The waraq UI runtime's cursor stage clears the window's image at the end of every pass, after the canvas
             // set it: the window takes it from the frame's output instead ([`install`]).
             ctx.data_mut(|data| data.insert_temp(shown_id(), Shown { image, icon: system(c) }));
             system(c)

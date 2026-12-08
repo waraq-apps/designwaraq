@@ -1,16 +1,16 @@
-//! DOCX to DesignCraft story adapter. Package, XML, styles and numbering are read by craft-docx;
+//! DOCX to DesignWaraq story adapter. Package, XML, styles and numbering are read by waraq-docx;
 //! this module maps the neutral Word model into the app's story and style model.
 
 use std::collections::{HashMap, HashSet};
 
-use craft_wordmodel::Block;
-use craft_wordmodel::numbering::LevelSuffix;
-use craft_wordmodel::para::{InlineObject, NoteKind, Paragraph};
-use craft_wordmodel::props::{Align as WordAlign, CharProps as WordCharProps, NumRef, ParaProps as WordParaProps, Underline, VertAlign};
-use craft_wordmodel::section::NumFormat;
-use craft_wordmodel::styles::{StyleKind, StyleSheet};
-use designcraft_doc::story::{BASIC_PARAGRAPH, NO_CHAR_STYLE};
-use designcraft_doc::{CharAttrs, CharFormat, ListCounter, ListType, NumberStyle, ParaAttrs, ParaFormat, ParaProps, Story, StoryId, Table};
+use waraq_wordmodel::Block;
+use waraq_wordmodel::numbering::LevelSuffix;
+use waraq_wordmodel::para::{InlineObject, NoteKind, Paragraph};
+use waraq_wordmodel::props::{Align as WordAlign, CharProps as WordCharProps, NumRef, ParaProps as WordParaProps, Underline, VertAlign};
+use waraq_wordmodel::section::NumFormat;
+use waraq_wordmodel::styles::{StyleKind, StyleSheet};
+use designwaraq_doc::story::{BASIC_PARAGRAPH, NO_CHAR_STYLE};
+use designwaraq_doc::{CharAttrs, CharFormat, ListCounter, ListType, NumberStyle, ParaAttrs, ParaFormat, ParaProps, Story, StoryId, Table};
 
 use crate::{ImportError, Imported, ImportedStyle};
 
@@ -23,7 +23,7 @@ fn capped_name(name: &str) -> String {
 }
 
 fn style_names(styles: &StyleSheet) -> HashMap<String, String> {
-    let name = |s: &craft_wordmodel::styles::Style| match (s.kind, s.name.as_str()) {
+    let name = |s: &waraq_wordmodel::styles::Style| match (s.kind, s.name.as_str()) {
         // Word's default paragraph font is "no character style": our [None].
         (StyleKind::Character, "Default Paragraph Font") => NO_CHAR_STYLE.to_string(),
         _ => capped_name(&s.name),
@@ -41,14 +41,14 @@ fn char_attrs(p: &WordCharProps) -> CharAttrs {
             (Some(false), Some(false)) | (Some(false), None) | (None, Some(false)) => Some("Regular".into()),
             _ => None,
         },
-        size: p.size.map(f64::from).and_then(designcraft_doc::attrs::imported_type_size),
+        size: p.size.map(f64::from).and_then(designwaraq_doc::attrs::imported_type_size),
         underline: p.underline.map(|u| u != Underline::None),
         strikethrough: p.strike.or(p.double_strike),
-        capitalization: p.caps.filter(|&on| on).map(|_| designcraft_doc::Capitalization::AllCaps),
+        capitalization: p.caps.filter(|&on| on).map(|_| designwaraq_doc::Capitalization::AllCaps),
         position: p.vert_align.map(|v| match v {
-            VertAlign::Superscript => designcraft_doc::Position::Superscript,
-            VertAlign::Subscript => designcraft_doc::Position::Subscript,
-            VertAlign::Baseline => designcraft_doc::Position::Normal,
+            VertAlign::Superscript => designwaraq_doc::Position::Superscript,
+            VertAlign::Subscript => designwaraq_doc::Position::Subscript,
+            VertAlign::Baseline => designwaraq_doc::Position::Normal,
         }),
         ..Default::default()
     }
@@ -104,7 +104,7 @@ fn bullet_char(text: &str, font: Option<&str>) -> String {
         .collect()
 }
 
-fn style_numbering(style_id: &str, doc: &craft_wordmodel::Document) -> Option<NumRef> {
+fn style_numbering(style_id: &str, doc: &waraq_wordmodel::Document) -> Option<NumRef> {
     let mut cur = Some(style_id);
     for _ in 0..32 {
         let id = cur?;
@@ -124,7 +124,7 @@ struct NumberingState {
 }
 
 impl NumberingState {
-    fn next_para(&mut self, num_ref: NumRef, doc: &craft_wordmodel::Document) -> Option<ParaAttrs> {
+    fn next_para(&mut self, num_ref: NumRef, doc: &waraq_wordmodel::Document) -> Option<ParaAttrs> {
         let lv = usize::from(num_ref.level);
         if lv > 8 {
             return None;
@@ -226,8 +226,8 @@ impl NumberingState {
             a.number_expression = Some(format!("{}{number_sep}", label("^#", true, true)));
             fixed_expression = Some(format!("{}{number_sep}", label("^#", true, false)));
         }
-        a.left_indent = designcraft_doc::attrs::imported_measure(f64::from(def.indent));
-        a.first_line_indent = designcraft_doc::attrs::imported_measure(-f64::from(def.hanging));
+        a.left_indent = designwaraq_doc::attrs::imported_measure(f64::from(def.indent));
+        a.first_line_indent = designwaraq_doc::attrs::imported_measure(-f64::from(def.hanging));
         a.list_level = Some(u32::from(num_ref.level) + 1);
         if !def.restart {
             a.restart_numbers = Some(false);
@@ -268,16 +268,16 @@ impl NumberingState {
 fn para_attrs(p: &WordParaProps) -> ParaAttrs {
     ParaAttrs {
         align: p.align.map(|a| match a {
-            WordAlign::Center => designcraft_doc::Align::Center,
-            WordAlign::Right => designcraft_doc::Align::Right,
-            WordAlign::Justify | WordAlign::Distribute => designcraft_doc::Align::LeftJustified,
-            WordAlign::Left => designcraft_doc::Align::Left,
+            WordAlign::Center => designwaraq_doc::Align::Center,
+            WordAlign::Right => designwaraq_doc::Align::Right,
+            WordAlign::Justify | WordAlign::Distribute => designwaraq_doc::Align::LeftJustified,
+            WordAlign::Left => designwaraq_doc::Align::Left,
         }),
-        left_indent: p.indent_left.map(f64::from).and_then(designcraft_doc::attrs::imported_measure),
-        right_indent: p.indent_right.map(f64::from).and_then(designcraft_doc::attrs::imported_measure),
-        first_line_indent: p.indent_first.map(f64::from).and_then(designcraft_doc::attrs::imported_measure),
-        space_before: p.space_before.map(f64::from).and_then(designcraft_doc::attrs::imported_measure),
-        space_after: p.space_after.map(f64::from).and_then(designcraft_doc::attrs::imported_measure),
+        left_indent: p.indent_left.map(f64::from).and_then(designwaraq_doc::attrs::imported_measure),
+        right_indent: p.indent_right.map(f64::from).and_then(designwaraq_doc::attrs::imported_measure),
+        first_line_indent: p.indent_first.map(f64::from).and_then(designwaraq_doc::attrs::imported_measure),
+        space_before: p.space_before.map(f64::from).and_then(designwaraq_doc::attrs::imported_measure),
+        space_after: p.space_after.map(f64::from).and_then(designwaraq_doc::attrs::imported_measure),
         ..Default::default()
     }
 }
@@ -327,7 +327,7 @@ fn plain_blocks(blocks: &[std::sync::Arc<Block>]) -> String {
                 first = false;
                 // The importer accepts tracked changes: deletions are left out, inline objects expanded.
                 let text = p.final_text();
-                let is_break = |c: char| matches!(c, designcraft_doc::PAGE_BREAK | designcraft_doc::COLUMN_BREAK);
+                let is_break = |c: char| matches!(c, designwaraq_doc::PAGE_BREAK | designwaraq_doc::COLUMN_BREAK);
                 out.push_str(&text.chars().map(|c| if is_break(c) { '\n' } else { c }).collect::<String>());
             }
             Block::Table(t) => {
@@ -345,17 +345,17 @@ fn plain_blocks(blocks: &[std::sync::Arc<Block>]) -> String {
 }
 
 fn word_text(c: char) -> char {
-    use craft_wordmodel::para::{COLUMN_BREAK, LINE_BREAK, PAGE_BREAK};
+    use waraq_wordmodel::para::{COLUMN_BREAK, LINE_BREAK, PAGE_BREAK};
     match c {
-        LINE_BREAK => designcraft_doc::FORCED_LINE_BREAK,
-        PAGE_BREAK => designcraft_doc::PAGE_BREAK,
-        COLUMN_BREAK => designcraft_doc::COLUMN_BREAK,
+        LINE_BREAK => designwaraq_doc::FORCED_LINE_BREAK,
+        PAGE_BREAK => designwaraq_doc::PAGE_BREAK,
+        COLUMN_BREAK => designwaraq_doc::COLUMN_BREAK,
         c => c,
     }
 }
 
 struct ImportContext<'a> {
-    doc: &'a craft_wordmodel::Document,
+    doc: &'a waraq_wordmodel::Document,
     names: &'a HashMap<String, String>,
     default_para: String,
     warned_objects: bool,
@@ -408,7 +408,7 @@ fn append_paragraph(ctx: &mut ImportContext<'_>, p: &Paragraph, st: &mut Story) 
             .map(|(_, r)| r);
 
         if run.is_some_and(|r| r.props.del.is_some()) {
-            if c == craft_wordmodel::para::OBJ {
+            if c == waraq_wordmodel::para::OBJ {
                 object_i = object_i.saturating_add(1);
             }
             continue;
@@ -419,7 +419,7 @@ fn append_paragraph(ctx: &mut ImportContext<'_>, p: &Paragraph, st: &mut Story) 
             flush(st, &mut last_format, &mut chunk);
         }
         last_format = Some(fmt);
-        if c == craft_wordmodel::para::OBJ {
+        if c == waraq_wordmodel::para::OBJ {
             flush(st, &mut last_format, &mut chunk);
             if let Some(object) = p.objects.get(object_i) {
                 match object {
@@ -492,11 +492,11 @@ fn append_blocks(ctx: &mut ImportContext<'_>, blocks: &[std::sync::Arc<Block>], 
 }
 
 pub fn import(bytes: &[u8]) -> Result<Imported, ImportError> {
-    let doc = craft_docx::read(bytes).map_err(|e| ImportError::Corrupt(e.to_string()))?;
+    let doc = waraq_docx::read(bytes).map_err(|e| ImportError::Corrupt(e.to_string()))?;
     let (mut para_styles, mut char_styles, names) = style_records(&doc.styles);
-    let builtin_styles = craft_wordmodel::styles::StyleSheet::builtin();
+    let builtin_styles = waraq_wordmodel::styles::StyleSheet::builtin();
     let is_default_stylesheet = doc.styles.as_ref() == &builtin_styles;
-    let is_explicit = |s: &craft_wordmodel::styles::Style| {
+    let is_explicit = |s: &waraq_wordmodel::styles::Style| {
         if is_default_stylesheet {
             return false;
         }

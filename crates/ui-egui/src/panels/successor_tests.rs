@@ -107,7 +107,7 @@ fn swatch_select_lists_long_names_inside_their_rows() {
 
 /// The Type tool's selection over a new text frame's text, in the shipping window with the Control bar on. Returns the story.
 fn typing() -> (egui_kittest::Harness<'static, Window>, u64) {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("window.workspace", json!({"name": "Advanced"})).unwrap();
     let mut h = test_window::open(app, vec2(1440.0, 900.0));
     let app = &mut h.state_mut().app;
@@ -152,7 +152,7 @@ fn entry(h: &egui_kittest::Harness<'static, Window>, name: &str) -> egui::Pos2 {
 
 /// Adds a variable font whose named instances are Regular and SemiBold to the installed fonts.
 fn add_variable_font(family: &str) {
-    designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::variable_font(family).unwrap());
+    designwaraq_fonts::FontDb::global().add_font(designwaraq_fonts::testing::variable_font(family).unwrap());
 }
 
 /// Picks `family` in the Control bar's font family select (showing `shown`): opens it, searches for the family and
@@ -184,7 +184,7 @@ fn open_styles(h: &mut egui_kittest::Harness<'static, Window>) {
 /// field is the framework select: a family's styles are in the Font Style select next to it, not under the family.)
 fn open_family_styles(h: &mut egui_kittest::Harness<'static, Window>, family: &str) {
     add_variable_font(family);
-    pick_family(h, designcraft_fonts::DEFAULT_FAMILY, family);
+    pick_family(h, designwaraq_fonts::DEFAULT_FAMILY, family);
     open_styles(h);
 }
 
@@ -212,14 +212,14 @@ fn font_menu_contains_the_named_instances_of_a_catalogued_variable_font() {
     let family = "Synthetic Cold Instances";
     open_family_styles(&mut h, family);
     assert!(listed(&h, "SemiBold"), "the first listing has the named instance");
-    let first = designcraft_fonts::FontDb::global().scoped(0).styles(family);
+    let first = designwaraq_fonts::FontDb::global().scoped(0).styles(family);
     assert!(first.contains(&"SemiBold".to_string()), "{first:?}");
     h.key_press(egui::Key::Escape);
     h.run_steps(3);
     assert!(!listed(&h, "SemiBold"), "Escape closed the list");
     open_styles(&mut h);
     assert!(listed(&h, "SemiBold"), "the reopened menu lists it too");
-    assert_eq!(designcraft_fonts::FontDb::global().scoped(0).styles(family), first, "the styles are cached unchanged");
+    assert_eq!(designwaraq_fonts::FontDb::global().scoped(0).styles(family), first, "the styles are cached unchanged");
 }
 
 /// Successor of `cold_family_menu_discovers_and_caches_named_instances`: the first look at a catalogued family finds its
@@ -231,10 +231,10 @@ fn font_menu_discovers_and_caches_named_instances() {
     open_family_styles(&mut h, family);
     let shown: Vec<String> = ["Regular", "SemiBold"].iter().filter(|style| listed(&h, style)).map(|style| (*style).to_string()).collect();
     assert!(shown.contains(&"SemiBold".to_string()), "{shown:?}");
-    let styles = designcraft_fonts::FontDb::global().scoped(0).styles(family);
+    let styles = designwaraq_fonts::FontDb::global().scoped(0).styles(family);
     assert_eq!(styles, ["Regular", "SemiBold"]);
     h.run_steps(4);
-    assert_eq!(designcraft_fonts::FontDb::global().scoped(0).styles(family), styles, "cached");
+    assert_eq!(designwaraq_fonts::FontDb::global().scoped(0).styles(family), styles, "cached");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -250,13 +250,13 @@ fn layers_a_selected_group_member_moves_its_whole_group_onto_a_locked_layer_with
     let a = app.run("frame.create", json!({"rect": [0, 0, 10, 10]})).unwrap()["id"].as_u64().unwrap();
     let b = app.run("frame.create", json!({"rect": [0, 0, 10, 10]})).unwrap()["id"].as_u64().unwrap();
     let g = app.run("object.group", json!({"ids": [a, b]})).unwrap()["id"].as_u64().unwrap();
-    let art = designcraft_doc::LayerId(app.run("layer.new", json!({"name": "Art"})).unwrap()["id"].as_u64().unwrap());
+    let art = designwaraq_doc::LayerId(app.run("layer.new", json!({"name": "Art"})).unwrap()["id"].as_u64().unwrap());
     app.run("layer.set", json!({"id": art.0, "locked": true})).unwrap();
     // A group member selected directly.
     app.run("selection.set", json!({"ids": [a]})).unwrap();
     let mut h = kit::panel_harness(app, vec2(320.0, 600.0), crate::panels::layers::show);
     let layer_of = |h: &egui_kittest::Harness<'static, DesignApp>, id: u64| {
-        h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().layer
+        h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().layer
     };
     let square = |h: &egui_kittest::Harness<'static, DesignApp>| kit::centre_of(h, "Select; drag to move the selection to another layer");
     // Without Cmd the locked layer refuses the drop.
@@ -275,7 +275,7 @@ fn layers_a_selected_group_member_moves_its_whole_group_onto_a_locked_layer_with
 type StyleState = (DesignApp, bool, u32, Option<String>);
 
 /// The framework font style select of `family`, showing Regular, over `db` (`font_style_select_in`), in a window with the runtime.
-fn style_select_window<'a>(db: &'a designcraft_fonts::FontDb, family: &'a str) -> egui_kittest::Harness<'a, StyleState> {
+fn style_select_window<'a>(db: &'a designwaraq_fonts::FontDb, family: &'a str) -> egui_kittest::Harness<'a, StyleState> {
     let mut app = kit::app(1, false);
     let ctx = egui::Context::default();
     app.install_framework(&ctx);
@@ -325,8 +325,8 @@ fn open_select(h: &mut egui_kittest::Harness<'_, StyleState>) {
 fn the_framework_font_style_select_loads_a_catalogued_font_only_when_opened() {
     let dir = tempfile::tempdir().unwrap();
     let family = "Synthetic Cold Style";
-    std::fs::write(dir.path().join("variable.ttf"), designcraft_fonts::testing::variable_font(family).unwrap()).unwrap();
-    let db = designcraft_fonts::FontDb::with_font_dirs(vec![dir.path().to_owned()]);
+    std::fs::write(dir.path().join("variable.ttf"), designwaraq_fonts::testing::variable_font(family).unwrap()).unwrap();
+    let db = designwaraq_fonts::FontDb::with_font_dirs(vec![dir.path().to_owned()]);
     assert_eq!(db.styles(family), ["Regular"]);
     let mut h = style_select_window(&db, family);
     assert_eq!(db.styles(family), ["Regular"], "a closed select must not preload the font");
@@ -350,14 +350,14 @@ fn a_missing_family_is_not_retried_every_frame_but_reopen_hide_and_scope_retry()
         let dir = tempfile::tempdir().unwrap();
         let family = "Synthetic Missing Style";
         let path = dir.path().join("variable.ttf");
-        std::fs::write(&path, designcraft_fonts::testing::variable_font(family).unwrap()).unwrap();
-        let db = designcraft_fonts::FontDb::with_font_dirs(vec![dir.path().to_owned()]);
+        std::fs::write(&path, designwaraq_fonts::testing::variable_font(family).unwrap()).unwrap();
+        let db = designwaraq_fonts::FontDb::with_font_dirs(vec![dir.path().to_owned()]);
         assert_eq!(db.styles(family), ["Regular"]);
         std::fs::remove_file(&path).unwrap();
         let mut h = style_select_window(&db, family);
         open_select(&mut h);
         assert!(h.query_by_label("SemiBold").is_none());
-        std::fs::write(&path, designcraft_fonts::testing::variable_font(family).unwrap()).unwrap();
+        std::fs::write(&path, designwaraq_fonts::testing::variable_font(family).unwrap()).unwrap();
         h.run_steps(3);
         assert_eq!(db.styles(family), ["Regular"], "an open list must not retry the missing font every frame");
         match retry {

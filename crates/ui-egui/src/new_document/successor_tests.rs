@@ -31,14 +31,14 @@ fn rig(app: DesignApp) -> (Rig, egui::Context) {
 
 /// The app with no document and New Document open.
 fn app() -> DesignApp {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".to_owned();
     app.run("app.newDocumentDialog", json!({})).unwrap();
     app
 }
 
-fn two_documents() -> (Rig, egui::Context, designcraft_engine::DocState) {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+fn two_documents() -> (Rig, egui::Context, designwaraq_engine::DocState) {
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".to_owned();
     app.run("file.new", json!({"title": "A"})).unwrap();
     app.run("file.new", json!({"title": "B"})).unwrap();
@@ -111,7 +111,7 @@ fn closing_the_start_screen_preview_leaves_no_document_in_the_framework_form() {
 /// Successor of `create_keeps_the_previewed_document_with_the_final_settings`.
 #[test]
 fn create_keeps_the_previewed_document_with_the_final_settings_in_the_framework_form() {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".to_owned();
     app.run("file.new", json!({"title": "A"})).unwrap();
     app.run("app.newDocumentDialog", json!({})).unwrap();

@@ -1,6 +1,6 @@
 use super::common::{color_value, pct, tint_value};
 use super::{Color, ColorType, Ex, GradientKind, SwatchValue, escape_id, num, swatch};
-use craft_idml::model::{
+use waraq_idml::model::{
     ColorDefinition, ColorGroupDefinition, ColorGroupMember, GradientDefinition, GradientStopDefinition, GraphicPart, InkDefinition,
     StrokeDefinition, TintDefinition,
 };
@@ -9,8 +9,8 @@ impl<'a> Ex<'a> {
     /// A `Gradient` element; stop colours missing from the swatches become anonymous colours.
     fn gradient_el(
         &mut self,
-        s: &designcraft_color::Swatch,
-        gradient: &designcraft_color::Gradient,
+        s: &designwaraq_color::Swatch,
+        gradient: &designwaraq_color::Gradient,
         colors: &mut Vec<ColorDefinition>,
         by_value: &mut Vec<(Color, String)>,
     ) -> GradientDefinition {
@@ -129,16 +129,16 @@ impl<'a> Ex<'a> {
             let id = format!("CustomStrokeStyle/{}", st.name);
             let pcts = |v: &[f64]| v.iter().map(|x| num(x * 100.0)).collect::<Vec<_>>().join(" ");
             let el = match &st.kind {
-                designcraft_doc::StrokeType::Stripes { bands } => {
+                designwaraq_doc::StrokeType::Stripes { bands } => {
                     let flat: Vec<f64> = bands.iter().flat_map(|(a, w)| [*a, a + w]).collect();
                     Some(StrokeDefinition::Striped { self_id: id.clone(), name: st.name.clone(), array: pcts(&flat) })
                 }
-                designcraft_doc::StrokeType::Dashed { pattern } => Some(StrokeDefinition::Dashed {
+                designwaraq_doc::StrokeType::Dashed { pattern } => Some(StrokeDefinition::Dashed {
                     self_id: id.clone(),
                     name: st.name.clone(),
                     array: pattern.iter().map(|x| num(*x)).collect::<Vec<_>>().join(" "),
                 }),
-                designcraft_doc::StrokeType::Dotted => {
+                designwaraq_doc::StrokeType::Dotted => {
                     Some(StrokeDefinition::Dotted { self_id: id.clone(), name: st.name.clone(), array: "0 200".to_string() })
                 }
                 _ => None,
@@ -150,7 +150,7 @@ impl<'a> Ex<'a> {
         for s in STROKE_STYLES {
             graphic.stroke_styles.push(StrokeDefinition::Named { self_id: format!("StrokeStyle/$ID/{s}"), name: format!("$ID/{s}") });
         }
-        craft_idml::part_xml(&graphic.to_el())
+        waraq_idml::part_xml(&graphic.to_el())
     }
 }
 

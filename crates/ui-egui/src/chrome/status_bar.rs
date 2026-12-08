@@ -27,18 +27,18 @@ pub fn status_bar(app: &mut DesignApp, ui: &mut egui::Ui) {
 mod framework {
     use super::{DesignApp, json, panels};
     use crate::panels::tabs::TabGlyph;
-    use craft_ui_widgets::bars::{Bar, BarKind};
-    use craft_ui_widgets::buttons::{Button, IconButton};
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing, Trigger};
-    use craft_ui_widgets::display::{Divider, Picture, Shade, Text};
-    use craft_ui_widgets::list::ThumbAspect;
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::primitives::IconSpec;
-    use craft_ui_widgets::runtime::env::UnitKind;
-    use craft_ui_widgets::style::{TypeRole, Variant};
-    use craft_ui_widgets::tabs::{DocumentTab, DocumentTabs, DocumentTabsEvent};
-    use craft_ui_widgets::text::{NumberField, NumberPick};
+    use waraq_ui_widgets::bars::{Bar, BarKind};
+    use waraq_ui_widgets::buttons::{Button, IconButton};
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing, Trigger};
+    use waraq_ui_widgets::display::{Divider, Picture, Shade, Text};
+    use waraq_ui_widgets::list::ThumbAspect;
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::primitives::IconSpec;
+    use waraq_ui_widgets::runtime::env::UnitKind;
+    use waraq_ui_widgets::style::{TypeRole, Variant};
+    use waraq_ui_widgets::tabs::{DocumentTab, DocumentTabs, DocumentTabsEvent};
+    use waraq_ui_widgets::text::{NumberField, NumberPick};
 
     /// Zoom percentage bounds, matching `canvas::view`'s `0.05..=40.0` clamp.
     const ZOOM_MIN_PERCENT: f64 = 5.0;
@@ -232,7 +232,7 @@ mod framework {
                 Ask::Preflight => {
                     // A double click on the count shows the panel at once and leaves no menu open behind it (the first click
                     // opened it; the second would close it, but the click that shows the panel is the one the menu keeps).
-                    craft_ui_widgets::runtime::overlay::close_popups(ui.ctx());
+                    waraq_ui_widgets::runtime::overlay::close_popups(ui.ctx());
                     super::show_preflight(app);
                 }
             }

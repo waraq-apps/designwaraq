@@ -1,39 +1,39 @@
 # MCP server
 
-`designcraft-cli mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude and
-other agents drive DesignCraft: create documents, lay out frames and text, apply styles, place images, and look at
+`designwaraq-cli mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude and
+other agents drive DesignWaraq: create documents, lay out frames and text, apply styles, place images, and look at
 the result as PNG images. It speaks newline-delimited JSON-RPC 2.0 on stdin/stdout (protocol `2025-06-18`, also
-`2025-03-26` and `2024-11-05`); logs go to stderr. The implementation is the `designcraft-mcp` crate.
+`2025-03-26` and `2024-11-05`); logs go to stderr. The implementation is the `designwaraq-mcp` crate.
 
-## Agents in the open DesignCraft window
+## Agents in the open DesignWaraq window
 
-The ArtCraft Launcher has one switch for every Craft app: *Settings › AI agents › Let AI agents use Craft apps*.
-While it is on, the launcher adds one `ArtCraft` entry to Claude Desktop, Claude Code, Cursor and LM Studio and
-keeps a list of the apps agents may use. DesignCraft writes no MCP client configuration of its own.
+The Waraq Hub has one switch for every Waraq app: *Settings › AI agents › Let AI agents use Waraq apps*.
+While it is on, the launcher adds one `Waraq` entry to Claude Desktop, Claude Code, Cursor and LM Studio and
+keeps a list of the apps agents may use. DesignWaraq writes no MCP client configuration of its own.
 
-While that list names DesignCraft (and the suite's `AI-MCP` flag is on), the open DesignCraft window lets agents in:
+While that list names DesignWaraq (and the suite's `AI-MCP` flag is on), the open DesignWaraq window lets agents in:
 
 - The window listens on loopback with a token and publishes where in its settings folder
   (`agent-connection.json`, with the token in `agent-control.token` beside it, readable only by you). It stops,
   and removes the file, when the switch turns off or the window closes. The port is the Control Port of
   *Preferences › AI Agents* (0: any free port).
-- Plain `designcraft-cli mcp` reads that file before every tool call and works in the open window, so what the
+- Plain `designwaraq-cli mcp` reads that file before every tool call and works in the open window, so what the
   agent does shows up live. It signs in with the challenge handshake: the window first proves it holds the token,
   and the token itself never crosses the wire. A file a crashed window left behind names a port nothing serves,
   and is ignored.
 - Agents in the window open and save files only inside the agent folders: the read and write folders of
-  *Preferences › AI Agents*, or `Documents/ArtCraft/Agents/DesignCraft` for an empty one. The `agent_folders`
+  *Preferences › AI Agents*, or `Documents/Waraq/Agents/DesignWaraq` for an empty one. The `agent_folders`
   tool says which. The agents cannot change these settings themselves.
-- With DesignCraft closed, *When DesignCraft Is Closed* decides: start it and wait until it lets agents in, work
+- With DesignWaraq closed, *When DesignWaraq Is Closed* decides: start it and wait until it lets agents in, work
   headless with the agent folders, or answer with an error. `--when-closed launch|headless|error` overrides it for
   one MCP server, and `--headless` never looks for the window. A session that went headless stays headless.
-- With the switch off, `designcraft-cli mcp` works headless, as before, with the folders its command line gives.
+- With the switch off, `designwaraq-cli mcp` works headless, as before, with the folders its command line gives.
   With `--automation-read-root` or `--automation-write-root` it is headless inside them whatever the switch says
   ([below](#confining-file-access)).
 
 *Preferences › AI Agents* shows whether agents can connect and on which port; it has no switch of its own. A
-window started with `designcraft --control PORT` keeps that channel for the whole run and doesn't take agents
-through the switch. A DesignCraft Nightly window never does.
+window started with `designwaraq --control PORT` keeps that channel for the whole run and doesn't take agents
+through the switch. A DesignWaraq Nightly window never does.
 
 ## Register it
 
@@ -42,7 +42,7 @@ through the switch. A DesignCraft Nightly window never does.
 With Rust and Cargo installed, run this from the repository root:
 
 ```sh
-cargo install --path apps/designcraft-cli --locked
+cargo install --path apps/designwaraq-cli --locked
 ```
 
 Cargo copies the executable into its installation root's `bin` directory, normally
@@ -55,7 +55,7 @@ Ensure that directory is on `PATH`. For a default install in a POSIX shell:
 
 ```sh
 export PATH="$HOME/.cargo/bin:$PATH"
-designcraft-cli --help
+designwaraq-cli --help
 ```
 
 Persist the PATH setting in your shell configuration (on Windows, add the directory
@@ -66,19 +66,19 @@ installed binary in its registration instead of the bare name.
 
 ### Registering it by hand
 
-With the ArtCraft Launcher's switch on, the launcher's `ArtCraft` entry already reaches DesignCraft. To register
+With the Waraq Hub's switch on, the launcher's `Waraq` entry already reaches DesignWaraq. To register
 the CLI yourself, use its name:
 
 ```sh
-# The open window while the launcher's switch lets agents in (with DesignCraft closed: its
-# When DesignCraft Is Closed choice); headless while the switch is off
-claude mcp add designcraft -- designcraft-cli mcp
+# The open window while the launcher's switch lets agents in (with DesignWaraq closed: its
+# When DesignWaraq Is Closed choice); headless while the switch is off
+claude mcp add designwaraq -- designwaraq-cli mcp
 
 # Always headless: an in-process engine, no window
-claude mcp add designcraft-headless -- designcraft-cli mcp --headless
+claude mcp add designwaraq-headless -- designwaraq-cli mcp --headless
 ```
 
-`designcraft-cli mcp --connect 7979` (with `designcraft --control 7979`) still drives that window for one more
+`designwaraq-cli mcp --connect 7979` (with `designwaraq --control 7979`) still drives that window for one more
 release. It is deprecated: it prints a line saying so on stderr, and will be removed.
 
 Other MCP clients use the same command line, e.g. in a JSON config:
@@ -86,8 +86,8 @@ Other MCP clients use the same command line, e.g. in a JSON config:
 ```json
 {
   "mcpServers": {
-    "designcraft": {
-      "command": "designcraft-cli",
+    "designwaraq": {
+      "command": "designwaraq-cli",
       "args": ["mcp"]
     }
   }
@@ -98,33 +98,33 @@ If the client cannot find the CLI on PATH, substitute the absolute installed pat
 (not a path under `target/`), for example:
 
 ```sh
-claude mcp add designcraft -- /absolute/install/root/bin/designcraft-cli mcp
+claude mcp add designwaraq -- /absolute/install/root/bin/designwaraq-cli mcp
 ```
 
 ### From an installed release
 
-The release packages ship `designcraft-cli` alongside the desktop app, so no build is needed:
+The release packages ship `designwaraq-cli` alongside the desktop app, so no build is needed:
 
 | Install | CLI |
 |---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\DesignCraft\designcraft-cli.exe` by default (`C:\Program Files\ArtCraft\DesignCraft\designcraft-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
-| Linux (deb, rpm) | `/usr/bin/designcraft-cli` |
-| macOS (DMG) | `/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli` after installing the app; the separate CLI ZIP is also available |
+| Windows (MSI) | `%LOCALAPPDATA%\Programs\Waraq\DesignWaraq\designwaraq-cli.exe` by default (`C:\Program Files\Waraq\DesignWaraq\designwaraq-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
+| Linux (deb, rpm) | `/usr/bin/designwaraq-cli` |
+| macOS (DMG) | `/Applications/DesignWaraq.app/Contents/MacOS/designwaraq-cli` after installing the app; the separate CLI ZIP is also available |
 
 ```sh
 # Windows (PowerShell), default install folder
-claude mcp add designcraft -- "$env:LOCALAPPDATA\Programs\ArtCraft\DesignCraft\designcraft-cli.exe" mcp
+claude mcp add designwaraq -- "$env:LOCALAPPDATA\Programs\Waraq\DesignWaraq\designwaraq-cli.exe" mcp
 # macOS, app installed in Applications
-claude mcp add designcraft -- "/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" mcp
+claude mcp add designwaraq -- "/Applications/DesignWaraq.app/Contents/MacOS/designwaraq-cli" mcp
 # Linux, or the separate CLI unzipped onto PATH
-claude mcp add designcraft -- designcraft-cli mcp
+claude mcp add designwaraq -- designwaraq-cli mcp
 ```
 
 The bundled macOS CLI can also run headless jobs directly, without an MCP client or a window:
 
 ```sh
-"/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" --version
-"/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" commands frame.create
+"/Applications/DesignWaraq.app/Contents/MacOS/designwaraq-cli" --version
+"/Applications/DesignWaraq.app/Contents/MacOS/designwaraq-cli" commands frame.create
 ```
 
 If the app lives elsewhere, use its actual path. Updating the app updates its bundled CLI; moving
@@ -134,24 +134,24 @@ CLI too. An independently installed CLI is unaffected, and the DMG adds nothing 
 ## Confining file access
 
 ```sh
-designcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
-designcraft-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
+designwaraq-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+designwaraq-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
   --automation-write-root /work/project/out --automation-write-root /tmp/scratch
 ```
 
 ```json
-{"mcpServers": {"designcraft": {"command": "designcraft-cli",
+{"mcpServers": {"designwaraq": {"command": "designwaraq-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
-The two flags (VectorCraft, PhotoCraft and the other Craft apps take the same ones, so one client
+The two flags (VectorWaraq, PhotoWaraq and the other Waraq apps take the same ones, so one client
 config works across the suite) keep the agent to the folders you give it:
 
 - Every file a command reads must lie inside a **read root**: `open_document`, `file.open`,
   `file.openIdml`, `place_image` and `file.place` / `place.load` / `media.options` with a `path`,
   `links.relink`, `links.relinkFolder`, `color.loadProfile`, `swatch.load`, `library.open`,
   `book.open`, `data.source.select`, `data.merge` and `file.importXml` / `xml.loadDtd` with a `path`,
-  and `file.recovery.list` / `file.recovery.open` with a `dir`. A DesignCraft document names more
+  and `file.recovery.list` / `file.recovery.open` with a `dir`. A DesignWaraq document names more
   files than the agent does: linked images, data sources, book chapters, the `Document Fonts` folder
   beside a document, an IDML package's linked images and the files an image cell of a merge names.
   Those are read through the same checks, so a path in a document that leads outside the read roots
@@ -182,19 +182,19 @@ config works across the suite) keep the agent to the folders you give it:
   contact that host, unless a root is on the same server and share (or the same verbatim prefix). A link whose
   target is one of those is refused from the link's text, before it is followed. A \\?\ path with a `..` in it is refused, since Windows opens such a path as written and would follow a link before the `..`. On Windows a name that ends in a period or a space, in a path or as a link's target, is refused too, since Windows trims it where it looks a name up.
 - A refused path is an ordinary tool error the agent can read and correct, for example
-  `automation path rejected: outside the write root /work/project/out: /etc/x.designcraft` (with
+  `automation path rejected: outside the write root /work/project/out: /etc/x.designwaraq` (with
   several, `outside the write roots /work/project/out, /tmp/scratch: ...`) or
-  `automation filesystem access is not granted: write authority is absent: /work/project/out/x.designcraft`.
+  `automation filesystem access is not granted: write authority is absent: /work/project/out/x.designwaraq`.
 - The roots must be existing folders; a missing one stops the server with an error. Each flag takes
   one folder per use (`--flag <dir>` or `--flag=<dir>`) and may be used again for more.
 
 The flags confine the in-process server, so `--connect` together with them is an error: the server
-would otherwise talk to an app that isn't confined. For the same reason plain `designcraft-cli mcp`
+would otherwise talk to an app that isn't confined. For the same reason plain `designwaraq-cli mcp`
 with them is always headless, inside exactly the roots it was given: the open window runs its file
 commands in its own process, inside its agent folders
-([above](#agents-in-the-open-designcraft-window)), where the roots can't reach, and a kind the
+([above](#agents-in-the-open-designwaraq-window)), where the roots can't reach, and a kind the
 command leaves out is not filled with an agent folder. `--when-closed` together with them is an
-error. A window started with `designcraft --control` is not confined. `--sample` is the operator's own choice, is opened before the roots apply, and makes
+error. A window started with `designwaraq --control` is not confined. `--sample` is the operator's own choice, is opened before the roots apply, and makes
 the session headless.
 
 What the roots do not cover: commands that take no path still read and change the open document,
@@ -215,14 +215,14 @@ files it was given rather than guarding against other software on the computer.
 
 ## Modes
 
-Plain `mcp` works in the open window when it finds one ([above](#agents-in-the-open-designcraft-window)); the
+Plain `mcp` works in the open window when it finds one ([above](#agents-in-the-open-designwaraq-window)); the
 window there is the connected column, with the agent folders. Without a window it is headless while the switch is
-off, and with the switch on it follows *When DesignCraft Is Closed* (start it, headless, or an error).
+off, and with the switch on it follows *When DesignWaraq Is Closed* (start it, headless, or an error).
 
 | | Headless (`mcp --headless`, or `mcp` without a window) | Connected (the open window, or `mcp --connect PORT`, deprecated) |
 |---|---|---|
-| Engine | In-process `designcraft_engine::Session`, starts with an empty Letter document (`--sample` opens the sample magazine) | The app's session, through its loopback control channel ([control-protocol.md](control-protocol.md)) |
-| Rendering | `designcraft-render` (CPU) | The app's renderer |
+| Engine | In-process `designwaraq_engine::Session`, starts with an empty Letter document (`--sample` opens the sample magazine) | The app's session, through its loopback control channel ([control-protocol.md](control-protocol.md)) |
+| Rendering | `designwaraq-render` (CPU) | The app's renderer |
 | Window tools (`screenshot`, `click`, `drag`, `menu_list`, `ui_inspect`, `ui_set`, `dialog_*`) | Return an error explaining how to connect | Work |
 | UI-only commands via `execute` (`view.*`, `window.*`, `help.*`, `edit.dynamicSpelling`, and `app.*` except `app.links`) | Error | Work |
 
@@ -307,7 +307,7 @@ Use `execute` with `object.fit` to fit a selected graphic frame (or pass `ids`):
 | `get_story` | Text, frames, paragraphs, lines, overset of a story (`story` or text `frame`) |
 | `set_story_text` | Replace a story's text (`\n` = new paragraph) |
 | `new_document` | `file.new` (preset, intent, units [ruler units only], width, height, pages, startPage, facingPages, binding, columns, gutter, margins, bleed, slug, title, primaryTextFrame — all sizes in pt) or `sample: true` |
-| `open_document` / `save_document` | Native `.designcraft` files |
+| `open_document` / `save_document` | Native `.designwaraq` files |
 | `place_image` | Image from `path` or `base64` into `frame`, the selected frame, or a new frame at x, y, width |
 | `render_page` | Render a page → MCP image content (PNG, base64); optional `path` to also save it |
 | `export_png` | Write a page as PNG (or JPEG by extension) |
@@ -323,7 +323,7 @@ Use `execute` with `object.fit` to fit a selected graphic frame (or pass `ids`):
 | `dialog_set` / `dialog_confirm` / `dialog_cancel` | Fill in and close the open dialog (connected only) |
 
 Tool failures come back as results with `isError: true` and a message the model can act on; protocol errors use
-JSON-RPC error codes. Resources: `designcraft://document` (document.inspect) and `designcraft://commands`.
+JSON-RPC error codes. Resources: `designwaraq://document` (document.inspect) and `designwaraq://commands`.
 
 Every input schema is closed (`additionalProperties: false`), and the server checks keys at every level it lists
 them: a misspelt key in a `batch` step, a `pointer` event or `mods` is a `-32602` error naming its path, e.g.
@@ -361,4 +361,4 @@ key        {"key": "Escape"}
 
 ## Community links
 
-`app.links` returns the ArtCraft Discord (https://discord.gg/artcraft), the website (https://getartcraft.com), DesignCraft's app page (https://getartcraft.com/apps/designcraft), its GitHub repository (https://github.com/storytold/designcraft) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.github`, `help.issues`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.
+`app.links` returns the Waraq Discord (https://waraqapps.com), the website (https://waraqapps.com), DesignWaraq's app page (https://waraqapps.com/apps/designwaraq), its GitHub repository (https://github.com/waraq-apps/designwaraq) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.github`, `help.issues`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.

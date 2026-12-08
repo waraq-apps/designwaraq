@@ -1,9 +1,9 @@
 //! Table fragments as native PowerPoint tables: the grid from the cells' edges, merged cells as
 //! spans, fills, edges as cell borders, and each cell's composed text.
 
-use designcraft_compose::{FrameText, PlacedCell, StrokeSeg, TableFrag};
-use designcraft_doc::StrokeType;
-use designcraft_geom::{Affine, Rect};
+use designwaraq_compose::{FrameText, PlacedCell, StrokeSeg, TableFrag};
+use designwaraq_doc::StrokeType;
+use designwaraq_geom::{Affine, Rect};
 
 use crate::slide::{Exporter, box_of};
 
@@ -82,32 +82,32 @@ impl<'a> EdgeIndex<'a> {
     }
 }
 
-fn model_border(ex: &Exporter, s: Option<&StrokeSeg>, k: f64, opacity: f32) -> craft_pptx::Line {
-    let Some(stroke) = s.filter(|s| s.stroke.weight > 0.0) else { return craft_pptx::Line::none() };
-    let Some(color) = ex.model_color(&stroke.stroke.color, stroke.stroke.tint, opacity) else { return craft_pptx::Line::none() };
-    let mut line = craft_pptx::Line::solid(color, stroke.stroke.weight * k);
-    line.cap = Some(craft_pptx::style::LineCap::Flat);
+fn model_border(ex: &Exporter, s: Option<&StrokeSeg>, k: f64, opacity: f32) -> waraq_pptx::Line {
+    let Some(stroke) = s.filter(|s| s.stroke.weight > 0.0) else { return waraq_pptx::Line::none() };
+    let Some(color) = ex.model_color(&stroke.stroke.color, stroke.stroke.tint, opacity) else { return waraq_pptx::Line::none() };
+    let mut line = waraq_pptx::Line::solid(color, stroke.stroke.weight * k);
+    line.cap = Some(waraq_pptx::style::LineCap::Flat);
     // The pattern items use, not the fixed `dash` preset, so a dashed edge matches the PDF.
     let st = &stroke.stroke;
     let kind = ex.doc.stroke_kind(&st.kind);
-    line.dash = if let Some(mut pattern) = kind.dashes(st.weight).filter(|p| st.weight > 0.0 && p.len() <= designcraft_doc::MAX_DASH_ENTRIES) {
+    line.dash = if let Some(mut pattern) = kind.dashes(st.weight).filter(|p| st.weight > 0.0 && p.len() <= designwaraq_doc::MAX_DASH_ENTRIES) {
         if pattern.len() % 2 == 1 {
             pattern.extend(pattern.clone());
         }
         let pairs =
             pattern.chunks(2).filter_map(|pair| pair.first().zip(pair.get(1))).map(|(dash, gap)| (*dash / st.weight, *gap / st.weight)).collect();
-        Some(craft_pptx::style::Dash::Custom { pattern: pairs })
+        Some(waraq_pptx::style::Dash::Custom { pattern: pairs })
     } else if matches!(kind, StrokeType::Dotted) {
-        Some(craft_pptx::style::Dash::Preset { name: "sysDot".into() })
+        Some(waraq_pptx::style::Dash::Preset { name: "sysDot".into() })
     } else {
         None
     };
     line
 }
 
-fn model_cell_text(ex: &mut Exporter, c: &PlacedCell, k: f64, opacity: f32) -> (craft_pptx::TextBody, [f64; 4]) {
+fn model_cell_text(ex: &mut Exporter, c: &PlacedCell, k: f64, opacity: f32) -> (waraq_pptx::TextBody, [f64; 4]) {
     let Some(frame) = c.text.frames.first() else {
-        let mut text = craft_pptx::TextBody::from_text("");
+        let mut text = waraq_pptx::TextBody::from_text("");
         if let Some(paragraph) = text.paragraphs.first_mut() {
             paragraph.end_props.lang = Some("en-US".into());
         }
@@ -120,7 +120,7 @@ fn model_cell_text(ex: &mut Exporter, c: &PlacedCell, k: f64, opacity: f32) -> (
         all.x1 = all.x1.max(segment.x1);
     }
     if all.lines.is_empty() {
-        let mut text = craft_pptx::TextBody::from_text("");
+        let mut text = waraq_pptx::TextBody::from_text("");
         if let Some(paragraph) = text.paragraphs.first_mut() {
             paragraph.end_props.lang = Some("en-US".into());
         }
@@ -182,11 +182,11 @@ fn table(ex: &mut Exporter, t: &TableFrag, m: Affine, k: f64, opacity: f32) {
     }
     let edges_of = EdgeIndex::new(&t.strokes);
     let id = ex.id();
-    let mut model = craft_pptx::table::Table {
+    let mut model = waraq_pptx::table::Table {
         cols: xs.windows(2).map(|w| (w[1] - w[0]) * k).collect(),
         rows: ys
             .windows(2)
-            .map(|w| craft_pptx::table::Row { height: (w[1] - w[0]) * k, cells: vec![craft_pptx::table::Cell::default(); nc] })
+            .map(|w| waraq_pptx::table::Row { height: (w[1] - w[0]) * k, cells: vec![waraq_pptx::table::Cell::default(); nc] })
             .collect(),
         style: String::new(),
         first_row: false,
@@ -211,7 +211,7 @@ fn table(ex: &mut Exporter, t: &TableFrag, m: Affine, k: f64, opacity: f32) {
             cell.grid_span = u32::try_from(grid_span).unwrap_or(u32::MAX);
             cell.row_span = u32::try_from(row_span).unwrap_or(u32::MAX);
             let Some(placed) = origin.get(at).copied().flatten() else {
-                cell.fill = Some(craft_pptx::Fill::None);
+                cell.fill = Some(waraq_pptx::Fill::None);
                 cell.margins = Some([0.0; 4]);
                 continue;
             };
@@ -223,7 +223,7 @@ fn table(ex: &mut Exporter, t: &TableFrag, m: Affine, k: f64, opacity: f32) {
                     .fill
                     .as_ref()
                     .and_then(|(swatch, tint)| ex.model_color(swatch, *tint, opacity))
-                    .map_or(craft_pptx::Fill::None, craft_pptx::Fill::solid),
+                    .map_or(waraq_pptx::Fill::None, waraq_pptx::Fill::solid),
             );
             let bounds = placed.rect;
             let edge = |side: char| {
@@ -242,11 +242,11 @@ fn table(ex: &mut Exporter, t: &TableFrag, m: Affine, k: f64, opacity: f32) {
             cell.diag_up = diagonal(false).map(|seg| model_border(ex, Some(seg), k, opacity));
         }
     }
-    ex.native_shapes.push(craft_pptx::Shape {
-        id: craft_pptx::ShapeId(id),
+    ex.native_shapes.push(waraq_pptx::Shape {
+        id: waraq_pptx::ShapeId(id),
         name: format!("Table {id}"),
-        xfrm: Some(craft_pptx::Xfrm::new(xfrm.rect.x0, xfrm.rect.y0, xfrm.rect.width(), xfrm.rect.height())),
-        kind: craft_pptx::ShapeKind::Table(model),
+        xfrm: Some(waraq_pptx::Xfrm::new(xfrm.rect.x0, xfrm.rect.y0, xfrm.rect.width(), xfrm.rect.height())),
+        kind: waraq_pptx::ShapeKind::Table(model),
         ..Default::default()
     });
 }

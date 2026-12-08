@@ -5,8 +5,8 @@
 //! dialog's style edit command. The Ruby dialog (Type › Ruby…) shows the four ruby sections over
 //! the selected text and applies them with `type.ruby`.
 
-use designcraft_doc::cjk::Kinsoku;
-use designcraft_doc::cjk_settings::KentenKind;
+use designwaraq_doc::cjk::Kinsoku;
+use designwaraq_doc::cjk_settings::KentenKind;
 use serde_json::{Value, json};
 
 use super::{CharFields, Dialog};
@@ -151,7 +151,7 @@ const BUILT_IN_KINSOKU: &[(&str, &str)] = &[
 
 /// The Kinsoku Set menu: no kinsoku, the built-in sets, then every other named set the document's
 /// paragraph styles and paragraphs use (the model keeps each set by value, not in a list).
-pub(super) fn kinsoku_sets(doc: &designcraft_doc::Document) -> Vec<Kinsoku> {
+pub(super) fn kinsoku_sets(doc: &designwaraq_doc::Document) -> Vec<Kinsoku> {
     let mut sets = vec![Kinsoku::default()];
     sets.extend(BUILT_IN_KINSOKU.iter().filter_map(|(name, _)| Kinsoku::named(name)));
     let used = doc.styles.paragraph.iter().map(|s| &s.para.kinsoku).chain(doc.stories.values().flat_map(|s| s.paras.iter().map(|p| &p.para.kinsoku)));
@@ -170,7 +170,7 @@ fn mojikumi_value(v: &str) -> &str {
 
 /// The Mojikumi Set menu as (value, label): none (empty label), the document's sets, and the
 /// `current` value when it names a set the document doesn't define (kept as imported).
-pub(super) fn mojikumi_sets(doc: &designcraft_doc::Document, current: &str) -> Vec<(String, String)> {
+pub(super) fn mojikumi_sets(doc: &designwaraq_doc::Document, current: &str) -> Vec<(String, String)> {
     let mut out = vec![(String::new(), String::new())];
     for t in &doc.styles.mojikumi_tables {
         let v = format!("MojikumiTable/{}", t.name);
@@ -192,7 +192,7 @@ mod tests {
 
     /// A document with paragraph style Body on its text and character style Emphasis.
     fn app_with_text() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("style.paragraph.create", json!({"name": "Body"})).unwrap();
         app.run("style.character.create", json!({"name": "Emphasis", "chars": {"fontStyle": "Italic"}})).unwrap();

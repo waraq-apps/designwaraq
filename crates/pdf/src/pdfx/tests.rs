@@ -1,25 +1,25 @@
-use craft_pdf::write::backend as krilla;
+use waraq_pdf::write::backend as krilla;
 use std::sync::Arc;
 
-use craft_pdf::syntax::object::{Name, Object};
-use designcraft_color::{Color, Swatch};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Asset, AssetId, Content, Document, Fill, Fitting, Graphic, Item, ItemId, Shape, SpreadRef};
-use designcraft_geom::{Affine, Rect};
+use waraq_pdf::syntax::object::{Name, Object};
+use designwaraq_color::{Color, Swatch};
+use designwaraq_compose::Cache;
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{Asset, AssetId, Content, Document, Fill, Fitting, Graphic, Item, ItemId, Shape, SpreadRef};
+use designwaraq_geom::{Affine, Rect};
 use image::{ExtendedColorType, ImageEncoder};
 
 use crate::{ExportReport, PdfOptions, Standard, check_pdfx4, export_pdf_with_report};
 
 pub(super) fn place(d: &mut Document, name: &str, data: Vec<u8>, size: (f64, f64), at: (f64, f64)) {
     let asset = AssetId(d.alloc());
-    let mime = designcraft_images::mime(&data).into();
-    let pixels = designcraft_images::pixel_size(&data);
+    let mime = designwaraq_images::mime(&data).into();
+    let pixels = designwaraq_images::pixel_size(&data);
     d.assets.insert(asset, Arc::new(Asset { id: asset, name: name.into(), mime, data: data.into(), pixels, ..Default::default() }));
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
     let r = Rect::new(at.0, at.1, at.0 + 100.0, at.1 + 50.0);
-    let mut it = Item::new(id, lid, Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+    let mut it = Item::new(id, lid, Shape::Rectangle, designwaraq_geom::shapes::rectangle(r));
     it.content = Content::Graphic(Graphic {
         layer_options: None,
         asset,
@@ -37,7 +37,7 @@ pub(super) fn place(d: &mut Document, name: &str, data: Vec<u8>, size: (f64, f64
 
 fn add_box(d: &mut Document, r: Rect, swatch: &str) {
     let lid = d.default_layer();
-    let mut b = Item::new(ItemId(d.alloc()), lid, Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+    let mut b = Item::new(ItemId(d.alloc()), lid, Shape::Rectangle, designwaraq_geom::shapes::rectangle(r));
     b.fill = Fill::swatch(swatch);
     d.insert_item(SpreadRef::Doc(0), b, None).unwrap();
 }
@@ -117,7 +117,7 @@ pub(super) fn x4(d: &Document) -> ExportReport {
 
 /// The `/ColorSpace` of every image XObject: a name, or `[` for an array (ICCBased, Indexed…).
 fn image_spaces(bytes: &[u8]) -> Vec<String> {
-    let pdf = craft_pdf::syntax::Pdf::new(bytes.to_vec()).unwrap();
+    let pdf = waraq_pdf::syntax::Pdf::new(bytes.to_vec()).unwrap();
     let mut out: Vec<String> = pdf
         .objects()
         .into_iter()
@@ -367,12 +367,12 @@ fn rgb_rasters() -> Vec<(&'static str, Vec<u8>)> {
 
 /// The decoded `/ICCBased` profile of every image XObject that has one.
 fn image_profiles(bytes: &[u8]) -> Vec<Vec<u8>> {
-    let pdf = craft_pdf::syntax::Pdf::new(bytes.to_vec()).unwrap();
+    let pdf = waraq_pdf::syntax::Pdf::new(bytes.to_vec()).unwrap();
     pdf.objects()
         .into_iter()
         .filter_map(|o| o.into_stream())
         .filter(|s| s.dict().get::<Name>(b"Subtype").is_some_and(|n| n.as_str() == "Image"))
-        .filter_map(|s| match s.dict().get::<craft_pdf::syntax::object::Array>(b"ColorSpace")?.iter::<Object>().nth(1)? {
+        .filter_map(|s| match s.dict().get::<waraq_pdf::syntax::object::Array>(b"ColorSpace")?.iter::<Object>().nth(1)? {
             Object::Stream(p) => Some(p.decoded().ok()?.into_owned()),
             _ => None,
         })
@@ -407,7 +407,7 @@ fn own_profiles_and_grey_stay() {
     let mut d = Document::new(&NewDocument::default());
     place(&mut d, "grey.png", png(true, None), (4.0, 2.0), (72.0, 72.0));
     place(&mut d, "tagged.png", png(false, Some(rgb_icc())), (4.0, 2.0), (72.0, 172.0));
-    place(&mut d, "tagged.jpg", encode_with_icc(craft_image_codecs::Format::Jpeg, false, [0, 128, 255, 255], rgb_icc()), (4.0, 2.0), (72.0, 272.0));
+    place(&mut d, "tagged.jpg", encode_with_icc(waraq_image_codecs::Format::Jpeg, false, [0, 128, 255, 255], rgb_icc()), (4.0, 2.0), (72.0, 272.0));
     let r = x4(&d);
     assert!(r.warnings.is_empty(), "{:?}", r.warnings);
     assert_eq!(image_spaces(&r.bytes), ["DeviceGray", "[ICCBased", "[ICCBased"]);
@@ -415,15 +415,15 @@ fn own_profiles_and_grey_stay() {
 }
 
 /// Encode a 4 × 2 RGB or RGBA image with `icc` embedded in `format`.
-fn encode_with_icc(format: craft_image_codecs::Format, rgba: bool, color: [u8; 4], icc: Vec<u8>) -> Vec<u8> {
+fn encode_with_icc(format: waraq_image_codecs::Format, rgba: bool, color: [u8; 4], icc: Vec<u8>) -> Vec<u8> {
     let (layout, pixels) = if rgba {
-        (craft_image_codecs::ChannelLayout::Rgba, color.repeat(8))
+        (waraq_image_codecs::ChannelLayout::Rgba, color.repeat(8))
     } else {
-        (craft_image_codecs::ChannelLayout::Rgb, [color[0], color[1], color[2]].repeat(8))
+        (waraq_image_codecs::ChannelLayout::Rgb, [color[0], color[1], color[2]].repeat(8))
     };
-    let img = craft_image_codecs::Image::from_raw(4, 2, layout, craft_image_codecs::SampleType::U8, pixels).unwrap().with_icc(Some(icc));
-    let opts = craft_image_codecs::EncodeOptions { embed_icc: true, ..Default::default() };
-    craft_image_codecs::encode(&img, format, &opts).unwrap()
+    let img = waraq_image_codecs::Image::from_raw(4, 2, layout, waraq_image_codecs::SampleType::U8, pixels).unwrap().with_icc(Some(icc));
+    let opts = waraq_image_codecs::EncodeOptions { embed_icc: true, ..Default::default() };
+    waraq_image_codecs::encode(&img, format, &opts).unwrap()
 }
 
 /// Placed RGB/RGBA images with an embedded sRGB profile whose ICC version PDF 1.6 / krilla drops
@@ -432,7 +432,7 @@ fn encode_with_icc(format: craft_image_codecs::Format, rgba: bool, color: [u8; 4
 #[test]
 fn embedded_srgb_icc_past_pdf16_stays_iccbased_in_pdfx4() {
     let srgb_v44 = {
-        let mut p = craft_cms::Builtin::Srgb.profile().clone().with_encoded_bytes().to_bytes().to_vec();
+        let mut p = waraq_cms::Builtin::Srgb.profile().clone().with_encoded_bytes().to_bytes().to_vec();
         p[8] = 4;
         p[9] = 0x40;
         p
@@ -448,13 +448,13 @@ fn embedded_srgb_icc_past_pdf16_stays_iccbased_in_pdfx4() {
 
     let mut d = Document::new(&NewDocument::default());
     let cases = [
-        ("srgb-v44.jpg", encode_with_icc(craft_image_codecs::Format::Jpeg, false, [200, 40, 20, 255], srgb_v44.clone())),
-        ("srgb-v24.jpg", encode_with_icc(craft_image_codecs::Format::Jpeg, false, [20, 200, 40, 255], srgb_v24.clone())),
-        ("srgb-v44.png", encode_with_icc(craft_image_codecs::Format::Png, false, [40, 20, 200, 255], srgb_v44.clone())),
-        ("srgb-v44-alpha.png", encode_with_icc(craft_image_codecs::Format::Png, true, [200, 180, 20, 128], srgb_v44.clone())),
-        ("srgb-v44.webp", encode_with_icc(craft_image_codecs::Format::WebP, false, [20, 180, 200, 255], srgb_v44)),
-        ("wrong-icc.jpg", encode_with_icc(craft_image_codecs::Format::Jpeg, false, [180, 20, 180, 255], wrong_space.clone())),
-        ("wrong-icc.png", encode_with_icc(craft_image_codecs::Format::Png, false, [120, 90, 60, 255], wrong_space)),
+        ("srgb-v44.jpg", encode_with_icc(waraq_image_codecs::Format::Jpeg, false, [200, 40, 20, 255], srgb_v44.clone())),
+        ("srgb-v24.jpg", encode_with_icc(waraq_image_codecs::Format::Jpeg, false, [20, 200, 40, 255], srgb_v24.clone())),
+        ("srgb-v44.png", encode_with_icc(waraq_image_codecs::Format::Png, false, [40, 20, 200, 255], srgb_v44.clone())),
+        ("srgb-v44-alpha.png", encode_with_icc(waraq_image_codecs::Format::Png, true, [200, 180, 20, 128], srgb_v44.clone())),
+        ("srgb-v44.webp", encode_with_icc(waraq_image_codecs::Format::WebP, false, [20, 180, 200, 255], srgb_v44)),
+        ("wrong-icc.jpg", encode_with_icc(waraq_image_codecs::Format::Jpeg, false, [180, 20, 180, 255], wrong_space.clone())),
+        ("wrong-icc.png", encode_with_icc(waraq_image_codecs::Format::Png, false, [120, 90, 60, 255], wrong_space)),
     ];
     for (i, (name, data)) in cases.into_iter().enumerate() {
         place(&mut d, name, data, (4.0, 2.0), (72.0, 72.0 + 40.0 * i as f64));
@@ -477,7 +477,7 @@ fn embedded_srgb_icc_past_pdf16_stays_iccbased_in_pdfx4() {
 
     // sRGB v4.4 JPEG keeps DCTDecode passthrough without re-encoding.
     let mut single = Document::new(&NewDocument::default());
-    let jpg = encode_with_icc(craft_image_codecs::Format::Jpeg, false, [200, 40, 20, 255], srgb_v24);
+    let jpg = encode_with_icc(waraq_image_codecs::Format::Jpeg, false, [200, 40, 20, 255], srgb_v24);
     place(&mut single, "srgb-v24.jpg", jpg, (4.0, 2.0), (72.0, 72.0));
     let r = x4(&single);
     assert!(r.warnings.is_empty(), "{:?}", r.warnings);
@@ -488,11 +488,11 @@ fn embedded_srgb_icc_past_pdf16_stays_iccbased_in_pdfx4() {
 /// is converted to sRGB pixels before being tagged with sRGB v2.1, so colours are not shifted.
 #[test]
 fn embedded_wide_gamut_icc_past_pdf16_converts_to_srgb_in_pdfx4() {
-    let p3 = craft_cms::Builtin::DisplayP3.profile().clone().with_encoded_bytes().to_bytes().to_vec();
+    let p3 = waraq_cms::Builtin::DisplayP3.profile().clone().with_encoded_bytes().to_bytes().to_vec();
     let src_color = [60, 200, 60, 255];
-    let p3_png = encode_with_icc(craft_image_codecs::Format::Png, false, src_color, p3.clone());
-    let p3_jpg = encode_with_icc(craft_image_codecs::Format::Jpeg, false, src_color, p3);
-    let expected_srgb = designcraft_images::decode_rgba(&p3_png).unwrap().get_pixel(0, 0).0;
+    let p3_png = encode_with_icc(waraq_image_codecs::Format::Png, false, src_color, p3.clone());
+    let p3_jpg = encode_with_icc(waraq_image_codecs::Format::Jpeg, false, src_color, p3);
+    let expected_srgb = designwaraq_images::decode_rgba(&p3_png).unwrap().get_pixel(0, 0).0;
     // Sanity: Display P3 green shifts noticeably when converted to sRGB.
     assert!(expected_srgb[0].abs_diff(src_color[0]) > 10 || expected_srgb[1].abs_diff(src_color[1]) > 5);
 
@@ -506,7 +506,7 @@ fn embedded_wide_gamut_icc_past_pdf16_converts_to_srgb_in_pdfx4() {
             assert_eq!(image_spaces(&r.bytes), ["[ICCBased"], "{name} compress={compress_images}");
             assert_eq!(image_profiles(&r.bytes), [crate::export::SRGB_ICC], "{name} compress={compress_images}");
             // Decode the written image stream (either raw RGB8 or JPEG) and verify sRGB conversion.
-            let pdf = craft_pdf::syntax::Pdf::new(r.bytes).unwrap();
+            let pdf = waraq_pdf::syntax::Pdf::new(r.bytes).unwrap();
             let stream = pdf
                 .objects()
                 .into_iter()
@@ -515,7 +515,7 @@ fn embedded_wide_gamut_icc_past_pdf16_converts_to_srgb_in_pdfx4() {
                 .unwrap();
             let px = if stream.dict().get::<Name>(b"Filter").is_some_and(|f| f.as_str() == "DCTDecode") {
                 let raw_jpg = stream.raw_data();
-                let dec = craft_image_codecs::decode(&raw_jpg).unwrap().to_rgba8();
+                let dec = waraq_image_codecs::decode(&raw_jpg).unwrap().to_rgba8();
                 [dec[0], dec[1], dec[2]]
             } else {
                 let raw = stream.decoded().unwrap();
@@ -540,16 +540,16 @@ fn embedded_unconvertible_rgb_icc_is_not_tagged_as_srgb_in_pdfx4() {
     let mut unconvertible_v43 = rgb_icc();
     unconvertible_v43[8] = 4;
     unconvertible_v43[9] = 0x30;
-    let parsed = craft_cms::Profile::parse(&unconvertible_v43).unwrap();
-    assert_eq!(parsed.color_space, craft_cms::ColorSpace::Rgb);
-    assert!(parsed.device_to_pcs(craft_cms::Intent::RelativeColorimetric).is_err());
+    let parsed = waraq_cms::Profile::parse(&unconvertible_v43).unwrap();
+    assert_eq!(parsed.color_space, waraq_cms::ColorSpace::Rgb);
+    assert!(parsed.device_to_pcs(waraq_cms::Intent::RelativeColorimetric).is_err());
 
     let src_color = [60, 200, 60, 255];
-    let jpg = encode_with_icc(craft_image_codecs::Format::Jpeg, false, src_color, unconvertible_v43.clone());
-    let png_bytes = encode_with_icc(craft_image_codecs::Format::Png, false, src_color, unconvertible_v43);
+    let jpg = encode_with_icc(waraq_image_codecs::Format::Jpeg, false, src_color, unconvertible_v43.clone());
+    let png_bytes = encode_with_icc(waraq_image_codecs::Format::Png, false, src_color, unconvertible_v43);
     // Display preview retains best-effort fallback when conversion is unavailable.
-    assert_eq!(designcraft_images::decode_rgba(&png_bytes).unwrap().get_pixel(0, 0).0, src_color);
-    assert!(designcraft_images::decode_rgba(&jpg).is_some());
+    assert_eq!(designwaraq_images::decode_rgba(&png_bytes).unwrap().get_pixel(0, 0).0, src_color);
+    assert!(designwaraq_images::decode_rgba(&jpg).is_some());
 
     for (name, bytes) in [("no-lut.jpg", jpg), ("no-lut.png", png_bytes)] {
         let mut d = Document::new(&NewDocument::default());
@@ -605,10 +605,10 @@ fn cmyk_tiff() -> Vec<u8> {
 #[test]
 fn xmp_states_trapped() {
     let r = x4(&Document::new(&NewDocument::default()));
-    let pdf = craft_pdf::syntax::Pdf::new(r.bytes.clone()).unwrap();
+    let pdf = waraq_pdf::syntax::Pdf::new(r.bytes.clone()).unwrap();
     let xref = pdf.xref();
-    let catalog = xref.get::<craft_pdf::syntax::object::Dict>(xref.root_id()).unwrap();
-    let xmp = catalog.get::<craft_pdf::syntax::object::Stream>(b"Metadata").unwrap().decoded().unwrap().into_owned();
+    let catalog = xref.get::<waraq_pdf::syntax::object::Dict>(xref.root_id()).unwrap();
+    let xmp = catalog.get::<waraq_pdf::syntax::object::Stream>(b"Metadata").unwrap().decoded().unwrap().into_owned();
     let xmp = String::from_utf8_lossy(&xmp);
     assert!(xmp.contains("xmlns:pdf=\"http://ns.adobe.com/pdf/1.3/\"") && xmp.contains("<pdf:Trapped>False</pdf:Trapped>"), "{xmp}");
     assert!(String::from_utf8_lossy(&r.bytes).contains("/Trapped/False"));
@@ -858,7 +858,7 @@ fn object_stream_pdf(entries: &str) -> Vec<u8> {
 #[test]
 fn a_page_without_a_trim_box_fails_wherever_it_is_stored() {
     let trim = |pdf: &[u8]| check_pdfx4(pdf).iter().any(|i| i == "every page needs a trim box");
-    assert_eq!(craft_pdf::syntax::Pdf::new(object_stream_pdf("").to_vec()).map(|p| p.pages().len()).ok(), Some(1), "the fixture reads");
+    assert_eq!(waraq_pdf::syntax::Pdf::new(object_stream_pdf("").to_vec()).map(|p| p.pages().len()).ok(), Some(1), "the fixture reads");
     assert!(trim(&object_stream_pdf("")), "in an object stream");
     assert!(!trim(&object_stream_pdf("/TrimBox[5 5 95 95]")));
     assert!(!trim(&object_stream_pdf("/ArtBox[5 5 95 95]")), "an ArtBox will do");

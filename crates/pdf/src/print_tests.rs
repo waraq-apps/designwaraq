@@ -1,13 +1,13 @@
 //! CMYK print output, read back from the exported PDF: blending spaces, the output intent,
 //! overprint and knockout groups.
 
-use craft_pdf::syntax::Pdf;
-use craft_pdf::syntax::object::{Array, Dict, Name, Object, Stream};
-use designcraft_color::cms::{self, Cms, ColorSettings};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{BlendSpace, Document, Fill, Item, ItemId, SpreadRef};
-use designcraft_geom::Rect;
+use waraq_pdf::syntax::Pdf;
+use waraq_pdf::syntax::object::{Array, Dict, Name, Object, Stream};
+use designwaraq_color::cms::{self, Cms, ColorSettings};
+use designwaraq_compose::Cache;
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{BlendSpace, Document, Fill, Item, ItemId, SpreadRef};
+use designwaraq_geom::Rect;
 
 use crate::{PdfOptions, export_pdf};
 
@@ -15,7 +15,7 @@ use crate::{PdfOptions, export_pdf};
 fn add_box(d: &mut Document, r: Rect, swatch: &str, edit: impl FnOnce(&mut Item)) -> ItemId {
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
-    let mut b = Item::new(id, lid, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+    let mut b = Item::new(id, lid, designwaraq_doc::Shape::Rectangle, designwaraq_geom::shapes::rectangle(r));
     b.fill = Fill::swatch(swatch);
     edit(&mut b);
     d.insert_item(SpreadRef::Doc(0), b, None).unwrap();
@@ -38,7 +38,7 @@ pub(crate) struct Intent {
 }
 
 fn text(d: &Dict<'_>, key: &[u8]) -> Option<String> {
-    d.get::<craft_pdf::syntax::object::String>(key).map(|s| String::from_utf8_lossy(s.as_bytes()).into_owned())
+    d.get::<waraq_pdf::syntax::object::String>(key).map(|s| String::from_utf8_lossy(s.as_bytes()).into_owned())
 }
 
 /// The catalog's `GTS_PDFX` output intent.
@@ -106,7 +106,7 @@ fn print_output_blends_in_cmyk_with_an_output_intent_only_in_pdfx() {
     assert_eq!(page_group_spaces(&x4), [Some("DeviceCMYK".to_string())]);
     let intent = output_intent(&x4).expect("output intent");
     assert_eq!(intent.identifier, "FOGRA39");
-    assert_eq!(intent.profile, craft_cms::builtin::COATED_FOGRA39_ICC);
+    assert_eq!(intent.profile, waraq_cms::builtin::COATED_FOGRA39_ICC);
     assert!(String::from_utf8_lossy(&x4).contains("/Trapped/False"));
 
     // A booklet of a print document blends in CMYK too, without an output intent.
@@ -124,7 +124,7 @@ fn print_output_blends_in_cmyk_with_an_output_intent_only_in_pdfx() {
 /// The output intent is the CMYK working space's profile and condition, not FOGRA39.
 #[test]
 fn output_intent_is_the_cmyk_working_space() {
-    use craft_pdf::write::backend as krilla;
+    use waraq_pdf::write::backend as krilla;
     let generic = Cms::new(&ColorSettings { cmyk: cms::GENERIC_CMYK.into(), ..ColorSettings::default() }).unwrap();
     let (plain, warning) = crate::pdfx::print_settings_with(&generic, false).unwrap();
     assert_eq!(warning, None);
@@ -141,7 +141,7 @@ fn output_intent_is_the_cmyk_working_space() {
     assert_eq!((intent.identifier.as_str(), intent.condition.as_str()), ("Custom", cms::GENERIC_CMYK));
     assert_eq!(intent.registry, None, "an unregistered condition names no registry");
     assert_eq!(intent.profile, &*want.icc);
-    assert_ne!(intent.profile, craft_cms::builtin::COATED_FOGRA39_ICC);
+    assert_ne!(intent.profile, waraq_cms::builtin::COATED_FOGRA39_ICC);
 }
 
 /// The overprint entries of every ExtGState that has them: (`/op`, `/OP`, `/OPM`).
@@ -189,7 +189,7 @@ fn overprint_attributes_are_written() {
     assert!(!overprint_states(&stroke).is_empty());
     let gap = exported(&one_box(CYAN, |b| {
         stroked(b);
-        b.stroke.kind = designcraft_doc::StrokeType::Dashed { pattern: vec![12.0, 6.0] };
+        b.stroke.kind = designwaraq_doc::StrokeType::Dashed { pattern: vec![12.0, 6.0] };
         b.stroke.gap_swatch = "C=0 M=0 Y=100 K=0".into();
         b.stroke.gap_overprint = true;
     }));
@@ -206,7 +206,7 @@ fn overprint_attributes_are_written() {
 /// it and other colors don't.
 #[test]
 fn black_overprints_with_the_preference() {
-    let black = designcraft_color::swatch::BLACK;
+    let black = designwaraq_color::swatch::BLACK;
     let mut on = one_box(black, |_| {});
     on.settings.overprint_black = true;
     assert_eq!(overprint_states(&exported(&on)), [(true, false, 1)]);
@@ -214,7 +214,7 @@ fn black_overprints_with_the_preference() {
     tint.settings.overprint_black = true;
     assert_eq!(overprint_states(&exported(&tint)), []);
     assert_eq!(overprint_states(&exported(&one_box(black, |_| {}))), [], "off in the preferences");
-    let mut stroke = one_box(designcraft_color::swatch::NONE, |b| {
+    let mut stroke = one_box(designwaraq_color::swatch::NONE, |b| {
         b.stroke.swatch = black.into();
         b.stroke.weight = 2.0;
     });
@@ -237,7 +237,7 @@ fn black_overprints_with_the_preference() {
 /// Ruby with Overprint Fill on overprints.
 #[test]
 fn ruby_overprint_fill_is_written() {
-    use designcraft_doc::cjk_settings::AdornmentOverprint;
+    use designwaraq_doc::cjk_settings::AdornmentOverprint;
     let mut d = Document::new(&NewDocument::default());
     d.settings.overprint_black = false;
     let lid = d.default_layer();
@@ -260,7 +260,7 @@ fn knockout_and_isolation_are_group_attributes() {
         let mut d = Document::new(&NewDocument::default());
         let lid = d.default_layer();
         let child = |d: &mut Document, r: Rect, swatch: &str| {
-            let mut b = Item::new(ItemId(d.alloc()), lid, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+            let mut b = Item::new(ItemId(d.alloc()), lid, designwaraq_doc::Shape::Rectangle, designwaraq_geom::shapes::rectangle(r));
             b.fill = Fill::swatch(swatch);
             std::sync::Arc::new(b)
         };
@@ -271,10 +271,10 @@ fn knockout_and_isolation_are_group_attributes() {
         let mut g = Item::new(
             ItemId(d.alloc()),
             lid,
-            designcraft_doc::Shape::Group,
-            designcraft_geom::shapes::rectangle(Rect::new(36.0, 36.0, 186.0, 186.0)),
+            designwaraq_doc::Shape::Group,
+            designwaraq_geom::shapes::rectangle(Rect::new(36.0, 36.0, 186.0, 186.0)),
         );
-        g.content = designcraft_doc::Content::Group { items };
+        g.content = designwaraq_doc::Content::Group { items };
         g.knockout = knockout;
         g.isolate = isolate;
         d.insert_item(SpreadRef::Doc(0), g, None).unwrap();
@@ -289,7 +289,7 @@ fn knockout_and_isolation_are_group_attributes() {
 }
 
 /// Read the `/DefaultCMYK` ICC stream (object id and decoded profile bytes) from `res`.
-fn default_cmyk_profile(res: &craft_pdf::syntax::page::Resources<'_>) -> Option<(i32, i32, Vec<u8>)> {
+fn default_cmyk_profile(res: &waraq_pdf::syntax::page::Resources<'_>) -> Option<(i32, i32, Vec<u8>)> {
     let cs = res.get_color_space(&Name::new_unescaped(b"DefaultCMYK"))?.into_array()?;
     let mut items = cs.iter::<Object<'_>>();
     let name = items.next()?.into_name()?;
@@ -308,8 +308,8 @@ fn default_cmyk_profile(res: &craft_pdf::syntax::page::Resources<'_>) -> Option<
 /// PDF/A-2b leave `/DefaultCMYK` out.
 #[test]
 fn default_cmyk_profile_is_written_where_appropriate() {
-    use designcraft_color::swatch::{ColorType, SwatchValue};
-    use designcraft_color::{Color, Swatch};
+    use designwaraq_color::swatch::{ColorType, SwatchValue};
+    use designwaraq_color::{Color, Swatch};
 
     let mut d = transparent_doc();
     d.swatches.push(Swatch::color("Card Blue", Color::cmyk(0.425, 0.175, 0.16, 0.071)));
@@ -323,7 +323,7 @@ fn default_cmyk_profile_is_written_where_appropriate() {
     });
     add_box(&mut d, Rect::new(40.0, 40.0, 120.0, 120.0), "Spot Gold", |_| {});
 
-    let expected = craft_cms::builtin::COATED_FOGRA39_ICC;
+    let expected = waraq_cms::builtin::COATED_FOGRA39_ICC;
 
     // 1. Plain export (Standard::None): no OutputIntents / Trapped, but /DefaultCMYK on page and form XObjects.
     let plain = export_pdf(&d, &Cache::new(), &PdfOptions::default()).unwrap();
@@ -345,7 +345,7 @@ fn default_cmyk_profile_is_written_where_appropriate() {
             && xo.dict().get::<Name>(b"Subtype").as_deref() == Some(b"Form")
         {
             forms += 1;
-            let form_res = craft_pdf::syntax::page::Resources::from_scope(xo.dict().get::<Dict>(b"Resources"), page_res.clone());
+            let form_res = waraq_pdf::syntax::page::Resources::from_scope(xo.dict().get::<Dict>(b"Resources"), page_res.clone());
             let (form_icc_id, form_n, _) = default_cmyk_profile(&form_res).expect("form /DefaultCMYK in plain export");
             assert_eq!(form_n, 4);
             assert_eq!(form_icc_id, icc_id, "all scopes share one embedded ICC stream");
@@ -421,7 +421,7 @@ fn interpreted_fill_rgba(bytes: &[u8]) -> Vec<[u8; 4]> {
         fn pop_clip_path(&mut self) {}
         fn pop_transparency_group(&mut self) {}
     }
-    let pdf = craft_pdf::syntax::Pdf::new(bytes.to_vec()).unwrap();
+    let pdf = waraq_pdf::syntax::Pdf::new(bytes.to_vec()).unwrap();
     let cache = InterpreterCache::new();
     let mut ctx = Context::new(kurbo::Affine::IDENTITY, kurbo::Rect::new(0.0, 0.0, 400.0, 400.0), &cache, pdf.xref(), InterpreterSettings::default());
     let mut out = Collector(Vec::new());
@@ -434,7 +434,7 @@ fn interpreted_fill_rgba(bytes: &[u8]) -> Vec<[u8; 4]> {
 /// of falling back to naive untagged `1 - c` (`[136, 195, 199]`).
 #[test]
 fn default_cmyk_resolves_cmyk_colors_through_icc_profile() {
-    use designcraft_color::{Color, Swatch};
+    use designwaraq_color::{Color, Swatch};
 
     let mut d = Document::new(&NewDocument::default());
     d.swatches.push(Swatch::color("Slate", Color::cmyk(0.425, 0.175, 0.16, 0.071)));
@@ -459,7 +459,7 @@ fn default_cmyk_resolves_cmyk_colors_through_icc_profile() {
 /// RGB-blend documents skip `/DefaultCMYK` when they contain only RGB, and attach it when they draw CMYK.
 #[test]
 fn rgb_blend_document_attaches_default_cmyk_only_when_cmyk_is_present() {
-    use designcraft_color::{Color, Swatch};
+    use designwaraq_color::{Color, Swatch};
 
     let mut d = Document::new(&NewDocument::default());
     d.settings.blend_space = BlendSpace::Rgb;
@@ -475,15 +475,15 @@ fn rgb_blend_document_attaches_default_cmyk_only_when_cmyk_is_present() {
     let mixed_pdf = Pdf::new(mixed).unwrap();
     let (_, n, prof) = default_cmyk_profile(mixed_pdf.pages()[0].resources()).expect("RGB doc with CMYK graphic needs /DefaultCMYK");
     assert_eq!(n, 4);
-    assert_eq!(prof, craft_cms::builtin::COATED_FOGRA39_ICC);
+    assert_eq!(prof, waraq_cms::builtin::COATED_FOGRA39_ICC);
 }
 
 /// An RGB-blend document whose only graphic is a CMYK-backed spot swatch writes a `/Separation`
 /// color space with a `/DeviceCMYK` alternate, so `/DefaultCMYK` must still be attached.
 #[test]
 fn rgb_blend_spot_only_document_with_cmyk_alternate_attaches_default_cmyk() {
-    use designcraft_color::swatch::{ColorType, SwatchValue};
-    use designcraft_color::{Color, Swatch};
+    use designwaraq_color::swatch::{ColorType, SwatchValue};
+    use designwaraq_color::{Color, Swatch};
 
     let mut d = Document::new(&NewDocument::default());
     d.settings.blend_space = BlendSpace::Rgb;
@@ -499,5 +499,5 @@ fn rgb_blend_spot_only_document_with_cmyk_alternate_attaches_default_cmyk() {
     let pdf = Pdf::new(pdf_bytes).unwrap();
     let (_, n, prof) = default_cmyk_profile(pdf.pages()[0].resources()).expect("RGB doc with CMYK-alternate spot color needs /DefaultCMYK");
     assert_eq!(n, 4);
-    assert_eq!(prof, craft_cms::builtin::COATED_FOGRA39_ICC);
+    assert_eq!(prof, waraq_cms::builtin::COATED_FOGRA39_ICC);
 }

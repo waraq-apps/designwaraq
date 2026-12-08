@@ -42,7 +42,7 @@ fn shown(c: &Cms, [cy, m, y, k]: [f32; 4]) -> [f32; 3] {
 const FOGRA39_ANCHORS: [([f32; 4], [f32; 3]); 4] = [
     ([0.0, 50.0, 100.0, 0.0], [243.0, 146.0, 0.0]),
     ([0.0, 60.0, 100.0, 0.0], [239.0, 123.0, 0.0]),
-    // Independent reference in craft-cms/tests/fogra39.rs (predates the new profile).
+    // Independent reference in waraq-cms/tests/fogra39.rs (predates the new profile).
     ([0.0, 0.0, 0.0, 100.0], [29.0, 29.0, 27.0]),
     ([100.0, 100.0, 0.0, 0.0], [48.0, 38.0, 131.0]),
 ];
@@ -83,7 +83,7 @@ fn saved_cmyk_names_still_load() {
 fn output_intent_follows_the_working_cmyk_space() {
     let fogra = cms().output_intent().unwrap();
     assert_eq!((fogra.identifier, fogra.condition.as_str()), ("FOGRA39", COATED_FOGRA39));
-    assert_eq!(&*fogra.icc, craft_cms::builtin::COATED_FOGRA39_ICC);
+    assert_eq!(&*fogra.icc, waraq_cms::builtin::COATED_FOGRA39_ICC);
     for name in [GENERIC_CMYK, DEVICE_CMYK] {
         let g = Cms::new(&ColorSettings { cmyk: name.into(), ..Default::default() }).unwrap().output_intent().unwrap();
         assert_eq!((g.identifier, g.condition.as_str()), ("Custom", GENERIC_CMYK), "{name}");

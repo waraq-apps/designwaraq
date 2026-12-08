@@ -3,7 +3,7 @@
 
 use crate::Pixmap;
 use crate::decode::{decode_pixmap_page, decode_pixmap_reduced, image_size};
-use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image};
+use waraq_image_codecs::{ChannelLayout, EncodeOptions, Format, Image};
 
 /// Longest side of a proxy, in pixels.
 pub const MAX_SIDE_PX: u32 = 1024;
@@ -30,7 +30,7 @@ pub fn make_proxy(bytes: &[u8], page: u32) -> Option<ProxyImage> {
     if w == 0 || h == 0 {
         return None;
     }
-    if page == 0 && designcraft_images::is_bitmap(bytes) {
+    if page == 0 && designwaraq_images::is_bitmap(bytes) {
         pm = bitmap_transparent_white(&pm);
     }
     let (tw, th) = fit(w, h, MAX_SIDE_PX);
@@ -59,11 +59,11 @@ pub fn make_proxy(bytes: &[u8], page: u32) -> Option<ProxyImage> {
 
 /// Decode `bytes`, through reduced decoding when it still leaves at least [`MAX_SIDE_PX`].
 fn decode_for_proxy(bytes: &[u8], page: u32) -> Option<Pixmap> {
-    if page == 0 && designcraft_images::supports_reduced_decode(bytes) {
+    if page == 0 && designwaraq_images::supports_reduced_decode(bytes) {
         let (w, h) = image_size(bytes)?;
         let long = w.max(h);
         let mut shrink = 0u8;
-        while shrink < designcraft_images::MAX_REDUCED_SHRINK && (long >> (shrink + 1)) >= MAX_SIDE_PX {
+        while shrink < designwaraq_images::MAX_REDUCED_SHRINK && (long >> (shrink + 1)) >= MAX_SIDE_PX {
             shrink += 1;
         }
         if shrink > 0
@@ -159,12 +159,12 @@ fn unpremultiplied(pm: &Pixmap) -> (Vec<u8>, bool) {
 
 fn encode_jpeg(w: u32, h: u32, rgba: &[u8], quality: u8) -> Option<Vec<u8>> {
     let rgb: Vec<u8> = rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
-    craft_image_codecs::web::encode_jpeg_rgb8(w, h, &rgb, quality, false, true, None, None, None, None).ok()
+    waraq_image_codecs::web::encode_jpeg_rgb8(w, h, &rgb, quality, false, true, None, None, None, None).ok()
 }
 
 fn encode_png(w: u32, h: u32, rgba: Vec<u8>) -> Option<Vec<u8>> {
     let img = Image::from_u8(w, h, ChannelLayout::Rgba, rgba).ok()?;
-    craft_image_codecs::encode(&img, Format::Png, &EncodeOptions::default()).ok()
+    waraq_image_codecs::encode(&img, Format::Png, &EncodeOptions::default()).ok()
 }
 
 #[cfg(test)]
@@ -181,7 +181,7 @@ mod tests {
             }
         }
         let img = Image::from_u8(w, h, ChannelLayout::Rgba, px).unwrap();
-        craft_image_codecs::encode(&img, Format::Png, &EncodeOptions::default()).unwrap()
+        waraq_image_codecs::encode(&img, Format::Png, &EncodeOptions::default()).unwrap()
     }
 
     #[test]
@@ -271,7 +271,7 @@ mod tests {
 
         let proxy = make_proxy(&tiff, 0).expect("1-bit TIFF proxy");
         assert_eq!(proxy.mime, "image/png");
-        let rgba = designcraft_images::decode_rgba(&proxy.data).expect("proxy decodes");
+        let rgba = designwaraq_images::decode_rgba(&proxy.data).expect("proxy decodes");
         assert_eq!(rgba.get_pixel(0, 0).0[3], 0, "white pixels stay transparent in proxy");
         assert_eq!(rgba.get_pixel(7, 0).0, [0, 0, 0, 255], "black pixels stay opaque black in proxy");
     }

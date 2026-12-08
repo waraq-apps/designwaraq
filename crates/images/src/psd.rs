@@ -1,7 +1,7 @@
 //! Photoshop's merged composite, decoded by the shared PSD implementation and colour managed by
-//! DesignCraft for its active display profile.
+//! DesignWaraq for its active display profile.
 
-use craft_psd::header::ColorMode;
+use waraq_psd::header::ColorMode;
 
 use crate::CmykRaster;
 use crate::colour::{DisplayColour, Pixels, to_display_rgba};
@@ -10,7 +10,7 @@ use crate::colour::{DisplayColour, Pixels, to_display_rgba};
 const MAX_RGBA_BYTES: u64 = 512 << 20;
 
 pub(crate) fn decode(bytes: &[u8]) -> Option<image::RgbaImage> {
-    let (file, _) = craft_psd::PsdFile::from_bytes_salvaging(bytes).ok()?;
+    let (file, _) = waraq_psd::PsdFile::from_bytes_salvaging(bytes).ok()?;
     let header = &file.header;
     let pixels = usize::try_from(header.width).ok()?.checked_mul(usize::try_from(header.height).ok()?)?;
     if u64::try_from(pixels).ok()?.checked_mul(4)? > MAX_RGBA_BYTES {
@@ -29,7 +29,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<image::RgbaImage> {
     }
 }
 
-fn cmyk(file: &craft_psd::PsdFile, pixels: usize) -> Option<CmykRaster> {
+fn cmyk(file: &waraq_psd::PsdFile, pixels: usize) -> Option<CmykRaster> {
     let header = &file.header;
     if !matches!(header.depth, 8 | 16) || header.channels < 4 {
         return None;
@@ -86,11 +86,11 @@ fn cmyk(file: &craft_psd::PsdFile, pixels: usize) -> Option<CmykRaster> {
 /// borrowed head within the declared resource section, without allocating or decoding pixels.
 /// Preserve the placement policy from #2550: reject incomplete or out-of-range values.
 pub(crate) fn resolution(bytes: &[u8]) -> Option<(f64, f64)> {
-    let head = craft_psd::HeadView::from_bytes(bytes).ok()?;
+    let head = waraq_psd::HeadView::from_bytes(bytes).ok()?;
     for resource in head.resources() {
         let resource = resource.ok()?;
-        if resource.id == craft_psd::resources::ids::RESOLUTION_INFO {
-            let info = craft_psd::ResolutionInfo::from_bytes(resource.data).ok()?;
+        if resource.id == waraq_psd::resources::ids::RESOLUTION_INFO {
+            let info = waraq_psd::ResolutionInfo::from_bytes(resource.data).ok()?;
             let (h, v) = (info.h_res(), info.v_res());
             return ((1.0..=10_000.0).contains(&h) && (1.0..=10_000.0).contains(&v)).then_some((h, v));
         }

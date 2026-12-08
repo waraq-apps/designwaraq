@@ -3,7 +3,7 @@
 //! error: it used to fall back to the selection, so an edit landed on one story and an export wrote
 //! another story's text.
 
-use designcraft_doc::{ItemId, StoryId};
+use designwaraq_doc::{ItemId, StoryId};
 use serde_json::{Value, json};
 
 use crate::Session;

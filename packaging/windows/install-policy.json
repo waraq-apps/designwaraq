@@ -1,61 +1,61 @@
 {
-  "id": "designcraft",
-  "name": "DesignCraft",
+  "id": "designwaraq",
+  "name": "DesignWaraq",
   "upgradeCode": "49E87D30-BB68-4896-AA1D-F45C833CFC3C",
   "sources": [
-    "designcraft.wxs",
+    "designwaraq.wxs",
     "installer-ui.wxs"
   ],
-  "icon": "assets/app-icon/designcraft.ico",
+  "icon": "assets/app-icon/designwaraq.ico",
   "localization": [],
   "extensions": [],
   "payloads": [
     "NOTICE",
-    "designcraft-cli.exe",
-    "designcraft.exe"
+    "designwaraq-cli.exe",
+    "designwaraq.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Designcraft.Idml\\shell\\open\\command",
+      "Software\\Classes\\Designwaraq.Idml\\shell\\open\\command",
       "",
-      "\"[#DesigncraftExe]\" \"%1\""
+      "\"[#DesignwaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.idml\\OpenWithProgids",
-      "Designcraft.Idml",
+      "Designwaraq.Idml",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe",
+      "Software\\Classes\\Applications\\designwaraq.exe",
       "FriendlyAppName",
-      "DesignCraft"
+      "DesignWaraq"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\designwaraq.exe\\shell\\open\\command",
       "",
-      "\"[#DesigncraftExe]\" \"%1\""
+      "\"[#DesignwaraqExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\SupportedTypes",
-      ".designcraft",
+      "Software\\Classes\\Applications\\designwaraq.exe\\SupportedTypes",
+      ".designwaraq",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\designwaraq.exe\\SupportedTypes",
       ".idml",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\designcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\designwaraq.exe",
       "",
-      "[#DesigncraftExe]"
+      "[#DesignwaraqExe]"
     ]
   ],
   "mode": "dualScope"

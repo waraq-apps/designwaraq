@@ -1,15 +1,15 @@
 use super::{Result, Session, Value, bad, json};
 
-/// A start page number parameter: a whole number in 1..=[`designcraft_doc::MAX_PAGE_NUMBER`].
+/// A start page number parameter: a whole number in 1..=[`designwaraq_doc::MAX_PAGE_NUMBER`].
 pub(super) fn start_number(cmd: &str, key: &str, v: &Value) -> Result<u32> {
     v.as_u64()
         .and_then(|n| u32::try_from(n).ok())
-        .filter(|n| (1..=designcraft_doc::MAX_PAGE_NUMBER).contains(n))
-        .ok_or_else(|| bad(cmd, format!("`{key}` must be a whole number from 1 to {}", designcraft_doc::MAX_PAGE_NUMBER)))
+        .filter(|n| (1..=designwaraq_doc::MAX_PAGE_NUMBER).contains(n))
+        .ok_or_else(|| bad(cmd, format!("`{key}` must be a whole number from 1 to {}", designwaraq_doc::MAX_PAGE_NUMBER)))
 }
 
 /// The largest chapter number (as for page numbers).
-const MAX_CHAPTER: u64 = designcraft_doc::MAX_PAGE_NUMBER as u64;
+const MAX_CHAPTER: u64 = designwaraq_doc::MAX_PAGE_NUMBER as u64;
 
 /// A `layout.section` edit, checked before the document changes.
 pub(super) struct SectionEdit {
@@ -18,7 +18,7 @@ pub(super) struct SectionEdit {
     remove: bool,
     /// Some(None): continue from the previous section.
     start_number: Option<Option<u32>>,
-    style: Option<designcraft_doc::NumberStyle>,
+    style: Option<designwaraq_doc::NumberStyle>,
     prefix: Option<String>,
     include_prefix: Option<bool>,
     marker: Option<String>,
@@ -43,7 +43,7 @@ impl SectionEdit {
         let style = match p.get("style") {
             None => None,
             Some(v) => match serde_json::from_value(v.clone()) {
-                Ok(designcraft_doc::NumberStyle::Symbols) => return Err(bad(cmd, "symbols don't number pages")),
+                Ok(designwaraq_doc::NumberStyle::Symbols) => return Err(bad(cmd, "symbols don't number pages")),
                 Ok(style) => Some(style),
                 Err(e) => return Err(bad(cmd, e.to_string())),
             },
@@ -59,7 +59,7 @@ impl SectionEdit {
         })
     }
 
-    pub(super) fn planned_sections(&self, current: &[designcraft_doc::Section]) -> Vec<designcraft_doc::Section> {
+    pub(super) fn planned_sections(&self, current: &[designwaraq_doc::Section]) -> Vec<designwaraq_doc::Section> {
         let mut sections = current.to_vec();
         let start = self.start;
         // Page 1 always starts a section.
@@ -74,7 +74,7 @@ impl SectionEdit {
             // The pages after it follow the previous section's numbers again.
             return sections;
         }
-        let mut sec = sections.iter().find(|x| x.start == start).cloned().unwrap_or(designcraft_doc::Section {
+        let mut sec = sections.iter().find(|x| x.start == start).cloned().unwrap_or(designwaraq_doc::Section {
             start,
             start_number: None,
             style: Default::default(),
@@ -104,7 +104,7 @@ impl SectionEdit {
         sections
     }
 
-    pub(super) fn apply(&self, d: &mut designcraft_doc::Document) {
+    pub(super) fn apply(&self, d: &mut designwaraq_doc::Document) {
         d.sections = self.planned_sections(&d.sections);
         // Real edits retain the existing reflow, including chapter-only combined edits.
         d.repaginate();
@@ -113,23 +113,23 @@ impl SectionEdit {
 
 /// A `layout.chapterNumbering` edit, checked before the document changes.
 pub(super) struct ChapterEdit {
-    style: Option<designcraft_doc::NumberStyle>,
-    source: Option<designcraft_doc::ChapterSource>,
+    style: Option<designwaraq_doc::NumberStyle>,
+    source: Option<designwaraq_doc::ChapterSource>,
     start: Option<u32>,
 }
 
 impl ChapterEdit {
     pub(super) fn parse(cmd: &str, p: &Value) -> Result<Self> {
         let style = match p.get("style") {
-            Some(v) => match serde_json::from_value::<designcraft_doc::NumberStyle>(v.clone()) {
-                Ok(designcraft_doc::NumberStyle::Symbols) | Err(_) => return Err(bad(cmd, format!("unknown chapter style {v}"))),
+            Some(v) => match serde_json::from_value::<designwaraq_doc::NumberStyle>(v.clone()) {
+                Ok(designwaraq_doc::NumberStyle::Symbols) | Err(_) => return Err(bad(cmd, format!("unknown chapter style {v}"))),
                 Ok(style) => Some(style),
             },
             None => None,
         };
         let mut source = match p.get("source") {
             Some(v) => Some(
-                serde_json::from_value::<designcraft_doc::ChapterSource>(v.clone())
+                serde_json::from_value::<designwaraq_doc::ChapterSource>(v.clone())
                     .map_err(|_| bad(cmd, format!("unknown chapter number source {v}")))?,
             ),
             None => None,
@@ -143,19 +143,19 @@ impl ChapterEdit {
         };
         // A start number alone means Start Chapter Numbering at.
         if start.is_some() && source.is_none() {
-            source = Some(designcraft_doc::ChapterSource::UserDefined);
+            source = Some(designwaraq_doc::ChapterSource::UserDefined);
         }
         Ok(ChapterEdit { style, source, start })
     }
 
-    pub(super) fn changes(&self, d: &designcraft_doc::Document) -> bool {
+    pub(super) fn changes(&self, d: &designwaraq_doc::Document) -> bool {
         // Stored values matter even when the current mode/labels do not expose them.
         self.style.is_some_and(|style| style != d.settings.chapter_style)
             || self.source.is_some_and(|source| source != d.settings.chapter_source)
             || self.start.is_some_and(|start| start != d.settings.chapter_number)
     }
 
-    pub(super) fn apply(&self, d: &mut designcraft_doc::Document) {
+    pub(super) fn apply(&self, d: &mut designwaraq_doc::Document) {
         if let Some(style) = self.style {
             d.settings.chapter_style = style;
         }
@@ -200,9 +200,9 @@ mod section_side_tests {
                     .iter()
                     .map(|p| {
                         let side = match p.side {
-                            designcraft_doc::PageSide::Left => 'L',
-                            designcraft_doc::PageSide::Right => 'R',
-                            designcraft_doc::PageSide::Single => 'S',
+                            designwaraq_doc::PageSide::Left => 'L',
+                            designwaraq_doc::PageSide::Right => 'R',
+                            designwaraq_doc::PageSide::Single => 'S',
                         };
                         abs += 1;
                         (d.page_name(abs - 1), side)
@@ -228,7 +228,7 @@ mod section_side_tests {
             .unwrap();
         let page_of = |s: &Session| {
             let d = &s.doc().unwrap().doc;
-            d.page_of_item(designcraft_doc::ItemId(id)).unwrap()
+            d.page_of_item(designwaraq_doc::ItemId(id)).unwrap()
         };
         assert_eq!(page_of(&s), 8, "page 9, the right page of the spread 8–9");
         let before = spreads(&s);
@@ -275,7 +275,7 @@ mod numbering_noop_guard_tests {
     use crate::{DocState, HistoryEntry, Session};
     use std::sync::Arc;
 
-    type Entries = Vec<(String, Arc<designcraft_doc::Document>, designcraft_doc::Selection)>;
+    type Entries = Vec<(String, Arc<designwaraq_doc::Document>, designwaraq_doc::Selection)>;
     fn entries(items: &[HistoryEntry]) -> Entries {
         items.iter().map(|item| (item.label.clone(), item.doc.clone(), item.selection.clone())).collect()
     }
@@ -374,7 +374,7 @@ mod numbering_noop_guard_tests {
         assert!(s.doc().unwrap().is_dirty());
         assert!(!s.doc().unwrap().history.undo.is_empty());
         assert!(!s.doc().unwrap().history.redo.is_empty());
-        assert_eq!(s.doc().unwrap().selection.items, [designcraft_doc::ItemId(id)]);
+        assert_eq!(s.doc().unwrap().selection.items, [designwaraq_doc::ItemId(id)]);
         let params = json!({"page": 1, "startNumber": 1, "chapter": {"source": "automatic"}});
         let before = snapshot(&s);
         s.execute("layout.numberingOptions", &params).unwrap();
@@ -440,16 +440,16 @@ mod numbering_noop_guard_tests {
     fn real_atomic_edits_keep_repagination_object_page_and_full_undo_redo_checkpoints() {
         let mut s = fresh();
         let id = s.execute("frame.create", &json!({"spread": 1, "rect": [700, 100, 800, 200]})).unwrap()["id"].as_u64().unwrap();
-        assert_eq!(s.doc().unwrap().doc.page_of_item(designcraft_doc::ItemId(id)), Some(2));
-        assert_eq!(s.doc().unwrap().doc.page(1).unwrap().side, designcraft_doc::PageSide::Left);
+        assert_eq!(s.doc().unwrap().doc.page_of_item(designwaraq_doc::ItemId(id)), Some(2));
+        assert_eq!(s.doc().unwrap().doc.page(1).unwrap().side, designwaraq_doc::PageSide::Left);
         let before = snapshot(&s);
         let params = json!({"page": 2, "startNumber": 1, "style": "lowerRoman", "prefix": "A-", "includePrefix": true,
             "chapter": {"source": "userDefined", "start": 4, "style": "upperRoman"}});
         let result = s.execute("layout.numberingOptions", &params).unwrap();
         assert_eq!(result, json!({"names": ["1", "A-i", "A-ii", "A-iii"], "chapter": "IV"}));
         one_edit(&s, &before, &params);
-        assert_eq!(s.doc().unwrap().doc.page(1).unwrap().side, designcraft_doc::PageSide::Right);
-        assert_eq!(s.doc().unwrap().doc.page_of_item(designcraft_doc::ItemId(id)), Some(2));
+        assert_eq!(s.doc().unwrap().doc.page(1).unwrap().side, designwaraq_doc::PageSide::Right);
+        assert_eq!(s.doc().unwrap().doc.page_of_item(designwaraq_doc::ItemId(id)), Some(2));
         let changed = snapshot(&s);
         s.execute("layout.numberingOptions", &params).unwrap();
         preserved(&s, &changed, Some(&params));
@@ -502,14 +502,14 @@ mod numbering_noop_guard_tests {
     fn pending_primary_story() -> Session {
         // Same public native document/story fixture seam used by place_text's autoflow tests.
         // Explicit page breaks make pending flow independent of an incidental line-wrap count.
-        let mut doc = designcraft_doc::Document::new(&designcraft_doc::build::NewDocument {
+        let mut doc = designwaraq_doc::Document::new(&designwaraq_doc::build::NewDocument {
             pages: 1,
             facing_pages: false,
             primary_text_frame: true,
             ..Default::default()
         });
         let story = doc.settings.primary_story.unwrap();
-        doc.story_mut(story).unwrap().insert(0, &format!("First{}Second{}Third", designcraft_doc::PAGE_BREAK, designcraft_doc::PAGE_BREAK));
+        doc.story_mut(story).unwrap().insert(0, &format!("First{}Second{}Third", designwaraq_doc::PAGE_BREAK, designwaraq_doc::PAGE_BREAK));
         let mut s = Session::new();
         s.add_document(DocState::new(doc, None));
         s.execute("prefs.set", &json!({"smartTextReflow": true})).unwrap();
@@ -568,20 +568,20 @@ mod numbering_noop_guard_tests {
         }
     }
 
-    fn pending_caption() -> (Session, designcraft_doc::ItemId, designcraft_doc::StoryId) {
+    fn pending_caption() -> (Session, designwaraq_doc::ItemId, designwaraq_doc::StoryId) {
         let mut source = Session::new();
         source.execute("file.new", &json!({"pages": 1})).unwrap();
         let item = source.execute("frame.create", &json!({"rect": [72, 72, 272, 172]})).unwrap()["id"].as_u64().unwrap();
         source.execute("object.altText", &json!({"text": "First", "ids": [item]})).unwrap();
         let caption =
             source.execute("object.caption", &json!({"ids": [item], "text": "Photo: {altText}", "live": true})).unwrap()["ids"][0].as_u64().unwrap();
-        let caption = designcraft_doc::ItemId(caption);
+        let caption = designwaraq_doc::ItemId(caption);
         let mut loaded = (*source.doc().unwrap().doc).clone();
         // A legal persisted/native model with stale dependent text, not a synthetic engine flag.
         // Native opening/add_document leaves the stored geometry/text intact until an edit.
-        loaded.item_mut(designcraft_doc::ItemId(item)).unwrap().alt_text = "Second\nThird\nFourth\nFifth\nSixth".into();
+        loaded.item_mut(designwaraq_doc::ItemId(item)).unwrap().alt_text = "Second\nThird\nFourth\nFifth\nSixth".into();
         let frame = loaded.item_mut(caption).unwrap().text_frame_mut().unwrap();
-        frame.options.auto_size = designcraft_doc::AutoSize::HeightOnly;
+        frame.options.auto_size = designwaraq_doc::AutoSize::HeightOnly;
         let story = frame.story;
         loaded.check().unwrap();
         let mut s = Session::new();
@@ -681,14 +681,14 @@ mod numbering_noop_guard_tests {
         }
     }
 
-    fn composing_fixture() -> (Session, designcraft_doc::StoryId) {
+    fn composing_fixture() -> (Session, designwaraq_doc::StoryId) {
         let mut s = Session::new();
         s.execute("file.new", &json!({"pages": 1})).unwrap();
         let story = s.execute("frame.create", &json!({"rect": [36, 36, 300, 200], "content": "text"})).unwrap()["story"].as_u64().unwrap();
         s.set_tool("type");
         s.tool_preedit("Marked", Some(0..6), crate::ViewInfo::default()).unwrap();
         assert!(s.tool_composing());
-        (s, designcraft_doc::StoryId(story))
+        (s, designwaraq_doc::StoryId(story))
     }
 
     #[test]

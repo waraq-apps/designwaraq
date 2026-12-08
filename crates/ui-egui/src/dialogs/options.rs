@@ -1,6 +1,6 @@
 //! Swatch Options, Color Group Options and Layer Options.
 
-use designcraft_color::{Color, ColorType, SwatchValue};
+use designwaraq_color::{Color, ColorType, SwatchValue};
 use serde_json::{Map, Value, json};
 
 use super::Dialog;
@@ -133,7 +133,7 @@ pub fn confirm_color_group_options(app: &mut DesignApp, d: &Dialog) -> Result<Va
 /// Layer Options for layer `id` (default: the active layer).
 pub fn open_layer_options(app: &mut DesignApp, id: Option<u64>) -> Result<(), String> {
     let st = app.session.active().ok_or("no document open")?;
-    let id = id.map_or(st.active_layer, designcraft_doc::LayerId);
+    let id = id.map_or(st.active_layer, designwaraq_doc::LayerId);
     let l = st.doc.layer(id).ok_or("no such layer")?;
     let f = json!({"id": l.id.0, "name": l.name, "rgb": l.color, "visible": l.visible, "locked": l.locked, "printable": l.printable,
         "showGuides": l.show_guides, "lockGuides": l.lock_guides, "suppressWrapWhenHidden": l.suppress_wrap_when_hidden});

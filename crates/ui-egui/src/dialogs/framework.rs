@@ -1,4 +1,4 @@
-//! The craft framework's dialog host. A dialog with a framework form (`form`) shows in the framework's own modal
+//! The waraq framework's dialog host. A dialog with a framework form (`form`) shows in the framework's own modal
 //! `Dialog`: its title bar, its footer buttons in the platform's order, Enter for the accept button and the one-Escape
 //! rule (Escape over a field's draft cancels the dialog with it, as in InDesign). The form edits the same `Dialog` draft
 //! the native window did, and accepting or cancelling goes through the same `confirm` and `cancel`, so every command,
@@ -8,8 +8,8 @@
 
 use super::Dialog;
 use crate::DesignApp;
-use craft_ui_panels::dialog::ButtonPlace;
-use craft_ui_widgets::runtime::focus::Initial;
+use waraq_ui_panels::dialog::ButtonPlace;
+use waraq_ui_widgets::runtime::focus::Initial;
 use egui::Ui;
 
 #[path = "simple_forms.rs"]
@@ -87,7 +87,7 @@ impl Form {
 /// The captions of a section list, one row each, keyed by position.
 struct SectionCaptions(Vec<String>);
 
-impl craft_behavior::DisplayOrder<usize> for SectionCaptions {
+impl waraq_behavior::DisplayOrder<usize> for SectionCaptions {
     fn len(&self) -> usize {
         self.0.len()
     }
@@ -101,7 +101,7 @@ impl craft_behavior::DisplayOrder<usize> for SectionCaptions {
         self.0.get(at).map(|text| std::borrow::Cow::Borrowed(text.as_str()))
     }
 }
-impl craft_behavior::ItemSource<usize> for SectionCaptions {}
+impl waraq_behavior::ItemSource<usize> for SectionCaptions {}
 
 /// The section list of a dialog with pages (Preferences, Paragraph and Character Style Options, Text Frame Options, the
 /// Format Settings of Find/Change, Find/Replace Font's fonts): a navigation list named `label`, one row per section of
@@ -109,9 +109,9 @@ impl craft_behavior::ItemSource<usize> for SectionCaptions {}
 /// `current` is none of them), as tall as its rows (a body that scrolls around it scrolls it). The arrow keys move the
 /// highlight. Returns the id of the section picked in this pass when it is another one.
 pub(crate) fn section_list(ui: &mut Ui, id_salt: &str, label: String, sections: &[(&str, String)], current: &str) -> Option<String> {
-    use craft_behavior::Selection;
-    use craft_ui_widgets::contract::{Bind, Props as _, SelectMode, ShowCollection as _, Sizing};
-    use craft_ui_widgets::list::{List, ListRow};
+    use waraq_behavior::Selection;
+    use waraq_ui_widgets::contract::{Bind, Props as _, SelectMode, ShowCollection as _, Sizing};
+    use waraq_ui_widgets::list::{List, ListRow};
 
     let captions = SectionCaptions(sections.iter().map(|(_, caption)| caption.clone()).collect());
     let at = sections.iter().position(|(id, _)| *id == current).unwrap_or(0);
@@ -142,7 +142,7 @@ struct Opening {
 }
 
 fn opening_key() -> egui::Id {
-    egui::Id::unique("designcraft-framework-dialog-opening")
+    egui::Id::unique("designwaraq-framework-dialog-opening")
 }
 
 /// The opening of dialog `id` the host shows in this pass. It counts one more when the dialog was not shown in the
@@ -245,10 +245,10 @@ pub(crate) fn form(id: &str) -> Option<Form> {
 /// window does. `enabled` is the enabled state of the app's Ui the dialog belongs to: a disabled app takes no accept,
 /// cancel or edit through its dialog.
 pub(crate) fn show(app: &mut DesignApp, ctx: &egui::Context, form: Form, enabled: bool) {
-    use craft_ui_panels::dialog::Dialog as FrameworkDialog;
-    use craft_ui_panels::sections::{DialogRole, FooterButton};
-    use craft_ui_widgets::contract::{Bind, LeastWidth, Props as _, ShowContainer as _};
-    use craft_ui_widgets::runtime::overlay::Backdrop;
+    use waraq_ui_panels::dialog::Dialog as FrameworkDialog;
+    use waraq_ui_panels::sections::{DialogRole, FooterButton};
+    use waraq_ui_widgets::contract::{Bind, LeastWidth, Props as _, ShowContainer as _};
+    use waraq_ui_widgets::runtime::overlay::Backdrop;
     use std::cell::RefCell;
 
     let Some(d) = app.ui.dialog.clone() else { return };
@@ -270,7 +270,7 @@ pub(crate) fn show(app: &mut DesignApp, ctx: &egui::Context, form: Form, enabled
     // The width the window lets a dialog take: a dialog that asks for more opens this wide, and a wide dialog's least
     // width gives way to it, so the footer's buttons stay in a small window.
     let room = ctx.content_rect().width() * DIALOG_WIDTH_SHARE;
-    let tokens = craft_ui_widgets::runtime::env::Env::of_root(ctx).tokens.clone();
+    let tokens = waraq_ui_widgets::runtime::env::Env::of_root(ctx).tokens.clone();
     // The dialog chrome's own least width is `LeastWidth::Dialog`, which a container cannot drop: in a window too narrow
     // for it, a smaller size role stands in, so the dialog, its footer buttons included, stays inside the window.
     let least = [LeastWidth::WideDialog, LeastWidth::Dialog, LeastWidth::Popup, LeastWidth::DialogButton]
@@ -289,7 +289,7 @@ pub(crate) fn show(app: &mut DesignApp, ctx: &egui::Context, form: Form, enabled
             // No dimmed backdrop: the page behind a dialog is what its settings and colours are judged against.
             .backdrop(Backdrop::None)
             // As the old app's dialogs: a dragged dialog may go past the window's edges, keeping its title strip inside.
-            .drag_bounds(craft_ui::contract::overlay::DragBounds::TitleVisible)
+            .drag_bounds(waraq_ui::contract::overlay::DragBounds::TitleVisible)
             .closable(false)
             .outer_gesture(false)
             .close_on_enter(enabled)
@@ -304,7 +304,7 @@ pub(crate) fn show(app: &mut DesignApp, ctx: &egui::Context, form: Form, enabled
             None => dialog,
         };
         let dialog = if form.opens_at_width {
-            dialog.overlay(|overlay| overlay.min_width(craft_behavior::overlay::MinWidth::Points(form.width.min(room))))
+            dialog.overlay(|overlay| overlay.min_width(waraq_behavior::overlay::MinWidth::Points(form.width.min(room))))
         } else {
             dialog
         };

@@ -1,4 +1,4 @@
-//! Swedish (sv) interface translations for DesignCraft, written from the English source with ordinary
+//! Swedish (sv) interface translations for DesignWaraq, written from the English source with ordinary
 //! Swedish software vocabulary; no other catalog and no proprietary localisation was used.
 //! AI-drafted with Claude Code; spot-checked by a native Swedish speaker, not every string reviewed.
 pub(super) const TABLE: &[(&str, &str)] = &[
@@ -2795,7 +2795,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("There are too many sets", "Det finns för många uppsättningar"),
     ("This command is unknown", "Det här kommandot är okänt"),
     ("This file is from a newer version (format {n})", "Den här filen kommer från en nyare version (format {n})"),
-    ("This is not a craft-keymap file", "Det här är inte en craft-keymap-fil"),
+    ("This is not a waraq-keymap file", "Det här är inte en waraq-keymap-fil"),
     ("This is not a shortcut set file", "Det här är inte en fil med en kortkommandouppsättning"),
     ("Too many shortcuts are assigned", "För många kortkommandon är tilldelade"),
     ("Tools", "Verktyg"),

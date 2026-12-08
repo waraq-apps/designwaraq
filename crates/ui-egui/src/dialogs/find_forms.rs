@@ -9,18 +9,18 @@ use super::{CHANGE_FORMAT, CharFields, Dialog, FIND_FORMAT, FORMAT_EDIT, FORMAT_
 use super::{char_sections, framework::Form};
 use crate::DesignApp;
 use crate::framework_transform::Artwork;
-use craft_ui_panels::dialog::Dialog as FrameworkDialog;
-use craft_ui_panels::sections::{DialogRole, FooterButton, GroupBox};
-use craft_ui_widgets::buttons::{Button, IconButton};
-use craft_ui_widgets::choice::Segmented;
-use craft_ui_widgets::contract::{Bind, Entry, Gap, Pad, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
-use craft_ui_widgets::display::{Divider, Text};
-use craft_ui_widgets::form::{Field, FieldGroup, Help};
-use craft_ui_widgets::layout_components::{Row, Stack};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::primitives::IconSpec;
-use craft_ui_widgets::runtime::overlay::Backdrop;
-use craft_ui_widgets::style::{SurfaceKind, TypeRole};
+use waraq_ui_panels::dialog::Dialog as FrameworkDialog;
+use waraq_ui_panels::sections::{DialogRole, FooterButton, GroupBox};
+use waraq_ui_widgets::buttons::{Button, IconButton};
+use waraq_ui_widgets::choice::Segmented;
+use waraq_ui_widgets::contract::{Bind, Entry, Gap, Pad, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
+use waraq_ui_widgets::display::{Divider, Text};
+use waraq_ui_widgets::form::{Field, FieldGroup, Help};
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::primitives::IconSpec;
+use waraq_ui_widgets::runtime::overlay::Backdrop;
+use waraq_ui_widgets::style::{SurfaceKind, TypeRole};
 use egui::Ui;
 use serde_json::{Map, Value, json};
 
@@ -393,7 +393,7 @@ fn format_settings(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
 }
 
 /// Format Settings › Style Options: the character and paragraph style ([Any Style]: any, or as it is).
-fn style_options(lang: &str, ui: &mut Ui, fd: &mut Dialog, styles: &designcraft_doc::Styles) {
+fn style_options(lang: &str, ui: &mut Ui, fd: &mut Dialog, styles: &designwaraq_doc::Styles) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let any = tr("[Any Style]");
     let named = |names: Vec<&str>| -> Vec<(String, String)> {
@@ -455,7 +455,7 @@ fn find_font(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
         d.fields.insert("toStyle".into(), font["replacementStyle"].clone());
     }
     if d.s("toFamily").is_empty() {
-        d.fields.insert("toFamily".into(), json!(designcraft_fonts::FALLBACK_FAMILY));
+        d.fields.insert("toFamily".into(), json!(designwaraq_fonts::FALLBACK_FAMILY));
     }
     let db = crate::panels::fonts(app);
     let styles = db.styles(&d.s("toFamily"));
@@ -550,7 +550,7 @@ fn user_dictionary(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<b
                 let word = word.as_str().unwrap_or("").to_owned();
                 Row::new().id_salt(("user_dictionary_word", at)).fill_width().show(ui, |ui, _| {
                     Text::new(word.clone()).sizing(Sizing::FillWidth).show(ui);
-                    if Button::new(tr("Remove")).id_salt(("user_dictionary_remove", at)).size(craft_theme::ControlSize::Sm).show(ui).clicked() {
+                    if Button::new(tr("Remove")).id_salt(("user_dictionary_remove", at)).size(waraq_theme::ControlSize::Sm).show(ui).clicked() {
                         remove = Some(word.clone());
                     }
                 });

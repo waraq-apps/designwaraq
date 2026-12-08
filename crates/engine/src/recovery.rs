@@ -3,7 +3,7 @@
 //! closing a document removes its file; after a crash `file.recovery.open` reopens what was left
 //! there as unsaved documents that remember where they were saved.
 //!
-//! A recovery entry is `<uid>.designcraft` (the document) plus `<uid>.json` (`{"path", "title",
+//! A recovery entry is `<uid>.designwaraq` (the document) plus `<uid>.json` (`{"path", "title",
 //! "saved"}`: the original file, the title, and when it was written).
 //!
 //! Document uids start at 1 in every process, so each running app keeps its entries in a folder
@@ -37,7 +37,7 @@ pub fn default_dir() -> Option<PathBuf> {
     if cfg!(target_os = "windows") {
         return std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("DesignWaraq").join("Recovery"));
     }
-    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| home.map(|h| h.join(".local/share"))).map(|d| d.join("designcraft/recovery"))
+    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| home.map(|h| h.join(".local/share"))).map(|d| d.join("designwaraq/recovery"))
 }
 
 /// This process's folder in a recovery folder, with the lock that says it is still running.
@@ -419,7 +419,7 @@ fn remove_emptied(dir: &Path) {
         let name = name.to_string_lossy();
         let numbered = path.file_stem().and_then(std::ffi::OsStr::to_str).is_some_and(|s| s.parse::<u64>().is_ok());
         // Metadata whose document has gone, and a file a crash left half written.
-        if (numbered && name.ends_with(".json")) || (name.starts_with(".designcraft-recovery-") && name.ends_with(".tmp")) {
+        if (numbered && name.ends_with(".json")) || (name.starts_with(".designwaraq-recovery-") && name.ends_with(".tmp")) {
             left.push(path);
         } else if name != LOCK {
             return;
@@ -447,7 +447,7 @@ fn move_entries(from: &Path, own: &Path) {
 }
 
 fn files(dir: &Path, uid: u64) -> (PathBuf, PathBuf) {
-    (dir.join(format!("{uid}.designcraft")), dir.join(format!("{uid}.json")))
+    (dir.join(format!("{uid}.designwaraq")), dir.join(format!("{uid}.json")))
 }
 
 /// The bytes of the recovery entry file at `path`, which must be a regular file: the folder was
@@ -709,7 +709,7 @@ struct Snapshot {
     dir: PathBuf,
     uid: u64,
     /// The document as it was when the write started (data-merge previews save the unfilled one).
-    doc: std::sync::Arc<designcraft_doc::Document>,
+    doc: std::sync::Arc<designwaraq_doc::Document>,
     path: Option<String>,
     title: String,
     /// Whether this run may replace an entry already in the folder.
@@ -827,7 +827,7 @@ fn write_snapshot(entry: &Snapshot, cancelled: impl Fn() -> bool) -> Written {
         &doc,
         entry.own,
         // A cancel stops the write at its next chunk instead of after the whole package.
-        |out| designcraft_format::write(&mut StopWhen { out, cancelled: &cancelled }, document, None).map_err(|e| EngineError::Other(e.to_string())),
+        |out| designwaraq_format::write(&mut StopWhen { out, cancelled: &cancelled }, document, None).map_err(|e| EngineError::Other(e.to_string())),
         &cancelled,
         // Written: in a folder that is not this run's own, the entry is now this session's to
         // replace and remove (Save and Close must clean up the snapshot they wrote). Recorded with
@@ -851,7 +851,7 @@ fn write_snapshot(entry: &Snapshot, cancelled: impl Fn() -> bool) -> Written {
         Err(e) if landed.get() => return Written { published: true, error: Some(e) },
         Err(e) => return Written { published: false, error: Some(e) },
     }
-    let metadata = json!({"path": entry.path, "title": entry.title, "saved": designcraft_doc::vars::now()});
+    let metadata = json!({"path": entry.path, "title": entry.title, "saved": designwaraq_doc::vars::now()});
     // A cancel after the primary landed removes it; the metadata must not be left without it.
     let bytes = metadata.to_string();
     let error = publish_recovery_written(
@@ -866,7 +866,7 @@ fn write_snapshot(entry: &Snapshot, cancelled: impl Fn() -> bool) -> Written {
 }
 
 /// Write recovery entries for dirty documents on a background thread and drop clean checkpoints
-/// now. The interface thread only snapshots what to write: `designcraft_format::write` deflates
+/// now. The interface thread only snapshots what to write: `designwaraq_format::write` deflates
 /// and copies placed files, which takes minutes on a catalogue with gigabytes of links. Returns
 /// how many documents were queued.
 pub(crate) fn start_tracked(s: &mut Session, dir: &Path) -> Result<usize> {
@@ -1231,7 +1231,7 @@ mod worker {
             .get_or_init(|| {
                 let (jobs, job_rx) = std::sync::mpsc::channel::<Snapshot>();
                 let (done_tx, done_rx) = std::sync::mpsc::channel::<Done>();
-                let spawned = std::thread::Builder::new().name("designcraft-recovery".into()).spawn(move || {
+                let spawned = std::thread::Builder::new().name("designwaraq-recovery".into()).spawn(move || {
                     while let Ok(first) = job_rx.recv() {
                         let mut queued = Some(first);
                         while let Some(job) = queued.take() {
@@ -1579,7 +1579,7 @@ fn publish_recovery_written(
     };
     validate_recovery_dir(dir)?;
     let mut tmp = tempfile::Builder::new()
-        .prefix(".designcraft-recovery-")
+        .prefix(".designwaraq-recovery-")
         .suffix(".tmp")
         .tempfile_in(dir)
         .map_err(|e| EngineError::Other(format!("{}: {e}", path.display())))?;
@@ -1698,7 +1698,7 @@ fn occupied_uids(dir: &Path) -> Result<std::collections::HashSet<u64>> {
     for entry in entries {
         let entry = entry.map_err(|e| EngineError::Other(format!("{}: {e}", dir.display())))?;
         let path = entry.path();
-        if matches!(path.extension().and_then(std::ffi::OsStr::to_str), Some("json" | "designcraft"))
+        if matches!(path.extension().and_then(std::ffi::OsStr::to_str), Some("json" | "designwaraq"))
             && let Some(uid) = path.file_stem().and_then(std::ffi::OsStr::to_str).and_then(|s| s.parse().ok())
         {
             ids.insert(uid);
@@ -1728,7 +1728,7 @@ pub fn list(dir: &Path) -> Vec<(u64, Value)> {
     let Ok(rd) = std::fs::read_dir(dir) else { return out };
     for e in rd.flatten() {
         let p = e.path();
-        if p.extension().and_then(std::ffi::OsStr::to_str) != Some("designcraft") {
+        if p.extension().and_then(std::ffi::OsStr::to_str) != Some("designwaraq") {
             continue;
         }
         let Some(uid) = p.file_stem().and_then(std::ffi::OsStr::to_str).and_then(|s| s.parse::<u64>().ok()) else { continue };
@@ -1816,14 +1816,14 @@ fn open_with_publisher(s: &mut Session, dir: &Path, mut publish: impl FnMut(&Pat
         // clean up every snapshot this document actually owns rather than an unrelated same uid.
         if let Some(state) = s.docs.get_mut(index) {
             let (document, metadata) = files(&destination, state.uid);
-            let published = designcraft_format::save(state.doc.as_ref())
+            let published = designwaraq_format::save(state.doc.as_ref())
                 .map_err(|e| EngineError::Other(e.to_string()))
                 .and_then(|bytes| publish(&document, &bytes));
             match published {
                 Ok(()) => {
                     target.record(state.uid);
                     state.recovery_entries.push((destination.clone(), state.uid));
-                    let meta = json!({"path": state.path, "title": state.title(), "saved": designcraft_doc::vars::now()});
+                    let meta = json!({"path": state.path, "title": state.title(), "saved": designwaraq_doc::vars::now()});
                     match publish(&metadata, meta.to_string().as_bytes()) {
                         Ok(()) => {
                             discard(dir, uid, owner);
@@ -1853,7 +1853,7 @@ mod file_tests {
         let dir = std::env::temp_dir().join(format!("dc-recovery-corrupt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("7.designcraft"), b"not a document").unwrap();
+        std::fs::write(dir.join("7.designwaraq"), b"not a document").unwrap();
         std::fs::write(dir.join("7.json"), b"[1, 2]").unwrap();
         let mut s = Session::new();
         s.recovery_dir = Some(dir.clone());
@@ -1866,7 +1866,7 @@ mod file_tests {
     fn revert_and_save_a_copy() {
         let dir = std::env::temp_dir().join(format!("dc-revert-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let (a, copy) = (dir.join("a.designcraft"), dir.join("copy.designcraft"));
+        let (a, copy) = (dir.join("a.designwaraq"), dir.join("copy.designwaraq"));
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         assert!(s.execute("file.revert", &json!({})).is_err(), "never saved");

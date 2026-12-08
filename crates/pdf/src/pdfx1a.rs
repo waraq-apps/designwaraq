@@ -1,32 +1,32 @@
-//! DesignCraft's PDF/X-1a export adapter: convert shared warnings and errors to app PDF results.
+//! DesignWaraq's PDF/X-1a export adapter: convert shared warnings and errors to app PDF results.
 
 #[cfg(test)]
-use craft_prepress::flatten::FlattenTotals;
+use waraq_prepress::flatten::FlattenTotals;
 
 use crate::PdfError;
 
-pub(crate) use craft_prepress::pdfx1a::PageGraphics;
+pub(crate) use waraq_prepress::pdfx1a::PageGraphics;
 
 /// RGB process colour into the output intent's CMYK with the colour settings' rendering intent
 /// and black point compensation, for PDF/X-1a. The flattener converts the RGB left in the print
 /// file relative colorimetric without black point compensation, so this is made only for other
 /// settings: otherwise the export stays the flattener's.
-pub(crate) struct ProcessConversion(std::sync::Arc<craft_cms::Transform>);
+pub(crate) struct ProcessConversion(std::sync::Arc<waraq_cms::Transform>);
 
 impl ProcessConversion {
     /// Into CMYK profile `icc` with `intent` and black point compensation `bpc`; `None` for
-    /// relative colorimetric without it, or when the profile isn't a CMYK profile craft-cms
+    /// relative colorimetric without it, or when the profile isn't a CMYK profile waraq-cms
     /// converts into (the flattener then converts).
-    pub(crate) fn new(icc: &[u8], intent: designcraft_color::cms::Intent, bpc: bool) -> Option<Self> {
-        if matches!(intent, designcraft_color::cms::Intent::RelativeColorimetric) && !bpc {
+    pub(crate) fn new(icc: &[u8], intent: designwaraq_color::cms::Intent, bpc: bool) -> Option<Self> {
+        if matches!(intent, designwaraq_color::cms::Intent::RelativeColorimetric) && !bpc {
             return None;
         }
-        let profile = craft_cms::Profile::parse(icc).ok()?;
-        if profile.color_space != craft_cms::ColorSpace::Cmyk {
+        let profile = waraq_cms::Profile::parse(icc).ok()?;
+        if profile.color_space != waraq_cms::ColorSpace::Cmyk {
             return None;
         }
-        let opts = craft_cms::TransformOptions { intent: intent.into(), bpc, precise_float: false };
-        craft_cms::cached(craft_cms::builtin::srgb(), &profile, opts).ok().map(Self)
+        let opts = waraq_cms::TransformOptions { intent: intent.into(), bpc, precise_float: false };
+        waraq_cms::cached(waraq_cms::builtin::srgb(), &profile, opts).ok().map(Self)
     }
 
     /// The CMYK of 8-bit sRGB `rgb` (as the flattener reads DeviceRGB); `None` when it can't
@@ -40,21 +40,21 @@ impl ProcessConversion {
 }
 
 pub(crate) fn flatten_x1a(pdf: &[u8], dpi: f32, pages: &[PageGraphics], warnings: &mut Vec<String>) -> crate::Result<Vec<u8>> {
-    let (bytes, findings) = craft_prepress::pdfx1a::flatten_x1a(pdf, dpi, pages).map_err(PdfError::Write)?;
+    let (bytes, findings) = waraq_prepress::pdfx1a::flatten_x1a(pdf, dpi, pages).map_err(PdfError::Write)?;
     warnings.extend(findings);
     Ok(bytes)
 }
 
 #[cfg(test)]
 pub(crate) fn flatten_warnings(totals: &FlattenTotals, dpi: f32) -> Vec<String> {
-    craft_prepress::pdfx1a::flatten_warnings(totals, dpi)
+    waraq_prepress::pdfx1a::flatten_warnings(totals, dpi)
 }
 
 #[cfg(test)]
 pub(crate) fn finish(pdf: &[u8]) -> Result<Vec<u8>, String> {
-    craft_prepress::pdfx1a::finish_x1a(pdf)
+    waraq_prepress::pdfx1a::finish_x1a(pdf)
 }
 
 pub fn check_pdfx1a(pdf: &[u8]) -> Vec<String> {
-    craft_prepress::pdfx1a::check_pdfx1a(pdf)
+    waraq_prepress::pdfx1a::check_pdfx1a(pdf)
 }

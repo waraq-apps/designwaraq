@@ -1,4 +1,4 @@
-//! DesignCraft renderer: spreads → premultiplied RGBA pixels with `vello_cpu`.
+//! DesignWaraq renderer: spreads → premultiplied RGBA pixels with `vello_cpu`.
 //!
 //! The renderer draws *document content only* (paper, page items, parent items, composed text,
 //! placed images). Non-printing chrome — guides, frame edges, ports, selection — is drawn by the
@@ -12,11 +12,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use designcraft_color::BlendMode as DcBlend;
-use designcraft_compose::{Cache, ComposedStory, ShownOn};
-use designcraft_doc::{Content, Document, Item, PageSide, SpreadRef, StoryId, StrokeAlign, StrokeType};
-use designcraft_geom::corners;
-use designcraft_geom::{Affine, BezPath, Rect, Shape, Vec2};
+use designwaraq_color::BlendMode as DcBlend;
+use designwaraq_compose::{Cache, ComposedStory, ShownOn};
+use designwaraq_doc::{Content, Document, Item, PageSide, SpreadRef, StoryId, StrokeAlign, StrokeType};
+use designwaraq_geom::corners;
+use designwaraq_geom::{Affine, BezPath, Rect, Shape, Vec2};
 use vello_cpu::kurbo;
 use vello_cpu::peniko::{self, BlendMode, Compose, Mix};
 use vello_cpu::{Pixmap, RenderContext, Resources};
@@ -90,11 +90,11 @@ impl Rendered {
         let Some(px) = self.straight_rgba_padded("PNG encode") else {
             return Vec::new();
         };
-        let Ok(img) = craft_image_codecs::Image::from_u8(self.width, self.height, craft_image_codecs::ChannelLayout::Rgba, px) else {
+        let Ok(img) = waraq_image_codecs::Image::from_u8(self.width, self.height, waraq_image_codecs::ChannelLayout::Rgba, px) else {
             log::error!("PNG encode: {}×{} image is too large", self.width, self.height);
             return Vec::new();
         };
-        match craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &Default::default()) {
+        match waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &Default::default()) {
             Ok(bytes) => bytes,
             Err(e) => {
                 log::error!("PNG encode: {e}");
@@ -116,12 +116,12 @@ impl Rendered {
                 [mix(p[0]), mix(p[1]), mix(p[2])]
             })
             .collect();
-        let Ok(img) = craft_image_codecs::Image::from_u8(self.width, self.height, craft_image_codecs::ChannelLayout::Rgb, rgb) else {
+        let Ok(img) = waraq_image_codecs::Image::from_u8(self.width, self.height, waraq_image_codecs::ChannelLayout::Rgb, rgb) else {
             log::error!("JPEG encode: {}×{} image is too large", self.width, self.height);
             return Vec::new();
         };
-        let options = craft_image_codecs::EncodeOptions { jpeg_quality: quality.clamp(1, 100), ..Default::default() };
-        match craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &options) {
+        let options = waraq_image_codecs::EncodeOptions { jpeg_quality: quality.clamp(1, 100), ..Default::default() };
+        match waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &options) {
             Ok(bytes) => bytes,
             Err(e) => {
                 log::error!("JPEG encode: {e}");
@@ -178,7 +178,7 @@ pub struct Renderer {
     glyphs: text::GlyphCache,
     /// Composed stories looked up during the current render.
     stories: HashMap<(StoryId, ShownOn), Arc<ComposedStory>>,
-    drawing_items: Vec<designcraft_doc::ItemId>,
+    drawing_items: Vec<designwaraq_doc::ItemId>,
     cmyk_view: Option<blendspace::CachedView>,
     /// Whether the last render ran the CMYK ink passes (only then is its view worth keeping).
     cmyk_ran: bool,

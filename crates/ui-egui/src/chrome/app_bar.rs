@@ -7,7 +7,7 @@ pub(super) fn search_id() -> egui::Id {
 /// Whether the application bar's search field had the keyboard last frame. Escape takes egui's
 /// focus away before any widget runs, so that press must not reach the global shortcuts.
 pub fn search_had_focus(ctx: &egui::Context) -> bool {
-    if craft_ui_widgets::runtime::focus::has(ctx, search_id()) {
+    if waraq_ui_widgets::runtime::focus::has(ctx, search_id()) {
         return true;
     }
     ctx.memory(|m| m.had_focus_last_frame(search_id()))
@@ -63,16 +63,16 @@ mod framework {
     use super::{DesignApp, SearchState, json, search_id};
     use crate::menus::{self, Item};
     use crate::panels::tabs::TabGlyph;
-    use craft_ui_shell::shell::{Title, TitleBar};
-    use craft_ui_widgets::buttons::{Button, IconButton};
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Trigger};
-    use craft_ui_widgets::display::Divider;
-    use craft_ui_widgets::menu::{Menu, MenuBar, MenuItem, MenuTitle};
-    use craft_ui_widgets::popover::Popover;
-    use craft_ui_widgets::primitives::IconSpec;
-    use craft_ui_widgets::runtime::focus::{self, Initial};
-    use craft_ui_widgets::style::Variant;
-    use craft_ui_widgets::text::TextField;
+    use waraq_ui_shell::shell::{Title, TitleBar};
+    use waraq_ui_widgets::buttons::{Button, IconButton};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Trigger};
+    use waraq_ui_widgets::display::Divider;
+    use waraq_ui_widgets::menu::{Menu, MenuBar, MenuItem, MenuTitle};
+    use waraq_ui_widgets::popover::Popover;
+    use waraq_ui_widgets::primitives::IconSpec;
+    use waraq_ui_widgets::runtime::focus::{self, Initial};
+    use waraq_ui_widgets::style::Variant;
+    use waraq_ui_widgets::text::TextField;
     use std::cell::RefCell;
 
     /// What the bar asks for, run once its components are shown.
@@ -207,10 +207,10 @@ mod framework {
         let field = TextField::new(hint.clone(), Bind::bound(&mut st.query))
             .id(id)
             .placeholder(hint)
-            .leading(IconSpec::svg(craft_behavior::IconId::new("search")))
+            .leading(IconSpec::svg(waraq_behavior::IconId::new("search")))
             .tooltip(crate::i18n::tr(&lang, "Search commands").to_owned())
             .limit(None)
-            .size(craft_theme::ControlSize::Sm)
+            .size(waraq_theme::ControlSize::Sm)
             .show(ui);
         if st.query != before {
             st.highlight = 0;
@@ -242,8 +242,8 @@ mod framework {
                     ui.set_width(300.0);
                     let _ = Menu::inline(crate::i18n::tr(&lang, "Search commands").to_owned()).show(ui, |ui, _| {
                         if items.is_empty() {
-                            craft_ui_widgets::display::Text::new(crate::i18n::tr(&lang, "No matching commands").to_owned())
-                                .shade(craft_ui_widgets::display::Shade::Muted)
+                            waraq_ui_widgets::display::Text::new(crate::i18n::tr(&lang, "No matching commands").to_owned())
+                                .shade(waraq_ui_widgets::display::Shade::Muted)
                                 .show(ui);
                         }
                         for (k, it) in items.iter().enumerate() {

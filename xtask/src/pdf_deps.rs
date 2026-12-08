@@ -4,9 +4,9 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const REPO: &str = "https://github.com/storytold/craft-libs";
+const REPO: &str = "https://github.com/waraq-apps/waraq-libs";
 const PACKAGES: &[(&str, &str)] = &[
-    ("craft-pdf", "0.1.0"),
+    ("waraq-pdf", "0.1.0"),
     ("krilla", "0.8.2"),
     ("hayro", "0.7.1"),
     ("hayro-interpret", "0.7.0"),
@@ -16,22 +16,22 @@ const PACKAGES: &[(&str, &str)] = &[
     ("hayro-postscript", "0.1.0"),
 ];
 
-/// The craft-libs commit the workspace's framework resolves from: the source of `craft-ui`. The PDF backend must resolve
+/// The waraq-libs commit the workspace's framework resolves from: the source of `waraq-ui`. The PDF backend must resolve
 /// from that same commit, so the pinned Krilla and Hayro parsers are the ones the framework ships. A port branch pins an
-/// integration branch of craft-libs while the framework pull requests it needs are open, and re-pinning is one edit, so the
+/// integration branch of waraq-libs while the framework pull requests it needs are open, and re-pinning is one edit, so the
 /// commit is read from the resolution rather than written here.
 fn framework_source(metadata: &Value) -> Result<String, String> {
     let packages = metadata.get("packages").and_then(Value::as_array).ok_or("cargo metadata has no packages")?;
     let mut sources: Vec<&str> = packages
         .iter()
-        .filter(|p| p.get("name").and_then(Value::as_str) == Some("craft-ui"))
+        .filter(|p| p.get("name").and_then(Value::as_str) == Some("waraq-ui"))
         .filter_map(|p| p.get("source").and_then(Value::as_str))
         .collect();
     sources.dedup();
     match sources.as_slice() {
-        [source] if source.starts_with("git+") && source.contains("craft-libs") => Ok((*source).to_owned()),
-        [] => Err("craft-ui: no resolved package from craft-libs".into()),
-        found => Err(format!("craft-ui: expected one craft-libs source, found {found:?}")),
+        [source] if source.starts_with("git+") && source.contains("waraq-libs") => Ok((*source).to_owned()),
+        [] => Err("waraq-ui: no resolved package from waraq-libs".into()),
+        found => Err(format!("waraq-ui: expected one waraq-libs source, found {found:?}")),
     }
 }
 
@@ -47,7 +47,7 @@ pub fn run(root: &Path) -> Result<(), String> {
     let metadata: Value = serde_json::from_slice(&output.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
     let source = framework_source(&metadata)?;
     validate(&metadata, &source)?;
-    println!("PDF backend: facade, Krilla and Hayro resolve once to the framework's craft-libs {source}");
+    println!("PDF backend: facade, Krilla and Hayro resolve once to the framework's waraq-libs {source}");
     Ok(())
 }
 
@@ -64,12 +64,12 @@ fn validate(metadata: &Value, source: &str) -> Result<(), String> {
         }
     }
     let nodes = metadata.pointer("/resolve/nodes").and_then(Value::as_array).ok_or("cargo metadata has no resolved nodes")?;
-    let facade = packages.iter().find(|p| p["name"] == "craft-pdf").ok_or("craft-pdf: missing package")?;
-    let node = nodes.iter().find(|n| n["id"] == facade["id"]).ok_or("craft-pdf: missing resolved node")?;
-    let features = node["features"].as_array().ok_or("craft-pdf: missing features")?;
+    let facade = packages.iter().find(|p| p["name"] == "waraq-pdf").ok_or("waraq-pdf: missing package")?;
+    let node = nodes.iter().find(|n| n["id"] == facade["id"]).ok_or("waraq-pdf: missing resolved node")?;
+    let features = node["features"].as_array().ok_or("waraq-pdf: missing features")?;
     for required in ["read", "interpret", "raster", "write", "write-pdf"] {
         if !features.iter().any(|f| f.as_str() == Some(required)) {
-            return Err(format!("craft-pdf: missing required {required} feature"));
+            return Err(format!("waraq-pdf: missing required {required} feature"));
         }
     }
     Ok(())
@@ -80,9 +80,9 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// The synthetic resolution: every reader package, and the framework, from one craft-libs commit.
+    /// The synthetic resolution: every reader package, and the framework, from one waraq-libs commit.
     const SOURCE: &str =
-        "git+https://github.com/storytold/craft-libs?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567";
+        "git+https://github.com/waraq-apps/waraq-libs?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567";
 
     fn metadata() -> Value {
         let mut packages: Vec<Value> = PACKAGES
@@ -92,8 +92,8 @@ mod tests {
             "source": SOURCE})
             })
             .collect();
-        packages.push(json!({"id": "craft-ui", "name": "craft-ui", "version": "0.1.0", "source": SOURCE}));
-        json!({"packages": packages, "resolve": {"nodes": [{"id": "craft-pdf", "features": ["read", "interpret", "raster", "write", "write-pdf"]}]}})
+        packages.push(json!({"id": "waraq-ui", "name": "waraq-ui", "version": "0.1.0", "source": SOURCE}));
+        json!({"packages": packages, "resolve": {"nodes": [{"id": "waraq-pdf", "features": ["read", "interpret", "raster", "write", "write-pdf"]}]}})
     }
 
     #[test]
@@ -139,31 +139,31 @@ mod tests {
     }
 
     #[test]
-    fn the_anchor_is_the_frameworks_single_craft_libs_commit() {
+    fn the_anchor_is_the_frameworks_single_waraq_libs_commit() {
         assert_eq!(framework_source(&metadata()).unwrap(), SOURCE);
         let mut m = metadata();
-        m["packages"].as_array_mut().unwrap().retain(|p| p["name"] != "craft-ui");
+        m["packages"].as_array_mut().unwrap().retain(|p| p["name"] != "waraq-ui");
         assert!(framework_source(&m).is_err(), "no framework package is an error");
         let mut m = metadata();
         let mut other = m["packages"].as_array().unwrap()[0].clone();
-        other["id"] = json!("craft-ui-2");
+        other["id"] = json!("waraq-ui-2");
         other["source"] = json!(
-            "git+https://github.com/storytold/craft-libs?rev=ffffffffffffffffffffffffffffffffffffffff#ffffffffffffffffffffffffffffffffffffffff"
+            "git+https://github.com/waraq-apps/waraq-libs?rev=ffffffffffffffffffffffffffffffffffffffff#ffffffffffffffffffffffffffffffffffffffff"
         );
-        // A second craft-ui from another commit is not a single anchor.
-        other["name"] = json!("craft-ui");
+        // A second waraq-ui from another commit is not a single anchor.
+        other["name"] = json!("waraq-ui");
         m["packages"].as_array_mut().unwrap().push(other);
         assert!(framework_source(&m).is_err(), "two framework sources are an error");
         // The readers must come from the framework's commit, not another branch.
         let mut m = metadata();
-        m["packages"][1]["source"] = json!("git+https://github.com/storytold/craft-libs?branch=main#other");
+        m["packages"][1]["source"] = json!("git+https://github.com/waraq-apps/waraq-libs?branch=main#other");
         assert!(validate(&m, SOURCE).is_err());
     }
 
     #[test]
     fn rejects_facade_revision_drift_and_malformed_metadata() {
         let mut m = metadata();
-        m["packages"][0]["source"] = json!("git+https://github.com/storytold/craft-libs?branch=main#other");
+        m["packages"][0]["source"] = json!("git+https://github.com/waraq-apps/waraq-libs?branch=main#other");
         assert!(validate(&m, SOURCE).is_err());
         assert!(validate(&json!({}), SOURCE).is_err());
     }

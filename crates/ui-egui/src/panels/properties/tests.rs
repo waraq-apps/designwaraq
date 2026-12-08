@@ -25,7 +25,7 @@ use super::*;
 /// A link to a panel whose flyout is open leaves the flyout open.
 #[test]
 fn a_panel_link_keeps_its_open_flyout() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     show_panel(&mut app, "stroke");
     assert_eq!(app.ui.docking_flyout.as_deref(), Some("stroke"));
     show_panel(&mut app, "stroke");
@@ -48,7 +48,7 @@ fn last_line_indent_may_be_negative() {
 /// page alone; Back returns to the document.
 #[test]
 fn edit_page_shows_the_page_and_sets_its_size_alone() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 3, "facingPages": false})).unwrap();
     app.ui.dock_tab = "properties".into();
     let mut h = crate::test_window::open(app, vec2(1400.0, 900.0));
@@ -76,7 +76,7 @@ fn edit_page_shows_the_page_and_sets_its_size_alone() {
 }
 
 fn text_app() -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "AVATAR", "caret": true})).unwrap();
     app.run("edit.selectAll", json!({})).unwrap();
@@ -181,12 +181,12 @@ fn the_align_to_button_shows_its_target() {
 /// that corner, not the frame, and X moves the corner alone; W spreads two points apart.
 #[test]
 fn transform_measures_and_moves_the_selected_points() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let a = app.run("frame.create", json!({"rect": [72, 72, 172, 172]})).unwrap()["id"].as_u64().unwrap();
     let corner = |app: &DesignApp, i: usize| {
         let d = &app.session.active().unwrap().doc;
-        let it = d.item(designcraft_doc::ids::ItemId(a)).unwrap();
+        let it = d.item(designwaraq_doc::ids::ItemId(a)).unwrap();
         it.xf * it.path.subpaths[0].anchors[i].p
     };
     let first = corner(&app, 0);
@@ -195,8 +195,8 @@ fn transform_measures_and_moves_the_selected_points() {
     assert_eq!((i.page_rect.width(), i.page_rect.height()), (0.0, 0.0), "a point, not the frame");
     app.ui.ref_point = 0;
     transform_anchors(&mut app, &json!({"x": i.page_rect.x0 + 10.0})).unwrap();
-    assert_eq!(corner(&app, 0), first + designcraft_geom::Vec2::new(10.0, 0.0), "the corner moved");
-    assert_eq!(corner(&app, 2), designcraft_geom::Point::new(172.0, 172.0), "the opposite corner stayed");
+    assert_eq!(corner(&app, 0), first + designwaraq_geom::Vec2::new(10.0, 0.0), "the corner moved");
+    assert_eq!(corner(&app, 2), designwaraq_geom::Point::new(172.0, 172.0), "the opposite corner stayed");
     // Two points 100 pt apart, W 200 from the left: the right one goes 100 further.
     app.run("selection.set", json!({"anchors": [[a, 0, 2], [a, 0, 3]]})).unwrap();
     let (p2, p3) = (corner(&app, 2), corner(&app, 3));
@@ -212,8 +212,8 @@ fn transform_measures_and_moves_the_selected_points() {
 /// the caret is drawn in, not the caret's stored frame.
 #[test]
 fn text_frame_section_shows_the_frame_that_shows_the_caret() {
-    use designcraft_doc::{ItemId, Selection, StoryId, TextSel};
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    use designwaraq_doc::{ItemId, Selection, StoryId, TextSel};
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let text = (0..40).map(|i| format!("Line {i} of the threaded story.")).collect::<Vec<_>>().join(" ");
     let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": text})).unwrap();
@@ -237,27 +237,27 @@ fn relink_to_folder_asks_for_a_folder_and_relinks() {
     let (from, to) = (dir.path().join("from"), dir.path().join("to"));
     std::fs::create_dir_all(&from).unwrap();
     std::fs::create_dir_all(&to).unwrap();
-    let png = designcraft_render::Rendered { width: 10, height: 10, pixels: vec![200; 400] }.to_png();
+    let png = designwaraq_render::Rendered { width: 10, height: 10, pixels: vec![200; 400] }.to_png();
     let old = from.join("photo.png");
     std::fs::write(&old, &png).unwrap();
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("file.place", json!({"path": old.to_string_lossy()})).unwrap();
     let moved = to.join("photo.png");
     std::fs::rename(&old, &moved).unwrap();
     let rows = app.session.execute("links.list", &json!({})).unwrap();
     assert_eq!(rows[0]["status"], "missing");
-    let seen: Rc<RefCell<Option<craft_dialogs::Kind>>> = Rc::default();
+    let seen: Rc<RefCell<Option<waraq_dialogs::Kind>>> = Rc::default();
     let seen2 = seen.clone();
     let dest = to.to_string_lossy().to_string();
     app.answer_dialogs(move |request| {
-        let craft_dialogs::Request::File(dialog) = request else { return craft_dialogs::Answer::Cancelled };
+        let waraq_dialogs::Request::File(dialog) = request else { return waraq_dialogs::Answer::Cancelled };
         *seen2.borrow_mut() = Some(dialog.kind);
-        craft_dialogs::Answer::Paths(vec![dest.clone().into()])
+        waraq_dialogs::Answer::Paths(vec![dest.clone().into()])
     });
     super::links::relink_to_folder(&mut app).unwrap();
     app.settle_dialogs();
-    assert_eq!(seen.borrow().clone(), Some(craft_dialogs::Kind::Folder), "Relink to Folder opens a folder picker");
+    assert_eq!(seen.borrow().clone(), Some(waraq_dialogs::Kind::Folder), "Relink to Folder opens a folder picker");
     let rows = app.session.execute("links.list", &json!({})).unwrap();
     assert_eq!(rows[0]["status"], "ok", "{rows:?}");
     assert!(app.ui.status.contains("Relinked 1"), "status line says what happened: {:?}", app.ui.status);

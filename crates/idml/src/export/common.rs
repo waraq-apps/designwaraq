@@ -5,16 +5,16 @@ pub(crate) fn uid(n: u64) -> String {
 }
 
 pub(super) fn p(name: &str, ty: &str, val: impl Into<String>) -> El {
-    crate::xml::from_craft(craft_idml::prop(name, ty, val))
+    crate::xml::from_waraq(waraq_idml::prop(name, ty, val))
 }
 
 /// Insert a `<Properties>` element as the first child when there are any.
 pub(super) fn with_props(el: El, props: Vec<El>) -> El {
-    crate::xml::from_craft_for_write(craft_idml::with_props(crate::xml::to_craft(&el), props.into_iter().map(|p| crate::xml::to_craft(&p)).collect()))
+    crate::xml::from_waraq_for_write(waraq_idml::with_props(crate::xml::to_waraq(&el), props.into_iter().map(|p| crate::xml::to_waraq(&p)).collect()))
 }
 
 pub(super) fn pkg_root(kind: &str) -> El {
-    crate::xml::from_craft(craft_idml::part_root(kind))
+    crate::xml::from_waraq(waraq_idml::part_root(kind))
 }
 
 pub(super) fn bool_s(b: bool) -> &'static str {
@@ -74,10 +74,10 @@ pub(super) fn xref_format_self(i: usize) -> String {
 }
 
 /// The IDML `ChangeType` of a tracked change.
-pub(super) fn change_type(mark: Option<designcraft_doc::ChangeMark>) -> Option<&'static str> {
+pub(super) fn change_type(mark: Option<designwaraq_doc::ChangeMark>) -> Option<&'static str> {
     match mark {
-        Some(designcraft_doc::ChangeMark::Deleted) => Some("DeletedText"),
-        Some(designcraft_doc::ChangeMark::Inserted) => Some("InsertedText"),
+        Some(designwaraq_doc::ChangeMark::Deleted) => Some("DeletedText"),
+        Some(designwaraq_doc::ChangeMark::Inserted) => Some("InsertedText"),
         _ => None,
     }
 }

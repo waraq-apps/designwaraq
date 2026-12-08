@@ -1,12 +1,12 @@
-//! The document canvas: pasteboard, spreads (rendered by `designcraft-render`), guides, frame edges,
+//! The document canvas: pasteboard, spreads (rendered by `designwaraq-render`), guides, frame edges,
 //! selection, text ports and threads, the text caret, rulers, and pointer/keyboard input.
 
-use designcraft_compose as compose;
-use designcraft_doc::{Content, Document, GuideSel, Item, SpreadRef};
-use designcraft_engine::doc::Selection;
-use designcraft_engine::{ImeMutation, ImeTextContext};
-use designcraft_geom::{Affine, Point, Rect as DRect, Vec2 as DVec2};
-use designcraft_tools::{CanvasLayout, Cursor, Mods, Overlay, PointerEvent, PointerKind, SpreadSlot, ToolKey};
+use designwaraq_compose as compose;
+use designwaraq_doc::{Content, Document, GuideSel, Item, SpreadRef};
+use designwaraq_engine::doc::Selection;
+use designwaraq_engine::{ImeMutation, ImeTextContext};
+use designwaraq_geom::{Affine, Point, Rect as DRect, Vec2 as DVec2};
+use designwaraq_tools::{CanvasLayout, Cursor, Mods, Overlay, PointerEvent, PointerKind, SpreadSlot, ToolKey};
 use egui::ime_context::{CommittedText, ImeMutationStamp, ImeObservation, ImeTarget};
 use egui::output::IMESurroundingText;
 use egui::{Color32, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
@@ -154,8 +154,8 @@ fn draw_guide_drag(app: &DesignApp, painter: &egui::Painter, xf: &Xf, g: &GuideD
     let spot = guide_spot(app, xf, g);
     let line = spot.as_ref().map_or(p, |s| s.screen);
     let (a, b) = match g.orientation {
-        designcraft_doc::Orientation::Horizontal => (pos2(rect.min.x, line.y), pos2(rect.max.x, line.y)),
-        designcraft_doc::Orientation::Vertical => (pos2(line.x, rect.min.y), pos2(line.x, rect.max.y)),
+        designwaraq_doc::Orientation::Horizontal => (pos2(rect.min.x, line.y), pos2(rect.max.x, line.y)),
+        designwaraq_doc::Orientation::Vertical => (pos2(line.x, rect.min.y), pos2(line.x, rect.max.y)),
     };
     // What caught it, as for a moved object.
     for mark in spot.iter().flat_map(|s| &s.marks) {
@@ -239,7 +239,7 @@ fn key_target(viewport: egui::ViewportId) -> egui::Id {
 const CANVAS_LAST: &str = "canvas_last_response";
 
 /// The canvas is the window's default key target, as the page is in InDesign: with nothing else holding egui focus at the
-/// end of the pass, the canvas takes it. The craft UI runtime's key stage leaves Escape, Tab and the clipboard events in
+/// end of the pass, the canvas takes it. The waraq UI runtime's key stage leaves Escape, Tab and the clipboard events in
 /// egui's input while egui focus is on an app widget (`FocusedRecord::foreign`), but strips them for the framework when
 /// nothing has focus, which is what the app's own canvas code (tool keys, text editing, Presentation, the shortcut
 /// dispatcher) cannot read. The end of the pass, not the canvas's own place in it: a framework focus move (Tab to the next
@@ -248,7 +248,7 @@ const CANVAS_LAST: &str = "canvas_last_response";
 /// focus a click gave stays where it is. Each viewport's pass takes its own canvas: the root window's at the end of its
 /// pass, New Window's at the end of its own.
 pub(crate) fn take_key_focus(app: &DesignApp, ctx: &egui::Context) {
-    use craft_ui_widgets::runtime::overlay::{OpenFilter, any_open};
+    use waraq_ui_widgets::runtime::overlay::{OpenFilter, any_open};
     // `egui::Id` has no `Default`, so `remove_temp` cannot take it: read it, then remove it.
     let key = key_target(ctx.viewport_id());
     let Some(canvas) = ctx.data(|data| data.get_temp::<egui::Id>(key)) else { return };
@@ -284,7 +284,7 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
     // such a run only takes that space. The view rect, the render, the pane's focus record, the cursor, the menus and the
     // task bar belong to the run that is drawn: from a measuring run they rendered the texture at the measured size,
     // recorded a view rect and a focus target the drawn canvas does not have, and took the pass's input twice.
-    if ui.is_sizing_pass() || craft_ui_widgets::runtime::measure::active(ui.ctx()) {
+    if ui.is_sizing_pass() || waraq_ui_widgets::runtime::measure::active(ui.ctx()) {
         ui.allocate_rect(outer, Sense::hover());
         return;
     }
@@ -350,7 +350,7 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
     }
     // Paper under the rendered content: a page scrolled or jumped to shows its paper colour,
     // not the shadow's black, until its render arrives.
-    let [r, g, b, _] = doc.resolve_color(designcraft_color::swatch::PAPER, 1.0).unwrap_or(designcraft_color::Color::WHITE).to_rgba8(1.0);
+    let [r, g, b, _] = doc.resolve_color(designwaraq_color::swatch::PAPER, 1.0).unwrap_or(designwaraq_color::Color::WHITE).to_rgba8(1.0);
     let paper = Color32::from_rgb(r, g, b);
     for slot in &in_sight {
         for page in doc.spread(slot.spread).map(|sp| sp.pages.as_slice()).unwrap_or_default() {
@@ -476,8 +476,8 @@ fn pointer_cursor(app: &mut DesignApp, ui: &egui::Ui, xf: &Xf, p: Pos2) -> Curso
     // while the button is down: a drag state left behind by a skipped release doesn't stick.
     let dragging = ui.input(|i| i.pointer.primary_down());
     match ui.data(|d| d.get_temp::<GuideDrag>(egui::Id::unique(GUIDE_DRAG))).filter(|_| dragging).map(|g| g.orientation) {
-        Some(designcraft_doc::Orientation::Horizontal) => Cursor::ResizeV,
-        Some(designcraft_doc::Orientation::Vertical) => Cursor::ResizeH,
+        Some(designwaraq_doc::Orientation::Horizontal) => Cursor::ResizeV,
+        Some(designwaraq_doc::Orientation::Vertical) => Cursor::ResizeH,
         None => c,
     }
 }
@@ -514,7 +514,7 @@ fn draw_loaded_thumbnail(app: &DesignApp, painter: &egui::Painter, p: Pos2, t: &
 }
 
 /// The loaded graphic's thumbnail texture, cached per image data.
-fn loaded_thumb_texture(ctx: &egui::Context, doc: &Document, asset: designcraft_doc::AssetId, size: (f64, f64)) -> Option<egui::TextureHandle> {
+fn loaded_thumb_texture(ctx: &egui::Context, doc: &Document, asset: designwaraq_doc::AssetId, size: (f64, f64)) -> Option<egui::TextureHandle> {
     let a = doc.assets.get(&asset)?;
     // Twice the thumbnail's size in pixels, for high-density screens.
     let scale = (2.0 * f64::from(LOADED_THUMB) / size.0.max(size.1)).min(1.0);
@@ -527,13 +527,13 @@ fn loaded_thumb_texture(ctx: &egui::Context, doc: &Document, asset: designcraft_
 pub(super) fn proxy_texture(
     ctx: &egui::Context,
     name: &str,
-    data: &designcraft_doc::AssetData,
+    data: &designwaraq_doc::AssetData,
     page: u32,
     width_pt: f64,
     scale: f64,
     max_side: usize,
 ) -> Option<egui::TextureHandle> {
-    use designcraft_render::images::{Mip, generation, mip_now};
+    use designwaraq_render::images::{Mip, generation, mip_now};
     let key = egui::Id::unique((name, data.key(), page));
     // `None`: the level asked for; else the generation a stand-in was drawn at.
     let cached = ctx.data(|d| d.get_temp::<(egui::TextureHandle, Option<u64>)>(key));

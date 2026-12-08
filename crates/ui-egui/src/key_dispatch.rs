@@ -1,6 +1,6 @@
 //! Key dispatch: egui's key presses matched against the keymap, one call per frame before the UI reads its keys.
 //!
-//! craft-keymap matches one press (`Matcher`, over a `Layout`); this module is the egui half the keymap left to the app:
+//! waraq-keymap matches one press (`Matcher`, over a `Layout`); this module is the egui half the keymap left to the app:
 //! it reads a frame's events, teaches the layout what the presses typed, takes the presses that ran a command (with the
 //! text they typed) out of the input, and leaves the rest for the widgets.
 //!
@@ -19,7 +19,7 @@
 //! Other presses are looked up; the keymap's typing rule and `text_editing_chords` leave plain keys and the
 //! text-editing chords (Cmd+Z, word moves) to the field.
 
-use craft_keymap::{Active, Hit, Key, KeyInput, Keymap, Layout, Matcher, Mods, Platform, Press};
+use waraq_keymap::{Active, Hit, Key, KeyInput, Keymap, Layout, Matcher, Mods, Platform, Press};
 use egui::{Event, InputState, Key as EguiKey};
 
 /// Runs a keymap against egui's input.
@@ -304,7 +304,7 @@ fn clipboard_chord(event: &Event, held: Mods) -> (Key, Mods, Clip) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_keymap::{Binding, CommandDef, Scope, Scopes};
+    use waraq_keymap::{Binding, CommandDef, Scope, Scopes};
     use egui::Modifiers;
 
     /// A press that ran a command takes the text it typed with it, in the web build where that text comes first.

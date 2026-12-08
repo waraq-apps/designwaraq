@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use designcraft_doc::{
+use designwaraq_doc::{
     Content, DataField, DataFieldKind, DataSource, Delimiter, DelimiterOrigin, HyperlinkDest, Selection, SourceStatus, StoryId, TextSel,
 };
 use serde_json::{Value, json};
@@ -29,7 +29,7 @@ const PNG_B64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 
 fn write_png(path: &Path) {
     let bytes = crate::cmd::base64_decode(PNG_B64);
-    assert!(designcraft_render::image_size(&bytes).is_some(), "the fixture png must decode");
+    assert!(designwaraq_render::image_size(&bytes).is_some(), "the fixture png must decode");
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).unwrap();
     }
@@ -486,7 +486,7 @@ fn update_resniffs_legacy_single_field_comma_source_and_keeps_deliberate_comma()
     write(&tab_path, "Name\tOrt\nAda\tBerlin\n");
 
     // 1. Legacy saved document (no `delimiterOrigin` field in JSON): Update re-sniffs and repairs it.
-    let mut legacy_doc = designcraft_doc::Document::new(&designcraft_doc::build::NewDocument::default());
+    let mut legacy_doc = designwaraq_doc::Document::new(&designwaraq_doc::build::NewDocument::default());
     let legacy_source: DataSource = serde_json::from_value(json!({
         "id": 1,
         "path": tab_path.to_string_lossy(),
@@ -499,8 +499,8 @@ fn update_resniffs_legacy_single_field_comma_source_and_keeps_deliberate_comma()
     .unwrap();
     assert_eq!(legacy_source.delimiter_origin, DelimiterOrigin::Legacy);
     legacy_doc.data_merge.sources.push(legacy_source);
-    let legacy_file = dir.join("legacy.designcraft");
-    std::fs::write(&legacy_file, designcraft_format::save(&legacy_doc).unwrap()).unwrap();
+    let legacy_file = dir.join("legacy.designwaraq");
+    std::fs::write(&legacy_file, designwaraq_format::save(&legacy_doc).unwrap()).unwrap();
 
     let mut s = Session::new();
     exec(&mut s, "file.open", json!({"path": &legacy_file}));
@@ -524,7 +524,7 @@ fn update_resniffs_legacy_single_field_comma_source_and_keeps_deliberate_comma()
     let frame = text_frame(&mut s2, [36.0, 36.0, 300.0, 120.0], "", None);
     let story = frame["story"].as_u64().unwrap();
     exec(&mut s2, "data.placeholder.add", json!({"field": "Notes;Tag", "role": "text", "story": story, "at": 0}));
-    let saved_explicit = dir.join("explicit.designcraft");
+    let saved_explicit = dir.join("explicit.designwaraq");
     exec(&mut s2, "file.save", json!({"path": &saved_explicit}));
 
     write(&explicit_path, "Notes;Tag\nAlpha;1\nBeta;2\n");
@@ -579,8 +579,8 @@ fn update_preserves_legacy_comma_source_with_active_field_bindings() {
         // Simulate a pre-provenance save by resetting `delimiter_origin` to `Legacy` before writing.
         let mut legacy_doc = s.documents()[0].doc.as_ref().clone();
         legacy_doc.data_merge.sources[0].delimiter_origin = DelimiterOrigin::Legacy;
-        let doc_file = dir.join(format!("legacy_{label}.designcraft"));
-        std::fs::write(&doc_file, designcraft_format::save(&legacy_doc).unwrap()).unwrap();
+        let doc_file = dir.join(format!("legacy_{label}.designwaraq"));
+        std::fs::write(&doc_file, designwaraq_format::save(&legacy_doc).unwrap()).unwrap();
 
         write(&csv_path, "Notes;Tag\nAlpha;1\nBeta;2\n");
         let mut reopened = Session::new();
@@ -914,7 +914,7 @@ fn images_resolve_in_order_and_roles_win() {
     new_doc(&mut s, 1);
     write(&data.join("doc.csv"), "Photo\ndocpic.png\n");
     exec(&mut s, "data.source.select", json!({"path": data.join("doc.csv")}));
-    exec(&mut s, "file.save", json!({"path": docs.join("layout.designcraft")}));
+    exec(&mut s, "file.save", json!({"path": docs.join("layout.designwaraq")}));
     let frame = exec(&mut s, "frame.create", json!({"rect": [0.0, 0.0, 200.0, 100.0], "content": "graphic"}));
     exec(&mut s, "data.placeholder.add", json!({"field": "Photo", "role": "image", "item": frame["id"]}));
     exec(&mut s, "data.options", json!({"center": false, "linkImages": true, "fitting": "fitProportionally"}));
@@ -946,12 +946,12 @@ fn graphic_link(s: &Session) -> Option<String> {
     None
 }
 
-fn graphic_boxes(s: &Session) -> (designcraft_geom::Rect, designcraft_geom::Rect) {
+fn graphic_boxes(s: &Session) -> (designwaraq_geom::Rect, designwaraq_geom::Rect) {
     let doc = &s.documents()[s.active_index().unwrap()].doc;
     for sp in &doc.spreads {
         for it in &sp.items {
             if let Content::Graphic(g) = &it.content {
-                let bb = g.xf.transform_rect_bbox(designcraft_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
+                let bb = g.xf.transform_rect_bbox(designwaraq_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
                 return (it.inner_bounds(), bb);
             }
         }
@@ -1021,8 +1021,8 @@ fn role_overrides_column_kind_qr_and_hyperlink() {
 
 fn write_png_sized(path: &Path, width: u32, height: u32) {
     let pixels = vec![255; width as usize * height as usize * 4];
-    let bytes = designcraft_render::Rendered { width, height, pixels }.to_png();
-    assert_eq!(designcraft_render::image_size(&bytes), Some((width, height)), "the fixture png must decode");
+    let bytes = designwaraq_render::Rendered { width, height, pixels }.to_png();
+    assert_eq!(designwaraq_render::image_size(&bytes), Some((width, height)), "the fixture png must decode");
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).unwrap();
     }
@@ -1065,7 +1065,7 @@ fn an_image_field_at_the_insertion_point_merges_as_an_inline_image() {
     exec(&mut s, "data.placeholder.add", json!({"field": "Photo"}));
     let template = &s.documents()[0].doc;
     assert_eq!(template.stories.values().next().unwrap().text, "Photo: <<Photo>>");
-    let width = template.item(designcraft_doc::ItemId(made["id"].as_u64().unwrap())).unwrap().inner_bounds().width();
+    let width = template.item(designwaraq_doc::ItemId(made["id"].as_u64().unwrap())).unwrap().inner_bounds().width();
 
     exec(&mut s, "data.preview", json!({"record": 1}));
     assert_eq!(inline_images(&s, 0).len(), 1, "the preview shows the image");
@@ -1076,7 +1076,7 @@ fn an_image_field_at_the_insertion_point_merges_as_an_inline_image() {
     let missing = r["missingImages"].as_array().unwrap();
     assert_eq!(missing.len(), 1, "{missing:?}");
     assert_eq!((missing[0]["record"].as_u64(), missing[0]["path"].as_str()), (Some(3), Some("pics/none.png")));
-    let mark = designcraft_doc::OBJECT_MARK;
+    let mark = designwaraq_doc::OBJECT_MARK;
     assert_eq!(texts(&s), vec!["Photo: ".to_string(), format!("Photo: {mark}"), format!("Photo: {mark}")]);
     let placed = inline_images(&s, s.active_index().unwrap());
     assert_eq!(placed.len(), 2, "{placed:?}");
@@ -1110,7 +1110,7 @@ fn an_explicit_qr_role_at_the_insertion_point_is_refused() {
     select_csv(&mut s, "Name,#Code\nAda,hello\n");
     let made = text_frame(&mut s, [36.0, 36.0, 300.0, 300.0], "Hi ", None);
     let other = text_frame(&mut s, [36.0, 400.0, 300.0, 600.0], "", None);
-    let other_id = designcraft_doc::ItemId(other["id"].as_u64().unwrap());
+    let other_id = designwaraq_doc::ItemId(other["id"].as_u64().unwrap());
     let sid = StoryId(made["story"].as_u64().unwrap());
     let doc = s.doc_mut().unwrap();
     doc.selection = Selection::text(TextSel { story: sid, anchor: 3, focus: 3, frame: None, cell: None });
@@ -1152,7 +1152,7 @@ fn a_typed_image_marker_places_the_image_and_a_text_role_keeps_the_path() {
     text_frame(&mut s, [36.0, 36.0, 300.0, 300.0], "A <<Photo>> B", None);
     let r = exec(&mut s, "data.merge", json!({}));
     assert_eq!(r["missingImages"].as_array().map(Vec::len), Some(0));
-    assert_eq!(texts(&s), vec![format!("A {} B", designcraft_doc::OBJECT_MARK)]);
+    assert_eq!(texts(&s), vec![format!("A {} B", designwaraq_doc::OBJECT_MARK)]);
     let placed = inline_images(&s, s.active_index().unwrap());
     assert_eq!(placed.len(), 1);
     assert!((placed[0].1 - 10.0).abs() < 0.01 && (placed[0].2 - 30.0).abs() < 0.01, "{placed:?}");
@@ -1234,7 +1234,7 @@ fn a_non_image_file_beside_the_data_does_not_hide_the_image_beside_the_document(
     let mut s = Session::new();
     new_doc(&mut s, 1);
     exec(&mut s, "data.source.select", json!({"path": data.join("cards.csv")}));
-    exec(&mut s, "file.save", json!({"path": docs.join("layout.designcraft")}));
+    exec(&mut s, "file.save", json!({"path": docs.join("layout.designwaraq")}));
     let frame = exec(&mut s, "frame.create", json!({"rect": [36.0, 36.0, 80.0, 80.0], "content": "graphic"}));
     exec(&mut s, "data.placeholder.add", json!({"field": "Photo", "item": frame["id"]}));
     exec(&mut s, "data.options", json!({"linkImages": true}));
@@ -1459,7 +1459,7 @@ fn check_preview_update_save(session: &mut Session, dir: &Path, csv: &Path, id: 
     assert!(texts(session).iter().any(|t| t.contains("<<Name>>")));
 
     exec(session, "data.preview", json!({"record": 2}));
-    let path = dir.join("saved.designcraft");
+    let path = dir.join("saved.designwaraq");
     exec(session, "file.save", json!({"path": path}));
     let saved = crate::cmd::from_bytes(&std::fs::read(&path).unwrap()).unwrap();
     assert!(!saved.stories.values().any(|st| st.text.contains("Grace")));
@@ -1470,7 +1470,7 @@ fn check_preview_update_save(session: &mut Session, dir: &Path, csv: &Path, id: 
     session.recovery_dir = Some(rec.clone());
     crate::recovery::save(session, &rec).unwrap();
     let uid = session.documents()[0].uid;
-    let recovered = crate::cmd::from_bytes(&std::fs::read(rec.join(format!("{uid}.designcraft"))).unwrap()).unwrap();
+    let recovered = crate::cmd::from_bytes(&std::fs::read(rec.join(format!("{uid}.designwaraq"))).unwrap()).unwrap();
     assert!(!recovered.stories.values().any(|st| st.text.contains("Grace")));
     assert!(texts(session).iter().any(|t| t.contains("Grace")), "recovery writes the stash and leaves the preview on screen");
     exec(session, "file.new", json!({}));
@@ -1512,7 +1512,7 @@ fn check_inline_rows_and_invalid_requests() {
 }
 
 fn check_saved_relative_source(dir: &Path, csv: &Path) {
-    let fresh = dir.join("fresh.designcraft");
+    let fresh = dir.join("fresh.designwaraq");
     let mut s = Session::new();
     new_doc(&mut s, 1);
     exec(&mut s, "file.save", json!({"path": fresh}));
@@ -1618,7 +1618,7 @@ fn relative_path_and_reopen() {
     assert_eq!(relative_between(&a, &csv), relative);
     assert_eq!(relative_between(&b, &csv), "data.csv");
 
-    let mut doc = designcraft_doc::Document::new(&designcraft_doc::build::NewDocument::default());
+    let mut doc = designwaraq_doc::Document::new(&designwaraq_doc::build::NewDocument::default());
     doc.data_merge.sources.push(DataSource {
         id: 1,
         path: Some("/no/such/data-merge-source.csv".into()),
@@ -1633,14 +1633,14 @@ fn relative_path_and_reopen() {
         status: SourceStatus::Missing,
         warnings: vec![],
     });
-    resolve_sources_on_open(&mut doc, Some(&b.join("doc.designcraft")));
+    resolve_sources_on_open(&mut doc, Some(&b.join("doc.designwaraq")));
     assert_eq!(doc.data_merge.sources[0].status, SourceStatus::Ok);
     assert_eq!(doc.data_merge.sources[0].path.as_deref(), Some(csv.to_string_lossy().as_ref()));
 
     let mut s = Session::new();
     new_doc(&mut s, 1);
     exec(&mut s, "data.source.select", json!({"path": csv}));
-    let saved = a.join("layout.designcraft");
+    let saved = a.join("layout.designwaraq");
     exec(&mut s, "file.save", json!({"path": saved}));
     let mut s2 = Session::new();
     exec(&mut s2, "file.open", json!({"path": saved}));
@@ -1678,7 +1678,7 @@ fn merge_replaces_typed_fields_on_a_new_document() {
 #[test]
 fn tile_slots_match_the_insets() {
     let plan = parse::tile(&parse::TileInput {
-        block: designcraft_geom::Rect::new(72.0, 72.0, 172.0, 172.0),
+        block: designwaraq_geom::Rect::new(72.0, 72.0, 172.0, 172.0),
         page_width: 612.0,
         page_height: 792.0,
         insets: [36.0; 4],
@@ -1804,14 +1804,14 @@ fn merged_records_give_anchored_objects_their_own_ids() {
     let doc = &s.documents()[s.active_index().unwrap()].doc;
     assert_eq!(doc.anchored_items().len(), 2);
     doc.check().unwrap();
-    designcraft_format::load(&designcraft_format::save(doc).unwrap()).unwrap();
+    designwaraq_format::load(&designwaraq_format::save(doc).unwrap()).unwrap();
 }
 
 /// A record's copy gives the objects anchored in an endnote of a table cell or of a footnote ids of
 /// their own, and maps them, so placeholders on them follow the copy.
 #[test]
 fn record_copies_renumber_objects_anchored_in_nested_endnotes() {
-    use designcraft_doc::{AnchoredObject, ItemId, SpreadRef};
+    use designwaraq_doc::{AnchoredObject, ItemId, SpreadRef};
     use std::sync::Arc;
 
     let mut s = Session::new();
@@ -1822,14 +1822,14 @@ fn record_copies_renumber_objects_anchored_in_nested_endnotes() {
     let b = exec(&mut s, "frame.create", json!({"rect": [480, 450, 504, 490]}))["id"].as_u64().unwrap();
     let mut src = s.doc().unwrap().doc.as_ref().clone();
     let d = &mut src;
-    let take = |d: &mut designcraft_doc::Document, id: u64| {
+    let take = |d: &mut designwaraq_doc::Document, id: u64| {
         let it = d.item(ItemId(id)).cloned().unwrap();
         Arc::make_mut(&mut d.spreads[0]).items.retain(|i| i.id.0 != id);
         AnchoredObject::new(it, Default::default())
     };
     let in_cell = take(d, a);
     let in_footnote = take(d, b);
-    let mut table = designcraft_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
+    let mut table = designwaraq_doc::Table::new(d.alloc(), 1, 1, 0, 0, 40.0);
     let cell = &mut table.cells[0].text;
     cell.insert_endnote(cell.len(), "Cell endnote", Default::default()).unwrap();
     Arc::make_mut(&mut cell.endnotes[0]).text.insert_object(0, in_cell);
@@ -1844,7 +1844,7 @@ fn record_copies_renumber_objects_anchored_in_nested_endnotes() {
     let mut dst = src.clone();
     let it = src.item(frame).cloned().unwrap();
     let mut maps = super::fill::Maps::default();
-    super::fill::copy_item(&mut dst, &src, &it, SpreadRef::Doc(0), designcraft_geom::Vec2::new(0.0, 0.0), &mut maps).unwrap();
+    super::fill::copy_item(&mut dst, &src, &it, SpreadRef::Doc(0), designwaraq_geom::Vec2::new(0.0, 0.0), &mut maps).unwrap();
     let ids: Vec<u64> = dst.anchored_items().into_iter().map(|(_, i)| i.id.0).collect();
     let unique: std::collections::BTreeSet<_> = ids.iter().collect();
     assert_eq!((ids.len(), unique.len()), (4, 4), "the copies have ids of their own: {ids:?}");
@@ -1865,7 +1865,7 @@ fn record_copies_keep_the_thread_order_of_frames_anchored_in_cells() {
 }
 
 fn thread_order_of_frames_anchored_in_cells(first_in_first_cell: bool) {
-    use designcraft_doc::{AnchoredObject, ItemId, SpreadRef};
+    use designwaraq_doc::{AnchoredObject, ItemId, SpreadRef};
     use std::sync::Arc;
 
     let mut s = Session::new();
@@ -1880,14 +1880,14 @@ fn thread_order_of_frames_anchored_in_cells(first_in_first_cell: bool) {
     let mut src = s.doc().unwrap().doc.as_ref().clone();
     assert_eq!(src.story(thread).unwrap().frames, vec![ItemId(a), ItemId(b)]);
     let d = &mut src;
-    let take = |d: &mut designcraft_doc::Document, id: u64| {
+    let take = |d: &mut designwaraq_doc::Document, id: u64| {
         let it = d.item(ItemId(id)).cloned().unwrap();
         Arc::make_mut(&mut d.spreads[0]).items.retain(|i| i.id.0 != id);
         AnchoredObject::new(it, Default::default())
     };
     let in_first = take(d, a);
     let in_second = take(d, b);
-    let mut table = designcraft_doc::Table::new(d.alloc(), 1, 2, 0, 0, 80.0);
+    let mut table = designwaraq_doc::Table::new(d.alloc(), 1, 2, 0, 0, 80.0);
     let (left, right) = if first_in_first_cell { (in_first, in_second) } else { (in_second, in_first) };
     table.cells[0].text.insert_object(0, left);
     table.cells[1].text.insert_object(0, right);
@@ -1897,7 +1897,7 @@ fn thread_order_of_frames_anchored_in_cells(first_in_first_cell: bool) {
     let mut dst = src.clone();
     let it = src.item(frame).cloned().unwrap();
     let mut maps = super::fill::Maps::default();
-    super::fill::copy_item(&mut dst, &src, &it, SpreadRef::Doc(0), designcraft_geom::Vec2::new(0.0, 0.0), &mut maps).unwrap();
+    super::fill::copy_item(&mut dst, &src, &it, SpreadRef::Doc(0), designwaraq_geom::Vec2::new(0.0, 0.0), &mut maps).unwrap();
     let copy = maps.stories[&thread];
     let expected = vec![maps.items[&ItemId(a)], maps.items[&ItemId(b)]];
     assert_eq!(dst.story(copy).unwrap().frames, expected, "the copy's frames keep the thread order ({first_in_first_cell})");
@@ -1915,7 +1915,7 @@ fn a_previewed_image_gets_its_alpha_channel_outline() {
             pixels[(y * 64 + x) * 4 + 3] = 255;
         }
     }
-    std::fs::write(dir.join("cut.png"), designcraft_render::Rendered { width: 64, height: 64, pixels }.to_png()).unwrap();
+    std::fs::write(dir.join("cut.png"), designwaraq_render::Rendered { width: 64, height: 64, pixels }.to_png()).unwrap();
     write(&dir.join("pics.csv"), "Photo\ncut.png\n");
     let mut s = Session::new();
     new_doc(&mut s, 1);
@@ -1955,7 +1955,7 @@ fn merge_with_wrap(name: &str, wrap: Value) -> (Value, usize) {
             pixels[(y * 64 + x) * 4 + 3] = 255;
         }
     }
-    std::fs::write(dir.join("cut.png"), designcraft_render::Rendered { width: 64, height: 64, pixels }.to_png()).unwrap();
+    std::fs::write(dir.join("cut.png"), designwaraq_render::Rendered { width: 64, height: 64, pixels }.to_png()).unwrap();
     write(&dir.join("pics.csv"), "Photo\ncut.png\n");
     let mut s = Session::new();
     new_doc(&mut s, 1);
@@ -2124,7 +2124,7 @@ fn a_field_in_an_endnote_is_filled() {
 /// limit, and the preview returns instead of exhausting the stack.
 #[test]
 fn deeply_nested_tables_are_filled_down_to_the_limit_without_overflowing() {
-    use designcraft_doc::{Cell, ParaFormat, Table};
+    use designwaraq_doc::{Cell, ParaFormat, Table};
     let mut s = Session::new();
     new_doc(&mut s, 1);
     select_csv(&mut s, "Name,City\nAda,London\n");
@@ -2234,10 +2234,10 @@ fn merged_file_excludes_linked_source_but_template_can_merge_again() {
     let merged = exec(&mut s, "data.merge", json!({}));
     assert_eq!(merged["records"], 1);
     assert_eq!(texts(&s), vec!["FIRST_VISIBLE_3054"]);
-    let path = dir.path().join("merged.designcraft");
+    let path = dir.path().join("merged.designwaraq");
     exec(&mut s, "file.save", json!({"path": path}));
     let bytes = std::fs::read(&path).unwrap();
-    let saved = designcraft_format::load(&bytes).unwrap();
+    let saved = designwaraq_format::load(&bytes).unwrap();
     assert!(saved.data_merge.sources.is_empty(), "the result must not retain the data source or its link");
     assert!(saved.stories.values().any(|story| story.text == "FIRST_VISIBLE_3054"));
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
@@ -2275,7 +2275,7 @@ fn data_merge_opens_the_first_spread() {
     };
     assert_eq!(
         params["showSpread"],
-        serde_json::to_value(designcraft_doc::SpreadRef::Doc(0)).unwrap(),
+        serde_json::to_value(designwaraq_doc::SpreadRef::Doc(0)).unwrap(),
         "the merged document opens on its first spread"
     );
 }

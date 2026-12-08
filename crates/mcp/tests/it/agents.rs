@@ -1,4 +1,4 @@
-//! Plain `designcraft-cli mcp` in the open window: the agents channel is signed in with the
+//! Plain `designwaraq-cli mcp` in the open window: the agents channel is signed in with the
 //! window's token through the challenge handshake (a listener without the token gets nothing), the
 //! live backend goes to the window the connection file names and to a headless session otherwise,
 //! and a headless session made with the app's agent folders stays inside them.
@@ -8,10 +8,10 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 
-use craft_automation::security::{self, AuthStep, ServerHandshake};
-use craft_control::agents::{AgentSettings, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
-use designcraft_mcp::agents::{self, LiveConfig};
-use designcraft_mcp::{Backend, Headless, Remote, Server};
+use waraq_automation::security::{self, AuthStep, ServerHandshake};
+use waraq_control::agents::{AgentSettings, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
+use designwaraq_mcp::agents::{self, LiveConfig};
+use designwaraq_mcp::{Backend, Headless, Remote, Server};
 use serde_json::{Value, json};
 
 /// A fresh, empty folder for one test.
@@ -130,7 +130,7 @@ fn plain_mcp_works_in_the_window_the_connection_file_names() {
         std::fs::set_permissions(dir.join(TOKEN_FILE), std::fs::Permissions::from_mode(0o600)).unwrap();
     }
     let (port, seen) = fake_window(token, json!({"read_folder": "R", "write_folder": "W"}));
-    write_connection(&dir, &Connection::new(port, dir.join(TOKEN_FILE), "DesignCraft test")).unwrap();
+    write_connection(&dir, &Connection::new(port, dir.join(TOKEN_FILE), "DesignWaraq test")).unwrap();
     let mut server = live(&dir, yes, None);
     let (failed, text) = tool(&mut server, "inspect_document", json!({}));
     assert!(!failed, "{text}");
@@ -167,11 +167,11 @@ fn a_closed_app_set_to_headless_keeps_agents_in_its_agent_folder() {
     let (_, folders) = tool(&mut server, "agent_folders", json!({}));
     assert!(folders.contains("Agents") && !folders.contains("unrestricted"), "{folders}");
     tool(&mut server, "new_document", json!({}));
-    let (failed, text) = tool(&mut server, "save_document", json!({"path": outside.join("a.designcraft")}));
+    let (failed, text) = tool(&mut server, "save_document", json!({"path": outside.join("a.designwaraq")}));
     assert!(failed && text.contains("outside the write root"), "{text}");
-    let (failed, text) = tool(&mut server, "save_document", json!({"path": agent_folder.join("a.designcraft")}));
+    let (failed, text) = tool(&mut server, "save_document", json!({"path": agent_folder.join("a.designwaraq")}));
     assert!(!failed, "{text}");
-    assert!(agent_folder.join("a.designcraft").exists() && !outside.join("a.designcraft").exists());
+    assert!(agent_folder.join("a.designwaraq").exists() && !outside.join("a.designwaraq").exists());
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -181,10 +181,10 @@ fn no_agent_folder_reaches_the_agent_settings() {
     // it, which holds the agent settings and token, still takes no agent write, made yet or not.
     let base = folder("guard");
     let settings = base.join("settings");
-    let mut folders = craft_control::agents::AgentFolders::default();
+    let mut folders = waraq_control::agents::AgentFolders::default();
     folders.write = Some(base.clone());
     let roots = agents::roots_for(&folders, Some(&settings)).unwrap();
-    let write = designcraft_engine::file_access::Access::Write;
+    let write = designwaraq_engine::file_access::Access::Write;
     let refused = roots.check(settings.join("agents.json"), write).unwrap_err();
     assert!(refused.contains("settings folder"), "{refused}");
     assert!(roots.check(base.join("page.png"), write).is_ok());
@@ -205,7 +205,7 @@ fn a_settings_folder_that_cant_be_resolved_gives_no_roots() {
         std::os::unix::fs::symlink(base.join("nowhere"), &link).unwrap();
         link
     };
-    let mut folders = craft_control::agents::AgentFolders::default();
+    let mut folders = waraq_control::agents::AgentFolders::default();
     folders.write = Some(base.clone());
     assert!(agents::roots_for(&folders, Some(&settings)).is_err());
     let _ = std::fs::remove_dir_all(base);
@@ -213,7 +213,7 @@ fn a_settings_folder_that_cant_be_resolved_gives_no_roots() {
 
 #[test]
 fn a_file_kept_for_the_window_also_stays_in_the_commands_write_root() {
-    // The window's folders narrow what `designcraft-cli mcp --automation-write-root` allows; they
+    // The window's folders narrow what `designwaraq-cli mcp --automation-write-root` allows; they
     // don't widen it.
     let base = folder("command-roots");
     let (window, command) = (base.join("window"), base.join("window").join("command"));
@@ -221,8 +221,8 @@ fn a_file_kept_for_the_window_also_stays_in_the_commands_write_root() {
     let token = security::generate_token().unwrap();
     let (port, _) = fake_window(token.clone(), json!({"read_folder": window, "write_folder": window}));
     let mut remote = Remote::agents(port, token).unwrap();
-    let roots = designcraft_engine::file_access::AutomationRoots::new(&[command.as_path()], &[command.as_path()]).unwrap();
-    designcraft_engine::file_access::confine(roots.as_ref(), || {
+    let roots = designwaraq_engine::file_access::AutomationRoots::new(&[command.as_path()], &[command.as_path()]).unwrap();
+    designwaraq_engine::file_access::confine(roots.as_ref(), || {
         assert!(remote.write_file(command.join("in.png").to_str().unwrap(), b"png").is_ok());
         assert!(remote.write_file(window.join("out.png").to_str().unwrap(), b"png").is_err(), "the command's write root was ignored");
     });

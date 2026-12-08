@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use designcraft_doc::{AssetData, AssetId, LinkedSource, Proxy, Storage};
+use designwaraq_doc::{AssetData, AssetId, LinkedSource, Proxy, Storage};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -35,7 +35,7 @@ fn png(w: usize, h: usize, cut: bool) -> Vec<u8> {
             pixels.extend([200, 40, 40, if cut && x < w / 2 { 0 } else { 255 }]);
         }
     }
-    designcraft_render::Rendered { width: w as u32, height: h as u32, pixels }.to_png()
+    designwaraq_render::Rendered { width: w as u32, height: h as u32, pixels }.to_png()
 }
 
 /// A session with `bytes` placed, then made a linked asset to `file` (holding `bytes`) with a
@@ -46,7 +46,7 @@ fn linked_session(file: &Path, bytes: &[u8]) -> (Session, AssetId) {
     s.execute("file.new", &json!({})).unwrap();
     s.execute("file.place", &json!({"base64": crate::cmd::base64_encode(bytes), "name": "art.png", "x": 10, "y": 10, "width": 100})).unwrap();
     let id = *s.doc().unwrap().doc.assets.keys().next().unwrap();
-    let proxy = designcraft_render::proxy::make_proxy(bytes, 0).unwrap();
+    let proxy = designwaraq_render::proxy::make_proxy(bytes, 0).unwrap();
     let st = s.doc_mut().unwrap();
     let a = Arc::make_mut(Arc::make_mut(&mut st.doc).assets.get_mut(&id).unwrap());
     a.link = Some(file.to_string_lossy().into_owned());
@@ -107,7 +107,7 @@ fn a_package_copies_a_linked_file_from_disk_and_links_to_the_copy() {
         .unwrap()
         .filter_map(Result::ok)
         .map(|e| e.path())
-        .find(|p| p.extension().is_some_and(|e| e == "designcraft"))
+        .find(|p| p.extension().is_some_and(|e| e == "designwaraq"))
         .unwrap();
     std::fs::remove_file(&file).unwrap();
     let mut t = Session::new();
@@ -124,7 +124,7 @@ fn opening_a_document_with_a_linked_alpha_wrap_image_reads_no_original() {
     let (mut s, _) = linked_session(&file, &png(64, 64, true));
     let image = s.doc().unwrap().doc.spreads[0].items[0].id.0;
     s.execute("object.textWrap", &json!({"ids": [image], "mode": "contour", "contour": "alphaChannel"})).unwrap();
-    let path = dir.0.join("doc.designcraft");
+    let path = dir.0.join("doc.designwaraq");
     s.execute("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let mut t = Session::new();
     t.execute("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
@@ -237,7 +237,7 @@ fn html_and_epub_export_linked_inline_anchored_image_and_report_changes_or_missi
 
     // When the anchor's run is hidden by a condition, the missing link must not warn.
     s.execute("condition.new", &json!({"name": "Hide", "visible": false})).unwrap();
-    s.execute("text.select", &json!({"story": story, "anchor": 0, "focus": designcraft_doc::OBJECT_MARK.len_utf8()})).unwrap();
+    s.execute("text.select", &json!({"story": story, "anchor": 0, "focus": designwaraq_doc::OBJECT_MARK.len_utf8()})).unwrap();
     s.execute("condition.apply", &json!({"name": "Hide"})).unwrap();
     let html = s.execute("file.exportHtml", &json!({})).unwrap();
     assert!(!html["text"].as_str().unwrap().contains("<img"));

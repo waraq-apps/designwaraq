@@ -11,7 +11,7 @@ fn story_text(app: &DesignApp, doc: usize) -> String {
     st.doc.stories.values().next().unwrap().text.clone()
 }
 
-/// Successor of `depth_marks_wait_for_composition_after_editing` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime.
+/// Successor of `depth_marks_wait_for_composition_after_editing` on the installed framework: the same steps and checks, in a window whose context has the waraq UI runtime.
 #[test]
 fn depth_marks_wait_for_composition_after_editing() {
     fn marks(shape: &egui::epaint::Shape, tick: egui::Color32) -> usize {
@@ -25,7 +25,7 @@ fn depth_marks_wait_for_composition_after_editing() {
             _ => 0,
         }
     }
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let text = "First line\nSecond line\nThird line\n".repeat(4);
     let r = app.run("frame.create", json!({"rect": [72, 72, 372, 172], "content": "text", "text": text, "caret": false})).unwrap();
@@ -73,7 +73,7 @@ fn paragraph_break_marks_show_and_hide_from_the_view_menu() {
             _ => {}
         }
     }
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let text = "First\nSecond paragraph\nLast";
     let r = app.run("frame.create", json!({"rect": [72, 72, 372, 172], "content": "text", "text": text, "caret": false})).unwrap();
@@ -132,7 +132,7 @@ fn rtl_paragraph_break_marks_stay_inside_the_story_text_column() {
         }
         out
     }
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let rtl = "אבגדהוזחטיכלמנסעפצקרשת".repeat(2);
     let text = format!("{rtl}\nEnglish paragraph\nLast");
@@ -211,7 +211,7 @@ fn narrow_rtl_story_editor_keeps_painting_text_when_marks_show() {
             _ => false,
         }
     }
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     let story_text = "א\nx";
     app.run("file.new", json!({})).unwrap();
     let r = app.run("frame.create", json!({"rect": [72, 72, 372, 400], "content": "text", "text": story_text})).unwrap();

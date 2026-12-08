@@ -8,16 +8,16 @@
 use super::Form;
 use crate::DesignApp;
 use crate::dialogs::Dialog;
-use craft_ui_panels::sections::GroupBox;
-use craft_ui_widgets::buttons::Button;
-use craft_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
-use craft_ui_widgets::contract::{Bind, Entry, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
-use craft_ui_widgets::display::{Shade, Text};
-use craft_ui_widgets::form::{Field, FieldGroup};
-use craft_ui_widgets::layout_components::{Row, Stack};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::style::TypeRole;
-use craft_ui_widgets::text::{NumberField, StepArrows, TextField};
+use waraq_ui_panels::sections::GroupBox;
+use waraq_ui_widgets::buttons::Button;
+use waraq_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
+use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
+use waraq_ui_widgets::display::{Shade, Text};
+use waraq_ui_widgets::form::{Field, FieldGroup};
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::style::TypeRole;
+use waraq_ui_widgets::text::{NumberField, StepArrows, TextField};
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -27,9 +27,9 @@ pub(crate) const ALERT: Form = Form::new(alert).width(440.0);
 pub(crate) const CLOSE_DOCUMENT: Form = Form::new(close_document).width(380.0).extra(&[("Don't Save", "discard")]);
 /// Delete Pages: the warning for pages that hold objects.
 pub(crate) const DELETE_PAGES: Form = Form::new(delete_pages).width(380.0);
-/// Save as IDML: what IDML would lose, with Save Anyway (accepting), Save as DesignCraft (the extra
-/// button sets `asDesigncraft`) and Don't ask again for this document.
-pub(crate) const IDML_LOSS: Form = Form::new(idml_loss).width(380.0).extra(&[("Save as DesignWaraq…", "asDesigncraft")]);
+/// Save as IDML: what IDML would lose, with Save Anyway (accepting), Save as DesignWaraq (the extra
+/// button sets `asDesignwaraq`) and Don't ask again for this document.
+pub(crate) const IDML_LOSS: Form = Form::new(idml_loss).width(380.0).extra(&[("Save as DesignWaraq…", "asDesignwaraq")]);
 /// Update Link: the warning for a link edited in the layout.
 pub(crate) const UPDATE_LINK: Form = Form::new(update_link).width(380.0);
 /// New Workspace: a name and what the workspace captures.
@@ -122,7 +122,7 @@ fn alert(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
             for (at, (text, item)) in lines.iter().enumerate() {
                 Row::new().id_salt(("simple_alert_line", at)).fill_width().show(ui, |ui, _| {
                     if let Some(item) = item
-                        && Button::new(show.clone()).id_salt(("simple_alert_show", at)).size(craft_theme::ControlSize::Sm).show(ui).clicked()
+                        && Button::new(show.clone()).id_salt(("simple_alert_show", at)).size(waraq_theme::ControlSize::Sm).show(ui).clicked()
                     {
                         chosen = Some(*item);
                     }
@@ -377,7 +377,7 @@ fn parent_options(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use designcraft_geom::{Unit, format_measure};
+    use designwaraq_geom::{Unit, format_measure};
     use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role, vec2};
     use egui_kittest::{
         Harness,
@@ -387,7 +387,7 @@ mod tests {
     type Window = Harness<'static, DesignApp>;
 
     fn app_of(pages: u32) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({"pages": pages, "facingPages": false})).unwrap();
         app
@@ -539,7 +539,7 @@ mod tests {
         assert!(shows(&h, "a table of 2 rows was read as 1"));
         click(&mut h, Role::Button, "Show");
         assert!(h.state().ui.dialog.is_none(), "Show closes the warnings");
-        assert_eq!(h.state().session.doc().unwrap().selection.items, vec![designcraft_doc::ItemId(f["id"].as_u64().unwrap())]);
+        assert_eq!(h.state().session.doc().unwrap().selection.items, vec![designwaraq_doc::ItemId(f["id"].as_u64().unwrap())]);
     }
 
     fn unsaved() -> DesignApp {
@@ -621,7 +621,7 @@ mod tests {
     fn linked_text(dir: &std::path::Path) -> (DesignApp, std::path::PathBuf, u64) {
         let path = dir.join("note.txt");
         std::fs::write(&path, "One").unwrap();
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.session.execute("file.new", &json!({})).unwrap();
         let r = app.session.execute("file.place", &json!({"path": path.to_string_lossy(), "link": true, "rect": [72, 72, 300, 200]})).unwrap();
@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn update_link_update_replaces_the_edits_and_cancel_keeps_them() {
         let dir = tempfile::tempdir().unwrap();
-        let text = |h: &Window, story: u64| h.state().session.doc().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text.clone();
+        let text = |h: &Window, story: u64| h.state().session.doc().unwrap().doc.story(designwaraq_doc::StoryId(story)).unwrap().text.clone();
         let (app, _, story) = linked_text(dir.path());
         let mut h = open(app);
         assert!(shows(&h, "“note.txt” has been edited in this layout. Updating replaces those edits with the text from the file."));
@@ -691,7 +691,7 @@ mod tests {
     fn rectangle_reads_each_field_in_its_own_ruler_unit() {
         let mut app = app_of(1);
         app.run("document.preferences", json!({"horizontalUnits": "inches", "verticalUnits": "millimeters"})).unwrap();
-        app.session.ui_requests.push(designcraft_engine::UiRequest::Dialog {
+        app.session.ui_requests.push(designwaraq_engine::UiRequest::Dialog {
             id: "frameSize".into(),
             params: json!({"spread": 0, "shape": "rectangle", "content": "graphic", "x": 36.0, "y": 36.0, "width": 72.0, "height": 72.0}),
         });
@@ -859,7 +859,7 @@ mod tests {
         assert!(h.state().ui.dialog.is_none());
     }
 
-    fn parent_dialog() -> (DesignApp, designcraft_doc::SpreadId, designcraft_doc::SpreadId) {
+    fn parent_dialog() -> (DesignApp, designwaraq_doc::SpreadId, designwaraq_doc::SpreadId) {
         let mut app = app_of(2);
         app.run("layout.parents.new", json!({"prefix": "B"})).unwrap();
         let doc = app.session.doc().unwrap().doc.clone();

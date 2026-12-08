@@ -1,6 +1,6 @@
 //! Native page placement must preserve linked-story identity across document-local ID collisions.
-use designcraft_doc::{ItemId, StoryId};
-use designcraft_engine::Session;
+use designwaraq_doc::{ItemId, StoryId};
+use designwaraq_engine::Session;
 use serde_json::json;
 use std::sync::Arc;
 
@@ -36,7 +36,7 @@ fn placed_pair(linked: bool) -> (Session, StoryId, StoryId, StoryId) {
     assert_eq!(original.story(unrelated).unwrap().rev, 0);
     let original_frame = original.story(unrelated).unwrap().frames[0];
     let saved = source.execute("file.serialize", &json!({})).unwrap();
-    let placed = s.execute("file.place", &json!({"base64": saved["base64"], "name": "source.designcraft", "layoutPage": 1, "x": 0, "y": 0})).unwrap();
+    let placed = s.execute("file.place", &json!({"base64": saved["base64"], "name": "source.designwaraq", "layoutPage": 1, "x": 0, "y": 0})).unwrap();
     assert_eq!(source.doc().unwrap().doc, source_doc);
     assert_eq!(placed["items"], 2);
     let d = &s.doc().unwrap().doc;

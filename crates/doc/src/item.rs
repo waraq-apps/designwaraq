@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use designcraft_color::BlendMode;
-use designcraft_geom::corners::CornerOptions;
-use designcraft_geom::{Affine, PathData, Point, Rect};
+use designwaraq_color::BlendMode;
+use designwaraq_geom::corners::CornerOptions;
+use designwaraq_geom::{Affine, PathData, Point, Rect};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{AssetId, ItemId, LayerId, StoryId};
@@ -418,7 +418,7 @@ impl Item {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use designcraft_geom::shapes;
+    use designwaraq_geom::shapes;
 
     /// Shadows and glows saved before they had a blend mode read Normal, as they were drawn;
     /// new ones start as InDesign's: Multiply for shadows, Screen for the outer glow.
@@ -505,13 +505,13 @@ mod tests {
             it.stroke = Stroke { weight: 4.0, align, swatch: swatch.into(), ..Stroke::default() };
             it.text_area()
         };
-        let black = designcraft_color::swatch::BLACK;
+        let black = designwaraq_color::swatch::BLACK;
         // The part of the stroke inside the frame, on every edge, then the inset.
         assert_eq!(stroked(StrokeAlign::Center, black), Rect::new(8.0, 7.0, 90.0, 41.0));
         assert_eq!(stroked(StrokeAlign::Inside, black), Rect::new(10.0, 9.0, 88.0, 39.0));
         assert_eq!(stroked(StrokeAlign::Outside, black), unstroked);
         // A stroke without a colour doesn't count.
-        assert_eq!(stroked(StrokeAlign::Inside, designcraft_color::swatch::NONE), unstroked);
+        assert_eq!(stroked(StrokeAlign::Inside, designwaraq_color::swatch::NONE), unstroked);
         // Nor does a weight that isn't a number.
         it.stroke = Stroke { weight: f64::NAN, ..Stroke::default() };
         assert_eq!(it.text_area(), unstroked);
@@ -587,7 +587,7 @@ mod tests {
     #[test]
     fn transform_bounds_center_stays_fixed_on_uneven_shapes_and_groups() {
         let tri =
-            PathData::single(designcraft_geom::SubPath::polyline(&[Point::new(50.0, 0.0), Point::new(100.0, 100.0), Point::new(0.0, 100.0)], true));
+            PathData::single(designwaraq_geom::SubPath::polyline(&[Point::new(50.0, 0.0), Point::new(100.0, 100.0), Point::new(0.0, 100.0)], true));
         let mut it = Item::new(ItemId(1), LayerId(1), Shape::Path, tri);
         let c0 = it.local_bounds().center();
         assert_eq!(c0, Point::new(50.0, 50.0));

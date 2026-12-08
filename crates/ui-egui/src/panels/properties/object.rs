@@ -7,7 +7,7 @@ use egui::Sense;
 
 // ---------------------------------------------------------------- Objects
 //
-// Every section here is drawn whole by the craft UI framework (`framework` below): every control is a framework
+// Every section here is drawn whole by the waraq UI framework (`framework` below): every control is a framework
 // component, so Tab, Escape and focus run through one order.
 
 /// The stroke types Properties › Appearance offers, as InDesign's list names them, with their engine kinds.
@@ -117,7 +117,7 @@ const CONVERT_SHAPES: [(&str, &str); 9] = [
 ];
 
 /// The reference point's position on the selection's bounds `r`, in page coordinates.
-fn reference_position(r: designcraft_geom::Rect, rp: u8) -> (f64, f64) {
+fn reference_position(r: designwaraq_geom::Rect, rp: u8) -> (f64, f64) {
     let (fx, fy) = ((rp % 3) as f64 / 2.0, (rp / 3) as f64 / 2.0);
     (r.x0 + r.width() * fx, r.y0 + r.height() * fy)
 }
@@ -154,7 +154,7 @@ pub(crate) fn transform_anchors(app: &mut DesignApp, set: &Value) -> Result<Valu
     let r = i.page_rect;
     let (fx, fy) = ((rp % 3) as f64 / 2.0, (rp / 3) as f64 / 2.0);
     // Page coordinates and spread coordinates differ by the ruler origin only.
-    let b = points.iter().skip(1).fold(designcraft_geom::Rect::from_points(points[0].1, points[0].1), |b, (_, p)| b.union_pt(*p));
+    let b = points.iter().skip(1).fold(designwaraq_geom::Rect::from_points(points[0].1, points[0].1), |b, (_, p)| b.union_pt(*p));
     let origin = (b.x0 - r.x0, b.y0 - r.y0);
     let reference = (r.x0 + r.width() * fx + origin.0, r.y0 + r.height() * fy + origin.1);
     let num = |k: &str| set.get(k).and_then(Value::as_f64).filter(|v| v.is_finite());
@@ -300,7 +300,7 @@ fn all_text_frames(app: &DesignApp, i: &SelInfo) -> bool {
 
 /// The Color Picker for a Fill or Stroke chip (a double-click on it, as in InDesign), with the
 /// chip's colour: the objects', or with `text` the selected text's.
-pub(super) fn open_color_picker(app: &mut DesignApp, doc: &designcraft_doc::Document, swatch: &str, stroke: bool, text: bool) {
+pub(super) fn open_color_picker(app: &mut DesignApp, doc: &designwaraq_doc::Document, swatch: &str, stroke: bool, text: bool) {
     let mut fields = crate::panels::swatches::picker_fields(doc.resolve_color(swatch, 1.0), stroke);
     fields["text"] = json!(text);
     app.ui.dialog = Some(crate::dialogs::Dialog::new("colorPicker", fields));
@@ -360,7 +360,7 @@ pub(super) fn align_to_icon(to: &str) -> &'static str {
 
 /// What Align To shows: the key object (a key object switches it to Key Object while several objects are selected),
 /// else the panel's target; the key object, if any; and the button's tooltip.
-fn align_target(app: &DesignApp) -> (String, Option<designcraft_doc::ItemId>, String) {
+fn align_target(app: &DesignApp) -> (String, Option<designwaraq_doc::ItemId>, String) {
     let key = app.session.active().and_then(|st| st.selection.key.filter(|_| st.selection.items.len() > 1));
     let to = if key.is_some() { "keyObject".to_string() } else { app.ui.align_to.clone() };
     let to_label = match to.as_str() {
@@ -376,7 +376,7 @@ fn align_target(app: &DesignApp) -> (String, Option<designcraft_doc::ItemId>, St
 }
 
 /// Picks the Align To target `id`: choosing another target than Key Object drops the key object.
-fn pick_align_to(app: &mut DesignApp, key: Option<designcraft_doc::ItemId>, id: &str) {
+fn pick_align_to(app: &mut DesignApp, key: Option<designwaraq_doc::ItemId>, id: &str) {
     if let Some(k) = key.filter(|_| id != "keyObject") {
         let _ = app.run("selection.key", json!({"id": k.0}));
     }
@@ -426,7 +426,7 @@ fn group_or_lock(i: &SelInfo) -> (&'static str, &'static str) {
     if i.count > 1 { ("Group", "object.group") } else { ("Lock", "object.lock") }
 }
 
-/// The object sections on the craft UI framework: every control a framework component.
+/// The object sections on the waraq UI framework: every control a framework component.
 pub(super) mod framework {
     use super::{
         ALIGN_EDGES, ALIGN_TO, ANGLE_ROWS, ARRANGE, CONVERT_SHAPES, CornerShape, DesignApp, FIELD_H, Rect, STROKE_TYPES, STROKE_WEIGHTS, SelInfo,
@@ -438,25 +438,25 @@ pub(super) mod framework {
     use crate::framework_transform::{
         Artwork, Length, guide_edit_target, icon, icon_button, length_field_for_target, object_edit_target, swatch_icon,
     };
-    use craft_behavior::{Anchor9, Mixed, Selection};
-    use craft_theme::variant::Tone;
-    use craft_ui_widgets::buttons::{Button, ButtonOutput, IconButton, Link};
-    use craft_ui_widgets::choice::{Checkbox, Segmented};
-    use craft_ui_widgets::contract::{Bind, Entry, PopupKind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Trigger};
-    use craft_ui_widgets::display::{Divider, Icon, Text};
-    use craft_ui_widgets::layout_components::Row;
-    use craft_ui_widgets::list::{List, ListRow};
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::pickers::{ReferencePoint, Select};
-    use craft_ui_widgets::popover::Popover;
-    use craft_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec};
-    use craft_ui_widgets::runtime::env::{LengthUnits, UnitKind};
-    use craft_ui_widgets::style::UiTokens;
-    use craft_ui_widgets::text::{NumberField, NumberPick, StepArrows, link_toggle};
+    use waraq_behavior::{Anchor9, Mixed, Selection};
+    use waraq_theme::variant::Tone;
+    use waraq_ui_widgets::buttons::{Button, ButtonOutput, IconButton, Link};
+    use waraq_ui_widgets::choice::{Checkbox, Segmented};
+    use waraq_ui_widgets::contract::{Bind, Entry, PopupKind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Trigger};
+    use waraq_ui_widgets::display::{Divider, Icon, Text};
+    use waraq_ui_widgets::layout_components::Row;
+    use waraq_ui_widgets::list::{List, ListRow};
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::pickers::{ReferencePoint, Select};
+    use waraq_ui_widgets::popover::Popover;
+    use waraq_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec};
+    use waraq_ui_widgets::runtime::env::{LengthUnits, UnitKind};
+    use waraq_ui_widgets::style::UiTokens;
+    use waraq_ui_widgets::text::{NumberField, NumberPick, StepArrows, link_toggle};
 
     /// A Fill or Stroke chip as the panel has always drawn it: the swatch's colour or gradient, a stroke as a ring
     /// around a dark centre, inside the field edge.
-    #[derive(craft_ui::contract::MemoProps)]
+    #[derive(waraq_ui::contract::MemoProps)]
     struct Chip {
         color: Option<egui::Color32>,
         gradient: Option<(egui::Color32, egui::Color32)>,
@@ -803,7 +803,7 @@ pub(super) mod framework {
         app: &mut DesignApp,
         ui: &mut Ui,
         at: Rect,
-        doc: &designcraft_doc::Document,
+        doc: &designwaraq_doc::Document,
         swatch: &str,
         stroke: bool,
         target: SwatchFor,
@@ -839,7 +839,7 @@ pub(super) mod framework {
     /// The document's swatches, by position, as the swatch popover's list shows them.
     struct SwatchNames<'a>(&'a [String]);
 
-    impl craft_behavior::DisplayOrder<usize> for SwatchNames<'_> {
+    impl waraq_behavior::DisplayOrder<usize> for SwatchNames<'_> {
         fn len(&self) -> usize {
             self.0.len()
         }
@@ -854,7 +854,7 @@ pub(super) mod framework {
         }
     }
 
-    impl craft_behavior::ItemSource<usize> for SwatchNames<'_> {}
+    impl waraq_behavior::ItemSource<usize> for SwatchNames<'_> {}
 
     /// The Fill (or Stroke) popover hung from `opener`, as InDesign's: Apply To (a text frame's frame or its text), the
     /// tint, then the swatches. `cur` is the frames' swatch. Whether it is still open after this pass.
@@ -862,7 +862,7 @@ pub(super) mod framework {
         app: &mut DesignApp,
         ui: &mut Ui,
         opener: &ButtonOutput,
-        doc: &designcraft_doc::Document,
+        doc: &designwaraq_doc::Document,
         cur: &str,
         stroke: bool,
         target: SwatchFor,

@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn paragraph_style_settings_show_captured_color_and_pending_spacing_without_changing_the_document() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let f = app.run("frame.create", json!({"rect":[36,36,300,200],"content":"text","text":"Heading"})).unwrap();
     app.run("text.select", json!({"story":f["story"],"anchor":0,"focus":7})).unwrap();
@@ -30,11 +30,11 @@ fn paragraph_style_settings_show_captured_color_and_pending_spacing_without_chan
 /// tells the two apart.
 #[test]
 fn layer_options_confirm_without_the_menu_fields_keeps_file_defaults() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100, "pages": 1})).unwrap();
     let pdf = app.run("file.exportPdf", json!({})).unwrap()["base64"].clone();
     let placed = app.run("file.place", json!({"base64": pdf, "name": "plain.pdf", "x": 0, "y": 0, "width": 100})).unwrap();
-    let id = designcraft_doc::ItemId(placed["id"].as_u64().unwrap());
+    let id = designwaraq_doc::ItemId(placed["id"].as_u64().unwrap());
     app.run("selection.set", json!({"ids": [placed["id"]]})).unwrap();
     app.ui.dialog = Some(Dialog::new("layerOptions", json!({})));
     confirm(&mut app).unwrap();
@@ -49,16 +49,16 @@ fn layer_options_confirm_without_the_menu_fields_keeps_file_defaults() {
 
 #[test]
 fn paragraph_style_settings_compare_with_the_chosen_parent() {
-    let mut styles = designcraft_doc::Styles::default();
-    styles.paragraph.push(designcraft_doc::ParagraphStyle {
+    let mut styles = designwaraq_doc::Styles::default();
+    styles.paragraph.push(designwaraq_doc::ParagraphStyle {
         name: "Parent".into(),
-        chars: designcraft_doc::CharAttrs { size: Some(20.0), ..Default::default() },
+        chars: designwaraq_doc::CharAttrs { size: Some(20.0), ..Default::default() },
         based_on: None,
         next_style: None,
         para: Default::default(),
         shortcut: String::new(),
     });
-    let style = designcraft_doc::ParagraphStyle {
+    let style = designwaraq_doc::ParagraphStyle {
         name: "Child".into(),
         based_on: Some("Parent".into()),
         next_style: None,
@@ -72,7 +72,7 @@ fn paragraph_style_settings_compare_with_the_chosen_parent() {
 
 /// A three-page document in `units` with Document Setup open.
 fn document_setup_app(units: &str) -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 3})).unwrap();
     app.run("document.preferences", json!({"horizontalUnits": units, "verticalUnits": units})).unwrap();
     crate::menus::activate(&mut app, "layout.documentSetup", &Value::Null);
@@ -91,7 +91,7 @@ fn setup_fields(app: &mut DesignApp, fields: Value) {
 #[test]
 fn file_info_dialog_stores_the_fields_and_titles_the_pdf() {
     use std::sync::{Arc, Mutex};
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"title": "flyer-v3"})).unwrap();
     app.run("file.info", json!({"author": "Ana Ruiz", "keywords": ["spring", "shoes"]})).unwrap();
     crate::menus::activate(&mut app, "file.info", &Value::Null);
@@ -127,11 +127,11 @@ fn file_info_dialog_stores_the_fields_and_titles_the_pdf() {
     let names: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let asked = names.clone();
     app.answer_dialogs(move |request| match request {
-        craft_dialogs::Request::File(dialog) => {
+        waraq_dialogs::Request::File(dialog) => {
             asked.lock().unwrap().push(dialog.file_name.clone().unwrap_or_default());
-            craft_dialogs::Answer::Paths(vec!["/tmp/designcraft-file-info.pdf".into()])
+            waraq_dialogs::Answer::Paths(vec!["/tmp/designwaraq-file-info.pdf".into()])
         }
-        craft_dialogs::Request::Message(_) => craft_dialogs::Answer::Message(craft_dialogs::MessageResult::Yes),
+        waraq_dialogs::Request::Message(_) => waraq_dialogs::Answer::Message(waraq_dialogs::MessageResult::Yes),
     });
     open_pdf_export(&mut app);
     confirm(&mut app).unwrap();
@@ -154,7 +154,7 @@ fn file_info_dialog_stores_the_fields_and_titles_the_pdf() {
 /// another document became active meanwhile; once that document has closed, OK stores nothing.
 #[test]
 fn file_info_dialog_stores_into_the_document_it_was_opened_for() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"title": "first"})).unwrap();
     crate::menus::activate(&mut app, "file.info", &Value::Null);
     app.run("file.new", json!({"title": "second"})).unwrap();
@@ -176,7 +176,7 @@ fn file_info_dialog_stores_into_the_document_it_was_opened_for() {
 /// the others keep what the document holds.
 #[test]
 fn file_info_opened_with_some_fields_keeps_the_others() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("file.info", json!({"documentTitle": "Spring Catalog", "keywords": ["spring", "shoes"]})).unwrap();
     assert_eq!(ctl(&mut app, "ui.dialog.open", json!({"id": "fileInfo", "fields": {"author": "Ana Ruiz", "description": ""}}))["ok"], true);
@@ -190,7 +190,7 @@ fn file_info_opened_with_some_fields_keeps_the_others() {
 /// keyword list stays a list, and `null` clears a field.
 #[test]
 fn file_info_opened_with_a_keyword_list_stores_the_list() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("file.info", json!({"author": "Ana Ruiz"})).unwrap();
     let fields = json!({"keywords": ["Washington, DC", "map"], "author": null});
@@ -205,11 +205,11 @@ fn file_info_opened_with_a_keyword_list_stores_the_list() {
 /// Data Merge preview showing the record it showed.
 #[test]
 fn file_info_for_another_document_keeps_the_active_preview() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"title": "first"})).unwrap();
     crate::menus::activate(&mut app, "file.info", &Value::Null);
     app.run("file.new", json!({"title": "second"})).unwrap();
-    let csv = designcraft_engine::cmd::base64_encode(b"Name\nAda\nGrace\n");
+    let csv = designwaraq_engine::cmd::base64_encode(b"Name\nAda\nGrace\n");
     app.run("data.source.select", json!({"bytes": csv, "name": "people.csv"})).unwrap();
     app.run("data.preview", json!({"record": 2})).unwrap();
     setup_fields(&mut app, json!({"author": "Ana Ruiz"}));
@@ -233,7 +233,7 @@ fn document_setup_ok_applies_margins_bleed_and_size_in_one_step() {
     );
     confirm(&mut app).unwrap();
     assert!(app.ui.dialog.is_none());
-    let mm = designcraft_geom::units::PT_PER_MM;
+    let mm = designwaraq_geom::units::PT_PER_MM;
     let doc = &app.session.active().unwrap().doc;
     assert!((doc.settings.page_width - 210.0 * mm).abs() < 1e-6 && (doc.settings.bleed[2] - 3.0 * mm).abs() < 1e-6);
     assert!(doc.spreads.iter().flat_map(|s| &s.pages).all(|p| (p.margins.top - 20.0 * mm).abs() < 1e-6), "every page");
@@ -247,7 +247,7 @@ fn document_setup_reads_a_bare_number_in_the_documents_units() {
     let mut app = document_setup_app("millimeters");
     setup_fields(&mut app, json!({"bleedTop": "5", "bleedBottom": "5", "bleedInside": "5", "bleedOutside": "5", "width": "210"}));
     confirm(&mut app).unwrap();
-    let mm = designcraft_geom::units::PT_PER_MM;
+    let mm = designwaraq_geom::units::PT_PER_MM;
     let settings = &app.session.active().unwrap().doc.settings;
     assert!(settings.bleed.iter().all(|b| (b - 5.0 * mm).abs() < 1e-6), "5 mm, not 5 picas: {:?}", settings.bleed);
     assert!((settings.page_width - 210.0 * mm).abs() < 1e-6, "{}", settings.page_width);
@@ -255,7 +255,7 @@ fn document_setup_reads_a_bare_number_in_the_documents_units() {
 
 #[test]
 fn document_setup_keeps_each_pages_margins_unless_they_are_edited() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 3, "margins": 36})).unwrap();
     app.run("layout.marginsAndColumns", json!({"pages": [1], "margins": 90})).unwrap();
     let margins =
@@ -338,7 +338,7 @@ fn document_setup_binding_follows_show_right_to_left_features() {
 
 #[test]
 fn document_setup_keeps_resized_pages_unless_the_size_is_edited() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 3})).unwrap();
     app.run("layout.pageSize", json!({"pages": [2], "width": 300, "height": 400})).unwrap();
     let parent = app.session.active().unwrap().doc.parents[0].id.0;
@@ -396,7 +396,7 @@ fn document_setup_keeps_a_value_it_cannot_read_and_changes_nothing() {
 
 #[test]
 fn cell_options_ok_edits_nothing_when_the_picked_stroke_type_is_the_cells() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("frame.create", json!({"rect": [72, 72, 400, 400], "content": "text", "caret": true})).unwrap();
     app.run("table.insert", json!({"rows": 2, "cols": 2})).unwrap();
@@ -417,7 +417,7 @@ fn cell_options_ok_edits_nothing_when_the_picked_stroke_type_is_the_cells() {
 
 #[test]
 fn cell_options_edge_change_reseeds_a_picked_stroke_type_that_was_the_cells() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("frame.create", json!({"rect": [72, 72, 400, 400], "content": "text", "caret": true})).unwrap();
     app.run("table.insert", json!({"rows": 2, "cols": 2})).unwrap();
@@ -436,7 +436,7 @@ fn cell_options_edge_change_reseeds_a_picked_stroke_type_that_was_the_cells() {
 
 #[test]
 fn cell_options_edge_changes_reseed_every_stroke_field_and_survive_a_bad_seed() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("frame.create", json!({"rect": [72, 72, 400, 400], "content": "text", "caret": true})).unwrap();
     let tid = app.run("table.insert", json!({"rows": 2, "cols": 2})).unwrap()["table"].as_u64().unwrap();
@@ -463,7 +463,7 @@ fn cell_options_edge_changes_reseed_every_stroke_field_and_survive_a_bad_seed() 
 
 #[test]
 fn cell_options_menu_items_need_a_table_target() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("frame.create", json!({"rect": [72, 72, 400, 400], "content": "text", "caret": true})).unwrap();
     let items = ["app.cellOptionsDialog", "app.diagonalLinesDialog"];
@@ -486,7 +486,7 @@ fn table_document_for_diagonals(app: &mut DesignApp) -> u64 {
 }
 
 /// The diagonal lines of the cells of table `tid` in document `doc`, row by row.
-fn diagonal_lines_of(app: &DesignApp, doc: usize, tid: u64) -> Vec<designcraft_doc::DiagonalLines> {
+fn diagonal_lines_of(app: &DesignApp, doc: usize, tid: u64) -> Vec<designwaraq_doc::DiagonalLines> {
     let st = &app.session.documents()[doc];
     let t = st.doc.stories.values().find_map(|s| s.tables.get(&tid)).unwrap();
     t.cells.iter().map(|c| c.diagonal.lines).collect()
@@ -494,8 +494,8 @@ fn diagonal_lines_of(app: &DesignApp, doc: usize, tid: u64) -> Vec<designcraft_d
 
 #[test]
 fn diagonal_lines_dialog_applies_to_the_cells_and_document_it_opened_for() {
-    use designcraft_doc::DiagonalLines::{Crossed, None as No, TopRight};
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    use designwaraq_doc::DiagonalLines::{Crossed, None as No, TopRight};
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     let a = table_document_for_diagonals(&mut app);
     // The selection moves to another cell while the dialog is open: OK still edits cell (0, 0).
     app.run("app.diagonalLinesDialog", json!({})).unwrap();
@@ -538,8 +538,8 @@ fn diagonal_lines_dialog_applies_to_the_cells_and_document_it_opened_for() {
 
 #[test]
 fn diagonal_lines_dialog_is_refused_when_new_contents_reuse_the_old_address() {
-    use designcraft_doc::DiagonalLines::None as No;
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    use designwaraq_doc::DiagonalLines::None as No;
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     let tid = table_document_for_diagonals(&mut app);
     app.run("app.diagonalLinesDialog", json!({})).unwrap();
     app.ui.dialog.as_mut().unwrap().fields.insert("lines".into(), json!("crossed"));
@@ -560,7 +560,7 @@ fn diagonal_lines_dialog_is_refused_when_new_contents_reuse_the_old_address() {
 
 #[test]
 fn diagonal_lines_dialog_ok_edits_nothing_when_the_picked_stroke_type_is_the_cells() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     table_document_for_diagonals(&mut app);
     app.run("app.diagonalLinesDialog", json!({})).unwrap();
     let d = app.ui.dialog.as_mut().unwrap();
@@ -579,11 +579,11 @@ fn diagonal_lines_dialog_ok_edits_nothing_when_the_picked_stroke_type_is_the_cel
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn diagonal_lines_dialog_is_refused_after_its_document_is_reverted() {
-    use designcraft_doc::DiagonalLines::None as No;
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    use designwaraq_doc::DiagonalLines::None as No;
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     let tid = table_document_for_diagonals(&mut app);
     let dir = tempfile::tempdir().unwrap();
-    app.run("file.saveAs", json!({"path": dir.path().join("diagonal.designcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.path().join("diagonal.designwaraq")})).unwrap();
     app.run("table.setCell", json!({"row": 1, "col": 1, "text": "unsaved"})).unwrap();
     app.run("app.diagonalLinesDialog", json!({})).unwrap();
     app.ui.dialog.as_mut().unwrap().fields.insert("lines".into(), json!("crossed"));
@@ -602,7 +602,7 @@ fn preferences_ok_saves_a_story_editor_size_that_loads_back() {
     // `ui.dialog.set` takes any value; a size that isn't finite is saved as `null`.
     let sizes = [(json!("nan"), 20.0), (json!("inf"), 20.0), (json!(null), 20.0), (json!(1e39), 36.0), (json!(3), 8.0), (json!(11), 11.0)];
     for (size, want) in sizes {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.ui.story_editor_size = 20.0;
         app.run("app.preferences", json!({})).unwrap();
@@ -617,7 +617,7 @@ fn preferences_ok_saves_a_story_editor_size_that_loads_back() {
 fn preferences_ok_sets_only_the_ruler_units_it_is_given() {
     // `ui.dialog.open` takes any fields, so the vertical units can be missing.
     for (vertical, want) in [(None, "inches"), (Some("points"), "points")] {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("document.preferences", json!({"verticalUnits": "inches"})).unwrap();
         let mut fields = json!({"horizontalUnits": "millimeters", "bg.relativeTo": "topOfPage"});
@@ -642,7 +642,7 @@ fn draw(app: &mut DesignApp, ctx: &egui::Context) {
 
 /// A paragraph styled "Ruled Child", whose Rule Below comes from its parent "Ruled".
 fn ruled_paragraph() -> (DesignApp, Value) {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let rule = json!({"on": true, "weight": 3.0, "color": "[Black]", "tint": 0.5, "columnWidth": false, "offset": 4.0, "leftIndent": 6.0, "rightIndent": 2.0});
     app.run("style.paragraph.create", json!({"name": "Ruled", "para": {"ruleBelow": rule}})).unwrap();
@@ -760,7 +760,7 @@ fn paragraph_style_options_bullets_and_span_sections_reach_the_styled_paragraph(
     assert_eq!(para["numberExpression"], "^#)^t");
     assert_eq!(para["startAt"], 3);
     assert_eq!(para["spanColumns"], json!({"kind": "split", "columns": 3}));
-    let props: designcraft_doc::ParaProps = serde_json::from_value(para).unwrap();
+    let props: designwaraq_doc::ParaProps = serde_json::from_value(para).unwrap();
     assert_eq!(props.number_label(3), "III)\t");
 }
 
@@ -801,7 +801,7 @@ fn paragraph_style_options_show_a_refused_rename_on_general_and_trim_a_new_name(
 
 /// A frame with two paragraphs of [Basic Paragraph]; the first has a local Word Spacing minimum.
 fn two_paragraphs() -> (DesignApp, Value) {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let r = app.run("frame.create", json!({"rect": [72, 72, 300, 400], "content": "text", "text": "One\nTwo"})).unwrap();
     app.run("text.select", json!({"story": r["story"], "anchor": 0, "focus": 0})).unwrap();
@@ -834,7 +834,7 @@ fn justification_dialog_applies_to_a_local_paragraph_and_cancel_changes_nothing(
     assert_eq!(para_attr(&mut app, &story, 0, "wordSpaceDesired"), 1.1);
     assert_eq!(para_attr(&mut app, &story, 0, "wordSpaceMin"), 0.7, "unedited fields stay");
     assert_eq!(para_attr(&mut app, &story, 4, "wordSpaceDesired"), 1.0, "only the selected paragraph");
-    let style = app.session.doc().unwrap().doc.styles.resolve_para_style(designcraft_doc::story::BASIC_PARAGRAPH).0.word_space_desired;
+    let style = app.session.doc().unwrap().doc.styles.resolve_para_style(designwaraq_doc::story::BASIC_PARAGRAPH).0.word_space_desired;
     assert_eq!(style, 1.0, "the paragraph style keeps its value");
 
     // Cancel (Escape) leaves the paragraph alone. The shipping window runs the framework's forms on the installed runtime,
@@ -911,7 +911,7 @@ fn justification_dialog_leaves_mixed_fields_alone_and_refuses_bad_values() {
 /// style, and refuses an Auto Leading out of range.
 #[test]
 fn paragraph_style_options_justification_sets_auto_leading_and_single_word_justification() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("style.paragraph.create", json!({"name": "Headline"})).unwrap();
     let ctx = crate::test_window::context();
@@ -926,11 +926,11 @@ fn paragraph_style_options_justification_sets_auto_leading_and_single_word_justi
     draw(&mut app, &ctx);
     confirm(&mut app).unwrap();
     let para = style(&app);
-    assert_eq!((para.auto_leading, para.single_word_justify), (Some(1.0), Some(designcraft_doc::Align::Right)));
+    assert_eq!((para.auto_leading, para.single_word_justify), (Some(1.0), Some(designwaraq_doc::Align::Right)));
 }
 
 fn command_app(id: &str, fields: Value) -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.dialog = Some(Dialog::new(&format!("cmd:{id}"), fields));
     app
 }
@@ -966,7 +966,7 @@ fn generic_new_document_preserves_typed_values_and_text_entry() {
 
 #[test]
 fn numbering_commands_document_their_fields() {
-    let names = |id: &str| command_fields(designcraft_engine::find_command(id).unwrap().params).into_iter().map(|f| f.key).collect::<Vec<_>>();
+    let names = |id: &str| command_fields(designwaraq_engine::find_command(id).unwrap().params).into_iter().map(|f| f.key).collect::<Vec<_>>();
     assert_eq!(names("layout.section"), ["page", "startNumber", "style", "prefix", "includePrefix", "marker", "remove"]);
     assert_eq!(names("layout.chapterNumbering"), ["style", "start", "source"]);
 }
@@ -979,7 +979,7 @@ fn generic_command_preserves_array_geometry() {
     confirm(&mut app).unwrap();
     let doc = &app.session.active().unwrap().doc;
     let item = doc.spreads.iter().flat_map(|s| &s.items).next().unwrap();
-    assert_eq!(item.bounds(), designcraft_geom::Rect::new(10.0, 20.0, 110.0, 220.0));
+    assert_eq!(item.bounds(), designwaraq_geom::Rect::new(10.0, 20.0, 110.0, 220.0));
 }
 
 #[test]
@@ -1006,10 +1006,10 @@ fn generic_invalid_number_retains_dialog_without_creating_document() {
 
 #[test]
 fn style_preview_refuses_justification_spacing_ok_would_refuse() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let before = app.session.doc().unwrap().doc.clone();
-    let mut d = Dialog::new("paragraphStyleOptions", json!({"name": designcraft_doc::BASIC_PARAGRAPH, "preview": true, "p.wordSpaceDesired": 1.1}));
+    let mut d = Dialog::new("paragraphStyleOptions", json!({"name": designwaraq_doc::BASIC_PARAGRAPH, "preview": true, "p.wordSpaceDesired": 1.1}));
     style_options_preview(&mut app, &mut d);
     assert_ne!(app.session.doc().unwrap().doc, before, "a valid value previews");
     // Minimum above Desired: the page goes back and the dialog says why.
@@ -1022,7 +1022,7 @@ fn style_preview_refuses_justification_spacing_ok_would_refuse() {
 
 #[test]
 fn invalid_style_preview_leaves_the_starting_document_and_can_be_cancelled() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("style.character.create", json!({"name":"Emphasis"})).unwrap();
     let before = app.session.doc().unwrap().doc.clone();
@@ -1038,13 +1038,13 @@ fn invalid_style_preview_leaves_the_starting_document_and_can_be_cancelled() {
 
 #[test]
 fn style_preview_rejects_conflicting_scalar_and_nested_rule_fields_without_panicking() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let before = app.session.doc().unwrap().doc.clone();
     let mut dialog = Dialog::new(
         "paragraphStyleOptions",
         json!({
-            "name": designcraft_doc::BASIC_PARAGRAPH, "preview": true,
+            "name": designwaraq_doc::BASIC_PARAGRAPH, "preview": true,
             "p.ruleAbove": false, "p.ruleAbove.weight": 2
         }),
     );
@@ -1058,11 +1058,11 @@ fn style_preview_rejects_conflicting_scalar_and_nested_rule_fields_without_panic
 
 #[test]
 fn text_frame_options_set_columns_baseline_and_wrap_as_indesign_does() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     // A 300 pt frame, 2 columns, 12 pt gutter (picas in the dialog).
     let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-    let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+    let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
     app.run("object.textFrameOptions", json!({"ids": [id.0], "columns": 2, "gutter": 12})).unwrap();
     let opts = |app: &DesignApp| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone();
     let mut d = Dialog::new("textFrameOptions", json!({}));
@@ -1082,9 +1082,9 @@ fn text_frame_options_set_columns_baseline_and_wrap_as_indesign_does() {
     app.ui.dialog = Some(d);
     confirm(&mut app).unwrap();
     let o = opts(&app);
-    assert_eq!(o.columns_kind, designcraft_doc::ColumnsKind::FixedWidth);
+    assert_eq!(o.columns_kind, designwaraq_doc::ColumnsKind::FixedWidth);
     assert_eq!((o.column_width, o.first_baseline_min, o.columns), (120.0, 6.0, 2));
-    assert_eq!(o.first_baseline, designcraft_doc::FirstBaseline::CapHeight);
+    assert_eq!(o.first_baseline, designwaraq_doc::FirstBaseline::CapHeight);
     assert!(o.balance_columns && o.ignore_wrap);
     // Fixed Number again: the width isn't sent.
     let mut d = Dialog::new("textFrameOptions", json!({}));
@@ -1093,14 +1093,14 @@ fn text_frame_options_set_columns_baseline_and_wrap_as_indesign_does() {
     d.fields.insert("columnsKind".into(), json!("fixedNumber"));
     app.ui.dialog = Some(d);
     confirm(&mut app).unwrap();
-    assert_eq!((opts(&app).columns_kind, opts(&app).column_width), (designcraft_doc::ColumnsKind::FixedNumber, 120.0));
+    assert_eq!((opts(&app).columns_kind, opts(&app).column_width), (designwaraq_doc::ColumnsKind::FixedNumber, 120.0));
 }
 
 /// The frames Text Frame Options took while typing belong to the document it opened on: when
 /// another document becomes active before OK, OK changes nothing there.
 #[test]
 fn text_frame_options_from_the_type_tool_stay_with_their_document() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     let make = |app: &mut crate::DesignApp| {
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [36, 36, 300, 300], "content": "text", "text": "Hello"})).unwrap();
@@ -1119,7 +1119,7 @@ fn text_frame_options_from_the_type_tool_stay_with_their_document() {
     app.ui.dialog = Some(d);
     let err = confirm(&mut app).unwrap_err().to_string();
     assert!(err.contains("no longer the active one"), "{err}");
-    let columns = app.session.active().unwrap().doc.item(designcraft_doc::ItemId(b)).and_then(|i| i.text_frame().map(|t| t.options.columns));
+    let columns = app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(b)).and_then(|i| i.text_frame().map(|t| t.options.columns));
     assert_eq!(columns, Some(1), "the other document's frame is unchanged");
 }
 
@@ -1128,10 +1128,10 @@ fn text_frame_options_from_the_type_tool_stay_with_their_document() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn text_frame_options_from_the_type_tool_are_refused_after_revert() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let dir = tempfile::tempdir().unwrap();
-    app.run("file.saveAs", json!({"path": dir.path().join("revert.designcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.path().join("revert.designwaraq")})).unwrap();
     let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "Unsaved"})).unwrap();
     app.run("text.select", json!({"story": a["story"], "anchor": 1})).unwrap();
     let mut d = Dialog::new("textFrameOptions", json!({}));
@@ -1144,17 +1144,17 @@ fn text_frame_options_from_the_type_tool_are_refused_after_revert() {
     let err = confirm(&mut app).unwrap_err().to_string();
     assert!(err.contains("no longer the active one"), "{err}");
     assert!(app.ui.dialog.is_some(), "the dialog stays open");
-    let b = designcraft_doc::ItemId(b["id"].as_u64().unwrap());
+    let b = designwaraq_doc::ItemId(b["id"].as_u64().unwrap());
     let columns = app.session.active().unwrap().doc.item(b).and_then(|i| i.text_frame().map(|t| t.options.columns));
     assert_eq!(columns, Some(1), "the new frame is unchanged");
 }
 
 #[test]
 fn baseline_grid_increment_error_explains_the_positive_measure_rule() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-    let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+    let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
     for increment in ["0", "-1 pt", "not a measure"] {
         let mut d = Dialog::new("textFrameOptions", json!({}));
         seed_text_frame_options(&app, &mut d);
@@ -1169,11 +1169,11 @@ fn baseline_grid_increment_error_explains_the_positive_measure_rule() {
 
 #[test]
 fn text_frame_options_set_a_custom_baseline_grid_relative_to() {
-    use designcraft_doc::{FrameBaselineGrid, FrameGridRelative};
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    use designwaraq_doc::{FrameBaselineGrid, FrameGridRelative};
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-    let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+    let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
     let grid = |app: &DesignApp| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.baseline_grid;
     let open = |app: &mut DesignApp, fields: &[(&str, Value)]| {
         let mut d = Dialog::new("textFrameOptions", json!({}));
@@ -1201,15 +1201,15 @@ fn text_frame_options_set_a_custom_baseline_grid_relative_to() {
 /// keeps the four side fields.
 #[test]
 fn text_frame_options_set_one_inset_for_a_non_rectangular_frame() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let oval = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "shape": "ellipse", "content": "text", "text": "Hello"})).unwrap();
-    let oval = designcraft_doc::ItemId(oval["id"].as_u64().unwrap());
+    let oval = designwaraq_doc::ItemId(oval["id"].as_u64().unwrap());
     let rect = app.run("frame.create", json!({"rect": [36, 300, 336, 500], "content": "text", "text": "Hello"})).unwrap();
-    let rect = designcraft_doc::ItemId(rect["id"].as_u64().unwrap());
+    let rect = designwaraq_doc::ItemId(rect["id"].as_u64().unwrap());
     app.run("object.textFrameOptions", json!({"ids": [oval.0, rect.0], "inset": [6, 2, 3, 4]})).unwrap();
     let opts = |app: &DesignApp, id| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone();
-    let open = |app: &mut DesignApp, id: designcraft_doc::ItemId| {
+    let open = |app: &mut DesignApp, id: designwaraq_doc::ItemId| {
         app.run("selection.set", json!({"ids": [id.0]})).unwrap();
         let mut d = Dialog::new("textFrameOptions", json!({}));
         seed_text_frame_options(app, &mut d);
@@ -1250,12 +1250,12 @@ fn text_frame_options_set_one_inset_for_a_non_rectangular_frame() {
 /// the oval first, and a changed side leaves the rectangle's other sides as they were.
 #[test]
 fn text_frame_options_show_four_sides_for_a_mixed_selection() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let oval = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "shape": "ellipse", "content": "text", "text": "Hello"})).unwrap();
-    let oval = designcraft_doc::ItemId(oval["id"].as_u64().unwrap());
+    let oval = designwaraq_doc::ItemId(oval["id"].as_u64().unwrap());
     let rect = app.run("frame.create", json!({"rect": [36, 300, 336, 500], "content": "text", "text": "Hello"})).unwrap();
-    let rect = designcraft_doc::ItemId(rect["id"].as_u64().unwrap());
+    let rect = designwaraq_doc::ItemId(rect["id"].as_u64().unwrap());
     app.run("object.textFrameOptions", json!({"ids": [oval.0, rect.0], "inset": [6, 2, 3, 4]})).unwrap();
     let opts = |app: &DesignApp, id| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone();
     app.run("selection.set", json!({"ids": [oval.0, rect.0]})).unwrap();
@@ -1279,14 +1279,14 @@ fn text_frame_options_show_four_sides_for_a_mixed_selection() {
 /// sides as they were.
 #[test]
 fn text_frame_options_show_four_sides_for_text_through_an_oval_and_a_rectangle() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let text = (0..40).map(|i| format!("Line {i} of the threaded story.")).collect::<Vec<_>>().join(" ");
     let oval = app.run("frame.create", json!({"rect": [36, 36, 236, 136], "shape": "ellipse", "content": "text", "text": text})).unwrap();
     let sid = oval["story"].as_u64().unwrap();
-    let oval = designcraft_doc::ItemId(oval["id"].as_u64().unwrap());
+    let oval = designwaraq_doc::ItemId(oval["id"].as_u64().unwrap());
     let rect = app.run("frame.create", json!({"rect": [36, 200, 336, 700], "content": "text", "text": "", "caret": false})).unwrap();
-    let rect = designcraft_doc::ItemId(rect["id"].as_u64().unwrap());
+    let rect = designwaraq_doc::ItemId(rect["id"].as_u64().unwrap());
     app.run("text.thread", json!({"from": oval.0, "to": rect.0})).unwrap();
     app.run("object.textFrameOptions", json!({"ids": [oval.0, rect.0], "inset": [6, 2, 3, 4]})).unwrap();
     let opts = |app: &DesignApp, id| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone();
@@ -1296,7 +1296,7 @@ fn text_frame_options_show_four_sides_for_text_through_an_oval_and_a_rectangle()
         if let Some(t) = app.session.active_mut().unwrap().selection.text.as_mut() {
             t.frame = Some(oval);
         }
-        assert_eq!(designcraft_engine::cmd::text_frame_options_frames(&app.session), vec![oval, rect], "the selected text runs through both frames");
+        assert_eq!(designwaraq_engine::cmd::text_frame_options_frames(&app.session), vec![oval, rect], "the selected text runs through both frames");
     };
     select_through_both(&mut app);
     let mut d = Dialog::new("textFrameOptions", json!({}));
@@ -1317,10 +1317,10 @@ fn text_frame_options_show_four_sides_for_text_through_an_oval_and_a_rectangle()
 
 #[test]
 fn text_frame_options_change_only_what_was_edited() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-    let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+    let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
     app.run("object.textFrameOptions", json!({"ids": [id.0], "columns": 2, "inset": [1, 2, 3, 4]})).unwrap();
     let opts = |app: &DesignApp| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone();
     let before = opts(&app);
@@ -1356,7 +1356,7 @@ fn text_frame_options_change_only_what_was_edited() {
     // An unknown swatch is an error and the dialog stays open.
     let e = open(&mut app, &[("columnRuleColor", json!("Mauve"))]).unwrap_err();
     assert!(e.contains("Mauve") && app.ui.dialog.is_some(), "{e}");
-    assert_eq!(opts(&app).column_rule_color, designcraft_color::swatch::BLACK);
+    assert_eq!(opts(&app).column_rule_color, designwaraq_color::swatch::BLACK);
     // Each OK is one undo step.
     for _ in 0..4 {
         app.run("edit.undo", json!({})).unwrap();
@@ -1366,13 +1366,13 @@ fn text_frame_options_change_only_what_was_edited() {
 
 #[test]
 fn text_frame_options_link_the_insets_only_when_every_selected_frame_has_even_sides() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let frame = |app: &mut DesignApp, rect: [u32; 4], inset: Value| {
         let r = app.run("frame.create", json!({"rect": rect, "content": "text", "text": "Hello"})).unwrap();
         let id = r["id"].as_u64().unwrap();
         app.run("object.textFrameOptions", json!({"ids": [id], "inset": inset})).unwrap();
-        (designcraft_doc::ItemId(id), r["story"].clone())
+        (designwaraq_doc::ItemId(id), r["story"].clone())
     };
     let (even, _) = frame(&mut app, [36, 36, 236, 236], json!(6));
     let (uneven, uneven_story) = frame(&mut app, [300, 36, 500, 236], json!([1, 2, 3, 4]));
@@ -1419,7 +1419,7 @@ fn text_frame_options_link_the_insets_only_when_every_selected_frame_has_even_si
 /// iconic column's menu.
 #[test]
 fn preferences_set_auto_collapse_iconic_panels() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("app.preferences", json!({})).unwrap();
     assert_eq!(app.ui.dialog.as_ref().unwrap().fields["autoCollapseIconicPanels"], json!(false));
     app.ui.dialog.as_mut().unwrap().fields.insert("autoCollapseIconicPanels".into(), json!(true));
@@ -1478,13 +1478,13 @@ fn parses_command_params() {
     assert_eq!(f[0].hint, "%");
     assert_eq!(f[2].hint, "parent items (default: all)");
     // Every command with a "…" label parses without panicking.
-    for c in designcraft_engine::command_specs() {
+    for c in designwaraq_engine::command_specs() {
         let _ = command_fields(c.params);
     }
 }
 
 fn test_app() -> crate::DesignApp {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", &json!({"pages": 1})).unwrap();
     app
 }
@@ -1532,12 +1532,12 @@ fn paragraph_style_options_dialog_saves_edits() {
     app.ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": name, "p.align": "center"})));
     confirm(&mut app).expect("OK saves the style edit");
     let st = app.session.active().unwrap();
-    assert_eq!(st.doc.styles.para(&name).unwrap().para.align, Some(designcraft_doc::Align::Center));
+    assert_eq!(st.doc.styles.para(&name).unwrap().para.align, Some(designwaraq_doc::Align::Center));
 }
 
 #[test]
 fn paragraph_style_options_align_to_grid_shows_and_sets_the_style_grid_alignment() {
-    use designcraft_doc::GridAlign;
+    use designwaraq_doc::GridAlign;
     use egui_kittest::kittest::Queryable;
     let mut app = test_app();
     app.session.execute("style.paragraph.create", &json!({"name": "Grid Body", "para": {"gridAlign": "firstLineOnly"}})).unwrap();
@@ -1568,12 +1568,12 @@ fn delete_paragraph_style_dialog_removes_the_style_and_reassigns_text() {
     app.session.execute("text.insert", &json!({"text": "Hello"})).unwrap();
     app.session.execute("text.select", &json!({"story": sid, "anchor": 0, "focus": 0})).unwrap();
     app.session.execute("style.paragraph.apply", &json!({"name": name})).unwrap();
-    app.ui.dialog = Some(Dialog::new("deleteParagraphStyle", json!({"name": name, "replaceWith": designcraft_doc::BASIC_PARAGRAPH})));
+    app.ui.dialog = Some(Dialog::new("deleteParagraphStyle", json!({"name": name, "replaceWith": designwaraq_doc::BASIC_PARAGRAPH})));
     confirm(&mut app).expect("OK deletes the style");
     let st = app.session.active().unwrap();
     assert!(st.doc.styles.para(&name).is_none(), "style removed");
-    let story = st.doc.stories.get(&designcraft_doc::StoryId(sid)).unwrap();
-    assert_eq!(story.paras[0].style, designcraft_doc::BASIC_PARAGRAPH, "text reassigned to the replacement style");
+    let story = st.doc.stories.get(&designwaraq_doc::StoryId(sid)).unwrap();
+    assert_eq!(story.paras[0].style, designwaraq_doc::BASIC_PARAGRAPH, "text reassigned to the replacement style");
 }
 
 #[test]
@@ -1605,12 +1605,12 @@ fn delete_character_style_dialog_removes_the_style_and_reassigns_text() {
     app.session.execute("text.insert", &json!({"text": "Hello"})).unwrap();
     app.session.execute("text.select", &json!({"story": sid, "anchor": 0, "focus": 5})).unwrap();
     app.session.execute("style.character.apply", &json!({"name": name})).unwrap();
-    app.ui.dialog = Some(Dialog::new("deleteCharacterStyle", json!({"name": name, "replaceWith": designcraft_doc::NO_CHAR_STYLE})));
+    app.ui.dialog = Some(Dialog::new("deleteCharacterStyle", json!({"name": name, "replaceWith": designwaraq_doc::NO_CHAR_STYLE})));
     confirm(&mut app).expect("OK deletes the style");
     let st = app.session.active().unwrap();
     assert!(st.doc.styles.char_style(&name).is_none(), "style removed");
-    let story = st.doc.stories.get(&designcraft_doc::StoryId(sid)).unwrap();
-    assert_eq!(story.chars[0].format.style, designcraft_doc::NO_CHAR_STYLE, "text reassigned to the replacement style");
+    let story = st.doc.stories.get(&designwaraq_doc::StoryId(sid)).unwrap();
+    assert_eq!(story.chars[0].format.style, designwaraq_doc::NO_CHAR_STYLE, "text reassigned to the replacement style");
 }
 
 #[test]
@@ -1651,7 +1651,7 @@ fn epub_export_passes_its_options_to_the_engine() {
     z.by_name("OEBPS/content.opf").unwrap().read_to_string(&mut opf).unwrap();
     assert!(opf.contains("properties=\"cover-image\""), "the first page is the cover: {opf}");
     assert!(z.by_name("OEBPS/content2.xhtml").is_ok(), "the split override reaches the export");
-    assert_eq!(app.session.active().unwrap().doc.settings.epub_split, designcraft_doc::EpubSplit::Off, "an override is not stored");
+    assert_eq!(app.session.active().unwrap().doc.settings.epub_split, designwaraq_doc::EpubSplit::Off, "an override is not stored");
     crate::menus::export_epub(&mut app, &json!({"path": "book.epub", "cover": false})).unwrap();
     let bytes = written.lock().unwrap().clone();
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
@@ -1662,13 +1662,13 @@ fn epub_export_passes_its_options_to_the_engine() {
 
 #[test]
 fn epub_export_options_store_split_document() {
-    use designcraft_doc::EpubSplit;
+    use designwaraq_doc::EpubSplit;
     let mut app = test_app();
     app.session.execute("style.paragraph.create", &json!({"name": "Chapter"})).unwrap();
     let undo_steps = |app: &crate::DesignApp| app.session.active().map(|st| st.history.undo.len());
     app.run("app.exportEpub", json!({})).unwrap();
     let d = app.ui.dialog.as_mut().unwrap();
-    assert_eq!((d.id.as_str(), d.b("split"), d.s("style").as_str()), ("epubExport", false, designcraft_doc::BASIC_PARAGRAPH));
+    assert_eq!((d.id.as_str(), d.b("split"), d.s("style").as_str()), ("epubExport", false, designwaraq_doc::BASIC_PARAGRAPH));
     d.fields.insert("split".into(), json!(true));
     d.fields.insert("style".into(), json!("Chapter"));
     let before = undo_steps(&app);
@@ -1849,7 +1849,7 @@ fn pdf_export_preset_pdf_a2b_clears_flatten() {
 
 #[test]
 fn open_pdf_export_seeds_fields_from_settings() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.pdf_export.standard = "x4".into();
     app.ui.pdf_export.tagged = false;
     app.ui.pdf_export.marks_crop = true;
@@ -1911,7 +1911,7 @@ fn pdf_export_preset_custom_changes_nothing() {
 #[test]
 fn confirm_pdf_export_writes_file_and_persists_settings() {
     use std::sync::{Arc, Mutex};
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", &json!({})).unwrap();
     let writes: Arc<Mutex<Vec<(String, Vec<u8>)>>> = Arc::new(Mutex::new(Vec::new()));
     let sink = writes.clone();
@@ -1919,7 +1919,7 @@ fn confirm_pdf_export_writes_file_and_persists_settings() {
         sink.lock().unwrap().push((path.to_string(), bytes.to_vec()));
         Ok(())
     }));
-    app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(Some("/tmp/designcraft-test.pdf".into())));
+    app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(Some("/tmp/designwaraq-test.pdf".into())));
 
     app.ui.dialog = Some(Dialog::new("pdfExport", json!({})));
     {
@@ -1935,7 +1935,7 @@ fn confirm_pdf_export_writes_file_and_persists_settings() {
 
     let got = writes.lock().unwrap();
     assert_eq!(got.len(), 1, "confirming the dialog writes exactly one file");
-    assert_eq!(got[0].0, "/tmp/designcraft-test.pdf");
+    assert_eq!(got[0].0, "/tmp/designwaraq-test.pdf");
     assert!(got[0].1.starts_with(b"%PDF"), "the written bytes are a PDF");
     drop(got);
 
@@ -1953,8 +1953,8 @@ fn make_checker_png_b64(side: u32) -> String {
             pixels.extend_from_slice(&[v, v, v, 255]);
         }
     }
-    let png = designcraft_render::Rendered { width: side, height: side, pixels }.to_png();
-    designcraft_engine::cmd::base64_encode(&png)
+    let png = designwaraq_render::Rendered { width: side, height: side, pixels }.to_png();
+    designwaraq_engine::cmd::base64_encode(&png)
 }
 
 fn select_pdf_preset(d: &mut Dialog, preset: &str) {
@@ -1968,7 +1968,7 @@ fn pdf_export_presets_keep_full_png_resolution_with_effects_and_blending() {
     let b64_blend = make_checker_png_b64(400);
     let b64_feather = make_checker_png_b64(440);
 
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let blended = app.run("file.place", json!({"base64": &b64_blend, "name": "blend.png", "x": 36, "y": 36, "width": 200})).unwrap()["id"].clone();
     app.run("object.effects", json!({"ids": [blended], "blend": "Multiply"})).unwrap();
@@ -2043,7 +2043,7 @@ fn pdf_export_interactive_keeps_transparency_after_print_export() {
     use std::sync::{Arc, Mutex};
     let b64_blend = make_checker_png_b64(400);
 
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let blended = app.run("file.place", json!({"base64": &b64_blend, "name": "blend.png", "x": 36, "y": 36, "width": 200})).unwrap()["id"].clone();
     app.run("object.effects", json!({"ids": [blended], "blend": "Multiply"})).unwrap();
@@ -2118,7 +2118,7 @@ fn pdf_export_scripted_does_not_inherit_dialog_flattener() {
     use std::sync::{Arc, Mutex};
     let b64_blend = make_checker_png_b64(400);
 
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let blended = app.run("file.place", json!({"base64": &b64_blend, "name": "blend.png", "x": 36, "y": 36, "width": 200})).unwrap()["id"].clone();
     app.run("object.effects", json!({"ids": [blended], "blend": "Multiply"})).unwrap();
@@ -2223,11 +2223,11 @@ fn update_link_asks_before_replacing_edits_made_in_the_layout() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("note.txt");
     std::fs::write(&path, "One").unwrap();
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", &json!({})).unwrap();
     let r = app.session.execute("file.place", &json!({"path": path.to_string_lossy(), "link": true, "rect": [72, 72, 300, 200]})).unwrap();
     let sid = r["story"].as_u64().unwrap();
-    let text = |app: &crate::DesignApp| app.session.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text.clone();
+    let text = |app: &crate::DesignApp| app.session.doc().unwrap().doc.story(designwaraq_doc::StoryId(sid)).unwrap().text.clone();
 
     // Not edited in the layout: updates without asking.
     std::fs::write(&path, "Two").unwrap();
@@ -2256,7 +2256,7 @@ fn update_link_asks_before_replacing_edits_made_in_the_layout() {
 #[test]
 fn confirm_pdf_export_cancelled_save_writes_nothing() {
     use std::sync::{Arc, Mutex};
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", &json!({})).unwrap();
     let writes: Arc<Mutex<Vec<(String, Vec<u8>)>>> = Arc::new(Mutex::new(Vec::new()));
     let sink = writes.clone();
@@ -2273,11 +2273,11 @@ fn confirm_pdf_export_cancelled_save_writes_nothing() {
     assert!(writes.lock().unwrap().is_empty(), "cancelling the save picker must not write");
 }
 
-use designcraft_doc::{CharAttrs, CharacterStyle};
+use designwaraq_doc::{CharAttrs, CharacterStyle};
 
 /// A document with character styles Base (bold) and Emphasis (italic) on the first two letters.
 fn styled_app() -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("style.character.create", json!({"name": "Base", "chars": {"fontStyle": "Bold"}})).unwrap();
     app.run("style.character.create", json!({"name": "Emphasis", "chars": {"fontStyle": "Italic"}})).unwrap();
@@ -2357,10 +2357,10 @@ fn new_paragraph_style_opens_its_options_and_creates_the_style() {
     let d = app.ui.dialog.clone().unwrap();
     assert_eq!((d.id.as_str(), d.b("new"), d.s("rename").as_str()), ("paragraphStyleOptions", true, "Paragraph Style 1"));
     ctl(&mut app, "ui.dialog.set", json!({"field": "c.size", "value": 20}));
-    ctl(&mut app, "ui.dialog.set", json!({"field": "basedOn", "value": designcraft_doc::BASIC_PARAGRAPH}));
+    ctl(&mut app, "ui.dialog.set", json!({"field": "basedOn", "value": designwaraq_doc::BASIC_PARAGRAPH}));
     assert_eq!(ctl(&mut app, "ui.dialog.confirm", json!({}))["ok"], true);
     let st = app.session.active().unwrap().doc.styles.para("Paragraph Style 1").cloned().unwrap();
-    assert_eq!(st.based_on.as_deref(), Some(designcraft_doc::BASIC_PARAGRAPH));
+    assert_eq!(st.based_on.as_deref(), Some(designwaraq_doc::BASIC_PARAGRAPH));
     // The selected text's own Italic comes along, as InDesign's New Paragraph Style takes it.
     assert_eq!(st.chars, CharAttrs { size: Some(20.0), font_style: Some("Italic".into()), ..Default::default() });
 }
@@ -2371,9 +2371,9 @@ fn style_rows_open_their_options_except_none() {
     open_style_options(&mut app, false, "Emphasis");
     let d = app.ui.dialog.take().unwrap();
     assert_eq!((d.id.as_str(), d.s("name").as_str()), ("characterStyleOptions", "Emphasis"));
-    open_style_options(&mut app, false, designcraft_doc::NO_CHAR_STYLE);
+    open_style_options(&mut app, false, designwaraq_doc::NO_CHAR_STYLE);
     assert!(app.ui.dialog.is_none());
-    open_style_options(&mut app, true, designcraft_doc::BASIC_PARAGRAPH);
+    open_style_options(&mut app, true, designwaraq_doc::BASIC_PARAGRAPH);
     assert_eq!(app.ui.dialog.take().unwrap().id, "paragraphStyleOptions");
 }
 
@@ -2426,7 +2426,7 @@ fn style_options_sections_draw() {
 
 #[test]
 fn margins_dialog_reads_bare_numbers_in_the_ruler_unit() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("document.preferences", json!({"horizontalUnits": "millimeters"})).unwrap();
     crate::menus::activate(&mut app, "layout.marginsAndColumns", &Value::Null);
@@ -2438,7 +2438,7 @@ fn margins_dialog_reads_bare_numbers_in_the_ruler_unit() {
     assert!((top - 15.0 * 72.0 / 25.4).abs() < 0.01, "top margin was {top} pt");
 }
 fn facing_app(pages: u64) -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": pages, "facingPages": true})).unwrap();
     app.canvas_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0)));
     app
@@ -2454,7 +2454,7 @@ fn guide_counts(app: &DesignApp) -> Vec<usize> {
 #[test]
 fn the_eyedropper_samples_what_proof_colors_and_the_ink_limit_show() {
     use egui_kittest::Harness;
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("swatch.create", json!({"name": "Vivid Green", "color": [0, 255, 0]})).unwrap();
     let id = app.run("frame.create", json!({"rect": [36, 36, 560, 700], "content": "unassigned"})).unwrap()["id"].as_u64().unwrap();
@@ -2471,15 +2471,15 @@ fn the_eyedropper_samples_what_proof_colors_and_the_ink_limit_show() {
     let target = {
         let app = h.state();
         let doc = &app.session.doc().unwrap().doc;
-        let layout = designcraft_tools::CanvasLayout::new(doc, false);
+        let layout = designwaraq_tools::CanvasLayout::new(doc, false);
         let v = *app.view().unwrap();
-        crate::canvas::Xf::new(app.canvas_rect.unwrap(), &v).to_screen(layout.slots[0].xf * designcraft_geom::Point::new(300.0, 600.0))
+        crate::canvas::Xf::new(app.canvas_rect.unwrap(), &v).to_screen(layout.slots[0].xf * designwaraq_geom::Point::new(300.0, 600.0))
     };
     let ctx = h.ctx.clone();
     let sample = |h: &mut Harness<'_, DesignApp>| crate::canvas::color_at(h.state_mut(), &ctx, target).expect("on the page");
     // What a view makes of the plain colour, as the canvas texture gets it.
-    let shown = |c: [u8; 3], view: &dyn Fn(&mut designcraft_render::Rendered)| {
-        let mut img = designcraft_render::Rendered { width: 1, height: 1, pixels: vec![c[0], c[1], c[2], 255] };
+    let shown = |c: [u8; 3], view: &dyn Fn(&mut designwaraq_render::Rendered)| {
+        let mut img = designwaraq_render::Rendered { width: 1, height: 1, pixels: vec![c[0], c[1], c[2], 255] };
         view(&mut img);
         [img.pixels[0], img.pixels[1], img.pixels[2]]
     };
@@ -2487,7 +2487,7 @@ fn the_eyedropper_samples_what_proof_colors_and_the_ink_limit_show() {
     h.state_mut().ui.proof_colors = true;
     let setup = h.state().ui.proof_setup.clone();
     let proofed = sample(&mut h);
-    assert_eq!(proofed, shown(plain, &|img| designcraft_render::proof_view(img, &setup)));
+    assert_eq!(proofed, shown(plain, &|img| designwaraq_render::proof_view(img, &setup)));
     assert_ne!(proofed, plain, "the proof changes this green");
 }
 
@@ -2496,7 +2496,7 @@ fn the_eyedropper_samples_what_proof_colors_and_the_ink_limit_show() {
 #[test]
 fn the_color_pickers_eyedropper_takes_a_colour_off_the_page() {
     use egui_kittest::kittest::Queryable;
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let id = app.run("frame.create", json!({"rect": [36, 36, 560, 700], "content": "unassigned"})).unwrap()["id"].as_u64().unwrap();
     app.run("swatch.create", json!({"name": "Eyedrop Red", "color": {"c": 0, "m": 100, "y": 100, "k": 0}})).unwrap();
@@ -2515,9 +2515,9 @@ fn the_color_pickers_eyedropper_takes_a_colour_off_the_page() {
     let target = {
         let app = h.state();
         let doc = &app.session.doc().unwrap().doc;
-        let layout = designcraft_tools::CanvasLayout::new(doc, false);
+        let layout = designwaraq_tools::CanvasLayout::new(doc, false);
         let v = *app.view().unwrap();
-        crate::canvas::Xf::new(app.canvas_rect.unwrap(), &v).to_screen(layout.slots[0].xf * designcraft_geom::Point::new(300.0, 600.0))
+        crate::canvas::Xf::new(app.canvas_rect.unwrap(), &v).to_screen(layout.slots[0].xf * designwaraq_geom::Point::new(300.0, 600.0))
     };
     let from = h.get_by_role_and_label(egui::accesskit::Role::Button, "Sample color from the screen").rect().center();
     h.hover_at(from);
@@ -2567,7 +2567,7 @@ fn the_color_picker_keeps_a_typed_cmyk_value_the_colour_shown_does_not_change_wi
     use table_layout_kit as kit;
     let mut app = kit::app(1, false);
     // A CMYK colour: the picker keeps its inks (the draft's `model` names them) while they give the colour it shows.
-    let hex = designcraft_color::Color::Cmyk { c: 0.0, m: 0.0, y: 0.0, k: 1.0 }.to_hex();
+    let hex = designwaraq_color::Color::Cmyk { c: 0.0, m: 0.0, y: 0.0, k: 1.0 }.to_hex();
     app.ui.dialog =
         Some(Dialog::new("colorPicker", json!({"target": "fill", "hex": hex, "model": "cmyk", "cmyk": [0.0, 0.0, 0.0, 100.0], "text": false})));
     let mut h = kit::harness_sized(app, egui::vec2(1400.0, 900.0));
@@ -2594,7 +2594,7 @@ fn the_color_picker_picks_on_its_field_and_slider_and_adds_a_cmyk_swatch() {
     use table_layout_kit as kit;
     let mut app = kit::app(1, false);
     app.run("frame.create", json!({"rect": [72, 72, 200, 200], "shape": "rectangle"})).unwrap();
-    app.run("object.color", json!({"color":designcraft_color::Color::from_hex("#7c1315").unwrap(),"target":"fill"})).unwrap();
+    app.run("object.color", json!({"color":designwaraq_color::Color::from_hex("#7c1315").unwrap(),"target":"fill"})).unwrap();
     app.ui.dialog = Some(Dialog::new("colorPicker", json!({"target": "fill", "hex": "#7c1315", "text": false})));
     let mut h = kit::harness_sized(app, egui::vec2(1400.0, 900.0));
     // R at first: R up the slider, B across and G up the field.
@@ -2628,14 +2628,14 @@ fn the_color_picker_picks_on_its_field_and_slider_and_adds_a_cmyk_swatch() {
     assert_eq!(doc.swatches.len(), before + 1);
     assert!(matches!(
         doc.swatches.last().unwrap().value,
-        designcraft_color::swatch::SwatchValue::Color { color: designcraft_color::Color::Cmyk { .. }, .. }
+        designwaraq_color::swatch::SwatchValue::Color { color: designwaraq_color::Color::Cmyk { .. }, .. }
     ));
     // The percentages the C/M/Y/K fields show, exactly (not the colour converted back).
     h.state_mut().ui.dialog.as_mut().unwrap().fields.insert("cmyk".into(), json!([0.0, 50.0, 100.0, 0.0]));
     kit::steps(&mut h, 2);
     kit::click(&mut h, &[egui::accesskit::Role::Button], "Add CMYK Swatch", 0);
     let doc = &h.state().session.active().unwrap().doc;
-    let designcraft_color::swatch::SwatchValue::Color { color: designcraft_color::Color::Cmyk { c, m, y, k }, .. } =
+    let designwaraq_color::swatch::SwatchValue::Color { color: designwaraq_color::Color::Cmyk { c, m, y, k }, .. } =
         doc.swatches.last().unwrap().value
     else {
         panic!("a CMYK swatch")
@@ -2703,7 +2703,7 @@ fn create_guides_dialog_covers_the_spread_in_view() {
 
 #[test]
 fn go_to_row_dialog_selects_the_row_and_shows_its_page() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 2, "facingPages": false})).unwrap();
     app.canvas_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0)));
     let a = app.run("frame.create", json!({"rect": [72, 72, 400, 200], "content": "text", "text": ""})).unwrap();
@@ -2738,7 +2738,7 @@ fn go_to_row_dialog_selects_the_row_and_shows_its_page() {
 /// page in view, and a row on another page away from that page's center.
 #[test]
 fn go_to_row_dialog_scrolls_the_row_to_the_middle_of_the_view() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"pages": 2, "facingPages": false})).unwrap();
     app.canvas_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0)));
     let a = app.run("frame.create", json!({"rect": [72, 72, 400, 200], "content": "text", "text": ""})).unwrap();
@@ -2755,11 +2755,11 @@ fn go_to_row_dialog_scrolls_the_row_to_the_middle_of_the_view() {
     // The row's middle and the view's middle, from top to bottom, on the canvas.
     let middles = |app: &mut DesignApp, row: u64| {
         let r = app.run("table.goToRow", json!({"row": row})).unwrap();
-        let spread: designcraft_doc::SpreadRef = serde_json::from_value(r["spread"].clone()).unwrap();
+        let spread: designwaraq_doc::SpreadRef = serde_json::from_value(r["spread"].clone()).unwrap();
         let n: Vec<f64> = r["rowBounds"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
         let st = app.session.active().unwrap();
-        let slot = designcraft_tools::CanvasLayout::new(&st.doc, false).slot(spread).unwrap().xf;
-        let row_y = slot.transform_rect_bbox(designcraft_geom::Rect::new(n[0], n[1], n[2], n[3])).center().y;
+        let slot = designwaraq_tools::CanvasLayout::new(&st.doc, false).slot(spread).unwrap().xf;
+        let row_y = slot.transform_rect_bbox(designwaraq_geom::Rect::new(n[0], n[1], n[2], n[3])).center().y;
         let (v, rect) = (app.view().unwrap(), app.canvas_rect.unwrap());
         (row_y, v.origin.y + rect.height() as f64 / 2.0 / v.zoom)
     };
@@ -2781,7 +2781,7 @@ fn go_to_row_dialog_scrolls_the_row_to_the_middle_of_the_view() {
 /// when another document became active meanwhile; when that document has closed, nothing is selected.
 #[test]
 fn go_to_row_dialog_goes_to_the_document_it_was_opened_for() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     let table_doc = |app: &mut DesignApp, title: &str| {
         app.run("file.new", json!({"title": title})).unwrap();
         let r = app.run("frame.create", json!({"rect": [72, 72, 500, 700], "content": "text", "text": ""})).unwrap();
@@ -2842,7 +2842,7 @@ fn character_style_options_set_the_digits() {
     ctl(&mut app, "ui.dialog.open", json!({"id": "characterStyleOptions", "fields": {"name": "Emphasis"}}));
     ctl(&mut app, "ui.dialog.set", json!({"field": "c.digits", "value": "farsi"}));
     assert_eq!(ctl(&mut app, "ui.dialog.confirm", json!({}))["ok"], true);
-    assert_eq!(char_style(&app, "Emphasis").unwrap().chars.digits, Some(designcraft_doc::Digits::Farsi));
+    assert_eq!(char_style(&app, "Emphasis").unwrap().chars.digits, Some(designwaraq_doc::Digits::Farsi));
 }
 
 /// The course's chapter 40: Paragraph Border's four weights are linked as InDesign's, so a
@@ -2910,7 +2910,7 @@ fn paragraph_border_sides_and_corners_link_as_indesigns() {
 /// offsets.
 #[test]
 fn paragraph_shading_page_is_laid_out_as_indesigns() {
-    use designcraft_geom::corners::CornerShape;
+    use designwaraq_geom::corners::CornerShape;
     use table_layout_kit as kit;
     let (mut app, _) = ruled_paragraph();
     app.ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": "Ruled Child", "section": "shading", "p.shadingOn": true})));
@@ -2932,7 +2932,7 @@ fn paragraph_shading_page_is_laid_out_as_indesigns() {
         kit::type_and_commit(&mut h, corner, 0, "10 pt");
         kit::pick(&mut h, &format!("{corner} Corner Shape"), "Rounded");
     }
-    let corners: [designcraft_geom::corners::Corner; 4] = serde_json::from_value(field(&h, "shadingCorners")).unwrap();
+    let corners: [designwaraq_geom::corners::Corner; 4] = serde_json::from_value(field(&h, "shadingCorners")).unwrap();
     assert_eq!(
         corners.map(|c| (c.shape, c.size)),
         [(CornerShape::Rounded, 10.0), (CornerShape::Rounded, 10.0), (CornerShape::None, 0.0), (CornerShape::None, 0.0)]
@@ -2963,7 +2963,7 @@ fn paragraph_style_rules_take_a_type_and_a_gap_colour() {
     draw(&mut app, &ctx);
     confirm(&mut app).unwrap();
     let r = app.session.doc().unwrap().doc.styles.resolve_para_style("Ruled Child").0.rule_below;
-    assert_eq!((r.kind, r.weight, r.gap_color.as_str()), (designcraft_doc::StrokeType::Wavy, 3.0, "[Paper]"));
+    assert_eq!((r.kind, r.weight, r.gap_color.as_str()), (designwaraq_doc::StrokeType::Wavy, 3.0, "[Paper]"));
 }
 
 /// A rule's Gap Tint shows 100% at its default (the rule's JSON leaves a full gap tint out).
@@ -2989,7 +2989,7 @@ fn a_rules_default_gap_tint_shows_100() {
 /// Reset To Base are set from General.
 #[test]
 fn a_new_paragraph_style_starts_from_the_selected_text() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let f = app.run("frame.create", json!({"rect": [36, 36, 400, 300], "content": "text", "text": "Egg Recipes\rBoil them."})).unwrap();
     app.run("text.select", json!({"story": f["story"], "anchor": 0, "focus": 11})).unwrap();
@@ -3004,17 +3004,17 @@ fn a_new_paragraph_style_starts_from_the_selected_text() {
     assert!(d.b("apply") && !d.fields.contains_key("c.fontFamily"), "only what differs from [No Paragraph Style]");
     if let Some(d) = app.ui.dialog.as_mut() {
         d.fields.insert("rename".into(), json!("Recipe Categories"));
-        d.fields.insert("nextStyle".into(), json!(designcraft_doc::BASIC_PARAGRAPH));
+        d.fields.insert("nextStyle".into(), json!(designwaraq_doc::BASIC_PARAGRAPH));
     }
     confirm(&mut app).unwrap();
     let a = app.run("type.selectionAttrs", json!({})).unwrap();
     assert_eq!(a["paragraphStyle"], "Recipe Categories", "applied to the selection");
     assert_eq!(a["paraOverrides"].as_u64().unwrap_or(0) + a["charOverrides"].as_u64().unwrap_or(0), 0);
     let style = |app: &DesignApp| app.session.doc().unwrap().doc.styles.para("Recipe Categories").cloned().unwrap();
-    assert_eq!(style(&app).next_style.as_deref(), Some(designcraft_doc::BASIC_PARAGRAPH));
+    assert_eq!(style(&app).next_style.as_deref(), Some(designwaraq_doc::BASIC_PARAGRAPH));
     assert_eq!(style(&app).chars.size, Some(20.0));
     // Reset To Base: the style keeps nothing of its own, apart from the edits made then.
-    app.ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": "Recipe Categories", "basedOn": designcraft_doc::BASIC_PARAGRAPH})));
+    app.ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": "Recipe Categories", "basedOn": designwaraq_doc::BASIC_PARAGRAPH})));
     if let Some(d) = app.ui.dialog.as_mut() {
         d.fields.insert("resetToBase".into(), json!(true));
         d.fields.insert("c.tracking".into(), json!(10.0));
@@ -3022,21 +3022,21 @@ fn a_new_paragraph_style_starts_from_the_selected_text() {
     confirm(&mut app).unwrap();
     let s = style(&app);
     assert_eq!((s.chars.size, s.chars.tracking, s.para.space_after), (None, Some(10.0), None), "{s:?}");
-    assert_eq!(s.based_on.as_deref(), Some(designcraft_doc::BASIC_PARAGRAPH));
+    assert_eq!(s.based_on.as_deref(), Some(designwaraq_doc::BASIC_PARAGRAPH));
 }
 
 /// A Based On changed in the dialog (without Reset To Base) is what the fields are checked
 /// against: the style's own settings over the new parent.
 #[test]
 fn a_changed_based_on_is_what_the_fields_are_checked_against() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("style.paragraph.create", json!({"name": "Loose", "para": {"wordSpaceMin": 1.2, "wordSpaceDesired": 1.3}})).unwrap();
     app.run("style.paragraph.create", json!({"name": "Child", "basedOn": "Loose"})).unwrap();
     let mut d = Dialog::new("paragraphStyleOptions", json!({"name": "Child"}));
     d.fields.insert("p.wordSpaceDesired".into(), json!(1.0));
     assert!(check_paragraph_style_justification(&app, &d).is_err(), "below Loose's minimum");
-    d.fields.insert("basedOn".into(), json!(designcraft_doc::BASIC_PARAGRAPH));
+    d.fields.insert("basedOn".into(), json!(designwaraq_doc::BASIC_PARAGRAPH));
     assert_eq!(check_paragraph_style_justification(&app, &d), Ok(()), "[Basic Paragraph]'s minimum is lower");
 }
 
@@ -3044,11 +3044,11 @@ fn a_changed_based_on_is_what_the_fields_are_checked_against() {
 /// style's own minimum no longer applies), and Preview shows the reset on the page.
 #[test]
 fn reset_to_base_checks_and_previews_against_the_base() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let f = app.run("frame.create", json!({"rect": [36, 36, 400, 300], "content": "text", "text": "Loose words"})).unwrap();
     app.run("text.select", json!({"story": f["story"], "anchor": 0, "focus": 5})).unwrap();
-    app.run("style.paragraph.create", json!({"name": "Loose", "basedOn": designcraft_doc::BASIC_PARAGRAPH, "para": {"wordSpaceMin": 1.2, "wordSpaceDesired": 1.3}, "chars": {"size": 30}}))
+    app.run("style.paragraph.create", json!({"name": "Loose", "basedOn": designwaraq_doc::BASIC_PARAGRAPH, "para": {"wordSpaceMin": 1.2, "wordSpaceDesired": 1.3}, "chars": {"size": 30}}))
         .unwrap();
     app.run("style.paragraph.apply", json!({"name": "Loose"})).unwrap();
     let mut d = Dialog::new("paragraphStyleOptions", json!({"name": "Loose"}));
@@ -3083,10 +3083,10 @@ fn a_change_format_goes_with_change_all() {
 /// table; [Basic Table] (the default) leaves it unstyled.
 #[test]
 fn insert_table_applies_its_dimensions_and_table_style() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("style.table.create", json!({"name": "Grid"})).unwrap();
-    for (style, expected) in [("Grid", "Grid"), (designcraft_doc::BASIC_TABLE, "")] {
+    for (style, expected) in [("Grid", "Grid"), (designwaraq_doc::BASIC_TABLE, "")] {
         app.run("frame.create", json!({"rect": [72, 72, 372, 372], "content": "text"})).unwrap();
         assert_eq!(app.run("app.insertTableDialog", json!({})).unwrap(), Value::Null);
         for (field, value) in [("bodyRows", json!(5)), ("columns", json!(3)), ("headerRows", json!(1)), ("tableStyle", json!(style))] {
@@ -3130,7 +3130,7 @@ fn insert_table_applies_its_dimensions_and_table_style() {
 /// the separators chosen there.
 #[test]
 fn convert_dialogs_use_their_separators() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let text = "Name:\nAddress:\nCity:\nState:";
     let sid = app.run("frame.create", json!({"rect": [72, 72, 372, 372], "content": "text", "text": text})).unwrap()["story"].clone();
@@ -3164,7 +3164,7 @@ fn convert_dialogs_use_their_separators() {
     app.run("app.convertTableToTextDialog", json!({})).unwrap();
     ctl(&mut app, "ui.dialog.set", json!({"field": "columnSeparator", "value": ", "}));
     assert_eq!(ctl(&mut app, "ui.dialog.confirm", json!({}))["ok"], true);
-    let story = app.session.active().unwrap().doc.story(designcraft_doc::StoryId(sid.as_u64().unwrap())).unwrap().text.clone();
+    let story = app.session.active().unwrap().doc.story(designwaraq_doc::StoryId(sid.as_u64().unwrap())).unwrap().text.clone();
     // (The empty paragraph after a table that ends its story stays after the text.)
     assert_eq!(story.trim_end(), "Name:, Address:\nCity:, State:");
 }
@@ -3173,11 +3173,11 @@ fn convert_dialogs_use_their_separators() {
 /// the height in the vertical one, not always picas, and reads bare numbers the same way (#1964).
 #[test]
 fn frame_size_dialog_follows_the_ruler_units() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("document.preferences", json!({"horizontalUnits": "inches", "verticalUnits": "millimeters"})).unwrap();
     // As the frame tool asks: a click at (36, 36), 72 pt by 72 pt.
-    app.session.ui_requests.push(designcraft_engine::UiRequest::Dialog {
+    app.session.ui_requests.push(designwaraq_engine::UiRequest::Dialog {
         id: "frameSize".into(),
         params: json!({"spread": 0, "shape": "rectangle", "content": "graphic", "x": 36.0, "y": 36.0, "width": 72.0, "height": 72.0}),
     });
@@ -3218,10 +3218,10 @@ fn frame_size_dialog_follows_the_ruler_units() {
 /// opened. Rulers switched while it is open (the control channel) leave a typed 50 at 50 mm.
 #[test]
 fn frame_size_dialog_keeps_its_units_while_open() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("document.preferences", json!({"horizontalUnits": "millimeters", "verticalUnits": "millimeters"})).unwrap();
-    app.session.ui_requests.push(designcraft_engine::UiRequest::Dialog {
+    app.session.ui_requests.push(designwaraq_engine::UiRequest::Dialog {
         id: "frameSize".into(),
         params: json!({"spread": 0, "shape": "rectangle", "content": "graphic", "x": 36.0, "y": 36.0, "width": 72.0, "height": 72.0}),
     });
@@ -3256,7 +3256,7 @@ fn frame_size_dialog_keeps_its_units_while_open() {
 /// named "0" is that layout, not the document's first.
 #[test]
 fn generic_layout_form_sends_a_numeric_layout_name_as_the_name() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":400,"height":600,"pages":1})).unwrap();
     app.run("layout.createAlternate", json!({"name":"0","width":300,"height":500})).unwrap();
     let names = |app: &DesignApp| app.session.doc().unwrap().doc.layouts().iter().map(|l| l.name.clone()).collect::<Vec<_>>();
@@ -3273,18 +3273,18 @@ fn generic_layout_form_sends_a_numeric_layout_name_as_the_name() {
 
 #[test]
 fn parent_resize_exact_dialog_keeps_its_target_and_rejects_invalid_input() {
-    use designcraft_tools::{PointerEvent, PointerKind};
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    use designwaraq_tools::{PointerEvent, PointerKind};
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":400,"height":600,"pages":3,"facingPages":true})).unwrap();
     app.run("layout.parents.new", json!({"prefix":"B"})).unwrap();
     app.run("layout.parents.edit", json!({"on":true})).unwrap();
     app.session.set_tool("page");
     let before = app.session.doc().unwrap().doc.clone();
-    let sr = designcraft_doc::SpreadRef::Parent(1);
+    let sr = designwaraq_doc::SpreadRef::Parent(1);
     let p = app.session.layout().spread_page_rect(&before, sr, 1).unwrap().center();
-    app.session.pointer(&PointerEvent::new(PointerKind::DoubleClick, p.x, p.y), designcraft_engine::ViewInfo::at_zoom(1.0)).unwrap();
+    app.session.pointer(&PointerEvent::new(PointerKind::DoubleClick, p.x, p.y), designwaraq_engine::ViewInfo::at_zoom(1.0)).unwrap();
     let request = app.session.ui_requests.pop().unwrap();
-    let designcraft_engine::UiRequest::Dialog { id, params } = request else { panic!("expected exact-size dialog") };
+    let designwaraq_engine::UiRequest::Dialog { id, params } = request else { panic!("expected exact-size dialog") };
     app.ui.dialog = Some(Dialog::new(&id, params));
     let d = app.ui.dialog.as_mut().unwrap();
     d.fields.insert("width".into(), json!("530"));
@@ -3337,7 +3337,7 @@ fn dialog_number_fields_are_named_from_their_captions() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
     let para = |section: &str, extra: Value| {
-        let mut fields = json!({"name": designcraft_doc::story::BASIC_PARAGRAPH, "section": section});
+        let mut fields = json!({"name": designwaraq_doc::story::BASIC_PARAGRAPH, "section": section});
         if let (Some(f), Value::Object(extra)) = (fields.as_object_mut(), extra) {
             f.extend(extra);
         }
@@ -3385,7 +3385,7 @@ fn dialog_number_fields_are_named_from_translated_captions() {
     for (section, captions) in cases {
         let mut app = kit::app(1, false);
         app.ui.language = "zh".into();
-        app.ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": designcraft_doc::story::BASIC_PARAGRAPH, "section": section})));
+        app.ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": designwaraq_doc::story::BASIC_PARAGRAPH, "section": section})));
         let h = kit::harness_sized(app, egui::vec2(1400.0, 1000.0));
         for caption in captions {
             let name = crate::i18n::tr("zh", caption);

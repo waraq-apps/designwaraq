@@ -7,4 +7,4 @@ To switch the interface to Arabic, press the **العربية** button in the ti
 
 Portable: unzip and run `DesignWaraq.exe`. It is not code-signed.
 
-This build includes changes by Waraq. Licence: see [NOTICE](NOTICE), [LICENSE-APACHE](LICENSE-APACHE) and [LICENSE-MIT](LICENSE-MIT).
+This build includes changes by Waraq. Licence: MIT OR Apache-2.0; the texts are in the `licenses` folder of the download.

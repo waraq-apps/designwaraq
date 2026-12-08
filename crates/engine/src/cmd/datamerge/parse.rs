@@ -6,9 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
-use designcraft_doc::{DataField, DataFieldKind, Delimiter, Fingerprint, SourceStatus};
-use designcraft_geom::Rect;
-use designcraft_textimport::{DATA_MERGE_MAX_COLS, DATA_MERGE_MAX_ROWS};
+use designwaraq_doc::{DataField, DataFieldKind, Delimiter, Fingerprint, SourceStatus};
+use designwaraq_geom::Rect;
+use designwaraq_textimport::{DATA_MERGE_MAX_COLS, DATA_MERGE_MAX_ROWS};
 use serde_json::Value;
 
 /// A parsed table. `rows` does not include the header. Every row matches `fields` in length.
@@ -366,14 +366,14 @@ pub fn status_of(path: &Path, previous: Option<Fingerprint>) -> SourceStatus {
 }
 
 fn decode_utf8(bytes: &[u8], name: &str) -> Result<String, String> {
-    craft_csv::decode_utf8(bytes).map_err(|_| format!("{name} is not UTF-8"))
+    waraq_csv::decode_utf8(bytes).map_err(|_| format!("{name} is not UTF-8"))
 }
 
 fn sniff(name: &str, text: &str) -> Delimiter {
-    let detected = match craft_file_formats::detect(name, &[]) {
-        Some(craft_file_formats::Format::Tsv) => return Delimiter::Tab,
-        Some(craft_file_formats::Format::Csv) => craft_csv::sniff_csv_delimiter(text, '"'),
-        _ => craft_csv::sniff_delimiter(text, '"'),
+    let detected = match waraq_file_formats::detect(name, &[]) {
+        Some(waraq_file_formats::Format::Tsv) => return Delimiter::Tab,
+        Some(waraq_file_formats::Format::Csv) => waraq_csv::sniff_csv_delimiter(text, '"'),
+        _ => waraq_csv::sniff_delimiter(text, '"'),
     };
     match detected {
         b'\t' => Delimiter::Tab,
@@ -441,12 +441,12 @@ fn table_from_raw(raw: &[RawRow]) -> Result<Table, String> {
     Ok(Table { fields, rows, warnings, delimiter: Delimiter::Comma })
 }
 
-/// Parse delimited text with the shared CSV grammar, then apply DesignCraft's table limits and row policy.
+/// Parse delimited text with the shared CSV grammar, then apply DesignWaraq's table limits and row policy.
 fn parse_delimited(s: &str, delim: char) -> Result<Vec<RawRow>, String> {
     let mut rows = Vec::new();
     let mut line = 1usize;
     let mut error = None;
-    craft_csv::parse_records(s, delim, '"', DATA_MERGE_MAX_COLS.saturating_add(1), |cells| {
+    waraq_csv::parse_records(s, delim, '"', DATA_MERGE_MAX_COLS.saturating_add(1), |cells| {
         let row_line = line;
         let inside_newlines = cells
             .iter()

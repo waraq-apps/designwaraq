@@ -63,8 +63,8 @@ pub fn open(app: &mut DesignApp, page: &str) {
 }
 
 /// Every effect's settings, those still at their defaults included (the document leaves them out).
-pub(crate) fn effects_json(e: &designcraft_doc::Effects) -> Value {
-    use designcraft_doc::{Bevel, DirectionalFeather, DropShadow, FeatherOptions, GradientFeather, InnerGlow, InnerShadow, OuterGlow, Satin};
+pub(crate) fn effects_json(e: &designwaraq_doc::Effects) -> Value {
+    use designwaraq_doc::{Bevel, DirectionalFeather, DropShadow, FeatherOptions, GradientFeather, InnerGlow, InnerShadow, OuterGlow, Satin};
     let mut fx = serde_json::to_value(e).unwrap_or_else(|_| json!({}));
     let defaults = [
         ("dropShadow", serde_json::to_value(DropShadow::default())),
@@ -217,23 +217,23 @@ pub(crate) mod form {
     use super::{GLOBAL_LIGHT, PAGES, is_on, num, preview, set, summary, switch, turn_on};
     use crate::DesignApp;
     use crate::dialogs::Dialog;
-    use craft_behavior::{
+    use waraq_behavior::{
         Codec, ColumnKey, ColumnWidth, DisplayOrder, EditEvents, ItemSource, NotAValue, Selection, SelectionChange, Value as Bindable,
     };
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{
         ActivateOn, Bind, CollectionEvent, ColumnSpec, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
     };
-    use craft_ui_widgets::display::{Shade, Text};
-    use craft_ui_widgets::form::{Field, FieldGroup};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::list::{List, ListRow};
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::runtime::env::{Label, UnitKind};
-    use craft_ui_widgets::style::TypeRole;
-    use craft_ui_widgets::text::{NumberField, StepArrows, TextField};
-    use craft_ui_widgets::value_drag::AngleDial;
-    use designcraft_geom::{Unit, format_measure, units::parse_measure};
+    use waraq_ui_widgets::display::{Shade, Text};
+    use waraq_ui_widgets::form::{Field, FieldGroup};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::list::{List, ListRow};
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::runtime::env::{Label, UnitKind};
+    use waraq_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::text::{NumberField, StepArrows, TextField};
+    use waraq_ui_widgets::value_drag::AngleDial;
+    use designwaraq_geom::{Unit, format_measure, units::parse_measure};
     use egui::{AsIdSalt, Ui};
     use serde_json::{Value, json};
     use std::cell::RefCell;
@@ -250,7 +250,7 @@ pub(crate) mod form {
     }
 
     /// A length in points in the document's own spelling ("1p6", "0.0972 in"). The framework's length fields have no
-    /// pica or cicero spelling, so these fields read and write the measure format every other DesignCraft field uses.
+    /// pica or cicero spelling, so these fields read and write the measure format every other DesignWaraq field uses.
     #[derive(Clone, Copy)]
     struct Measure {
         unit: Unit,
@@ -519,9 +519,9 @@ pub(crate) mod form {
     /// A blend mode of `fx` at `key` (shadows start Multiply, glows Screen), by its document name.
     fn mode(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str, tr: &dyn Fn(&str) -> String) {
         let fallback = if key.ends_with("Glow") { "Screen" } else { "Multiply" };
-        let name = |m: &designcraft_color::BlendMode| serde_json::to_value(m).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
+        let name = |m: &designwaraq_color::BlendMode| serde_json::to_value(m).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
         let cur = fx(d, &[key, "mode"]).as_str().unwrap_or(fallback).to_owned();
-        let entries: Vec<Entry<String>> = designcraft_color::BlendMode::ALL.iter().map(|m| Entry::new(name(m), tr(m.label()))).collect();
+        let entries: Vec<Entry<String>> = designwaraq_color::BlendMode::ALL.iter().map(|m| Entry::new(name(m), tr(m.label()))).collect();
         if let Some(m) = choose(ui, ("fx_mode", key.to_owned()), label, cur, &entries) {
             set(d, &[key, "mode"], json!(m));
         }
@@ -559,7 +559,7 @@ pub(crate) mod form {
                         field(ui, &tr("Mode:"), |ui| {
                             let cur = d.fields.get("blend").and_then(Value::as_str).unwrap_or("Normal").to_owned();
                             let entries: Vec<Entry<String>> =
-                                designcraft_color::BlendMode::ALL.iter().map(|m| Entry::new(m.label().to_owned(), tr(m.label()))).collect();
+                                designwaraq_color::BlendMode::ALL.iter().map(|m| Entry::new(m.label().to_owned(), tr(m.label()))).collect();
                             if let Some(m) = choose(ui, "fx_blend", &tr("Mode:"), cur, &entries) {
                                 d.fields.insert("blend".into(), json!(m));
                             }
@@ -765,7 +765,7 @@ pub(crate) mod form {
             }
         });
         // The page shows the draft while Preview is on: once per shown pass, never from a measuring one.
-        if !ui.is_sizing_pass() && !craft_ui_widgets::runtime::measure::active(ui.ctx()) {
+        if !ui.is_sizing_pass() && !waraq_ui_widgets::runtime::measure::active(ui.ctx()) {
             preview(app, d);
         }
         None
@@ -786,7 +786,7 @@ mod tests {
     }
 
     fn app_with_frame() -> (DesignApp, u64) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("document.preferences", json!({"horizontalUnits": "inches", "verticalUnits": "inches"})).unwrap();
         let id = app.run("frame.create", json!({"rect": [100, 100, 300, 300]})).unwrap()["id"].as_u64().unwrap();
@@ -923,12 +923,12 @@ mod tests {
             app.session.doc().unwrap().history.undo.len()
         }
 
-        fn effects(app: &DesignApp, id: u64) -> designcraft_doc::Effects {
-            app.session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().effects.clone()
+        fn effects(app: &DesignApp, id: u64) -> designwaraq_doc::Effects {
+            app.session.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().effects.clone()
         }
 
         fn window() -> (Window, u64) {
-            let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({})).unwrap();
             app.run("document.preferences", json!({"horizontalUnits": "inches", "verticalUnits": "inches"})).unwrap();
             let id = app.run("frame.create", json!({"rect": [100, 100, 300, 300]})).unwrap()["id"].as_u64().unwrap();
@@ -996,9 +996,9 @@ mod tests {
         /// While a tool's drag is open the preview does not start, and the dialog shows why.
         #[test]
         fn the_preview_shows_the_refusal_while_a_tool_drag_is_open() {
-            use designcraft_tools::{PointerEvent, PointerKind};
+            use designwaraq_tools::{PointerEvent, PointerKind};
             let (mut w, id) = window();
-            let v = designcraft_engine::ViewInfo::at_zoom(1.0);
+            let v = designwaraq_engine::ViewInfo::at_zoom(1.0);
             w.app.session.set_tool("rectangle");
             w.app.session.pointer(&PointerEvent::new(PointerKind::Down, 400.0, 400.0), v).unwrap();
             w.app.session.pointer(&PointerEvent::new(PointerKind::Drag, 450.0, 450.0), v).unwrap();

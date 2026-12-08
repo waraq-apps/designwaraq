@@ -22,7 +22,7 @@ fn icon_fields_are_labelled_by_their_icon() {
 use egui::{pos2, vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
 
-use craft_ui_shell::shell::{CaptionFamily, Captions, Frame, MacInset};
+use waraq_ui_shell::shell::{CaptionFamily, Captions, Frame, MacInset};
 
 use super::*;
 use crate::test_window::{self, wheel};
@@ -36,7 +36,7 @@ const FIRST_CONTROL: &str = "Rotate 90° Counterclockwise";
 #[test]
 fn recent_files_are_looked_up_on_disk_every_few_seconds() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("a.designcraft");
+    let path = dir.path().join("a.designwaraq");
     std::fs::write(&path, b"x").unwrap();
     let path = path.to_string_lossy().to_string();
     let ctx = egui::Context::default();
@@ -48,7 +48,7 @@ fn recent_files_are_looked_up_on_disk_every_few_seconds() {
 }
 
 fn app() -> crate::DesignApp {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.control_bar = true;
     app
 }
@@ -81,7 +81,7 @@ fn search_node<'h>(h: &'h egui_kittest::Harness<'static, test_window::Window>) -
 
 /// A document with two frames, the Selection tool, German menus, and the search field clicked.
 fn searching() -> egui_kittest::Harness<'static, test_window::Window> {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "de".into();
     let mut h = test_window::open(app, vec2(1440.0, 900.0));
     let app = &mut h.state_mut().app;
@@ -91,7 +91,7 @@ fn searching() -> egui_kittest::Harness<'static, test_window::Window> {
     h.run_steps(4);
     let field = search_node(&h).rect();
     test_window::click_at(&mut h, field.center());
-    assert!(craft_ui_widgets::runtime::focus::has(&h.ctx, super::search_id()), "a click gives the field the keyboard");
+    assert!(waraq_ui_widgets::runtime::focus::has(&h.ctx, super::search_id()), "a click gives the field the keyboard");
     h
 }
 
@@ -127,7 +127,7 @@ fn the_search_field_finds_and_runs_menu_commands() {
     h.run_steps(4);
     assert_eq!(items(&h).0, 1, "the two frames are grouped");
     assert!(row(&h, group).is_none(), "the matches closed");
-    assert!(!craft_ui_widgets::runtime::focus::has(&h.ctx, super::search_id()), "the field gave the keyboard back");
+    assert!(!waraq_ui_widgets::runtime::focus::has(&h.ctx, super::search_id()), "the field gave the keyboard back");
 }
 
 #[test]
@@ -153,7 +153,7 @@ fn keys_typed_in_the_search_field_stay_out_of_the_document() {
     h.key_press(egui::Key::Escape);
     h.run_steps(4);
     assert!(h.query_by_label(crate::i18n::tr("de", "No matching commands")).is_none());
-    assert!(!craft_ui_widgets::runtime::focus::has(&h.ctx, super::search_id()), "the field gave the keyboard back");
+    assert!(!waraq_ui_widgets::runtime::focus::has(&h.ctx, super::search_id()), "the field gave the keyboard back");
     assert_eq!(h.state().app.session.tool_id(), "rectangleFrame");
     assert_eq!(items(&h), (2, 2));
     let field = search_node(&h);
@@ -373,7 +373,7 @@ fn status_bar_zoom_field_keyboard_accessibility_and_document_isolation() {
     use egui::{Key, Modifiers, accesskit::Role};
     let mut app = app();
     app.run("file.new", serde_json::json!({"title": "Doc 1"})).unwrap();
-    let frame_id = designcraft_doc::ItemId(app.run("frame.create", serde_json::json!({"rect": [72, 72, 200, 200]})).unwrap()["id"].as_u64().unwrap());
+    let frame_id = designwaraq_doc::ItemId(app.run("frame.create", serde_json::json!({"rect": [72, 72, 200, 200]})).unwrap()["id"].as_u64().unwrap());
     app.run("selection.set", serde_json::json!({"ids": [frame_id.0]})).unwrap();
     app.run("tool.select", serde_json::json!({"tool": "rectangleFrame"})).unwrap();
     app.run("file.new", serde_json::json!({"title": "Doc 2"})).unwrap();
@@ -487,7 +487,7 @@ fn long_document_names_keep_tabs_short_and_close_buttons_visible() {
     // the Hebrew tab explicitly instead of rendering tofu under the strict glyph policy.
     let hebrew_ok = test_window::install_test_hebrew_face();
     if !hebrew_ok {
-        eprintln!("skipped the Hebrew tab: set DESIGNCRAFT_TEST_HEBREW_FONT to the pinned NotoSansHebrew.ttf");
+        eprintln!("skipped the Hebrew tab: set DESIGNWARAQ_TEST_HEBREW_FONT to the pinned NotoSansHebrew.ttf");
     }
     let mut titles = vec![latin.clone()];
     if hebrew_ok {
@@ -606,7 +606,7 @@ fn the_type_control_panel_lists_font_sizes_and_leadings() {
         h.key_press(key);
         h.run_steps(3);
     };
-    let sid = designcraft_doc::StoryId(f["story"].as_u64().unwrap());
+    let sid = designwaraq_doc::StoryId(f["story"].as_u64().unwrap());
     let size_of = |h: &egui_kittest::Harness<'static, test_window::Window>| {
         h.state().app.session.doc().unwrap().doc.story(sid).unwrap().format_after(0).over.size
     };
@@ -645,7 +645,7 @@ fn the_type_control_panel_lists_font_sizes_and_leadings() {
     // Auto leading has the same list beside it.
     open_list(&mut h, "Leading");
     pick_preset(&mut h, "Leading", "60 pt");
-    assert_eq!(leading_of(&h), Some(designcraft_doc::Leading::Points(60.0)));
+    assert_eq!(leading_of(&h), Some(designwaraq_doc::Leading::Points(60.0)));
     // The arrow keys step the size by a point.
     focus(&mut h, "Font Size");
     h.key_press(egui::Key::ArrowUp);
@@ -655,7 +655,7 @@ fn the_type_control_panel_lists_font_sizes_and_leadings() {
     h.state_mut().app.run("type.char", serde_json::json!({"attrs": {"leading": {"kind": "auto"}}})).unwrap();
     h.run_steps(3);
     type_over(&mut h, "Leading", "87.6", egui::Key::Enter);
-    assert_eq!(leading_of(&h), Some(designcraft_doc::Leading::Points(87.6)));
+    assert_eq!(leading_of(&h), Some(designwaraq_doc::Leading::Points(87.6)));
     // Escape cancels: the same typing, then Escape, leaves the leading automatic.
     h.state_mut().app.run("type.char", serde_json::json!({"attrs": {"leading": {"kind": "auto"}}})).unwrap();
     h.run_steps(3);
@@ -858,7 +858,7 @@ fn the_page_tool_has_its_own_control_panel() {
     // Pages don't move within their spread, so there is no "Objects Move with Page" option, and
     // no "Controlled by Parent" rule until parent pages have rules of their own.
     assert!(h.query_by_label("Objects Move with Page").is_none());
-    assert!(!crate::panels::interactive::LIQUID_RULES.iter().any(|(r, _)| *r == designcraft_doc::LiquidRule::ControlledByParent));
+    assert!(!crate::panels::interactive::LIQUID_RULES.iter().any(|(r, _)| *r == designwaraq_doc::LiquidRule::ControlledByParent));
     assert_eq!(crate::panels::properties::preset_name(252.0, 144.0), "US Business Card");
     h.get_by_label("Show Parent Page Overlay").click();
     h.run_steps(4);
@@ -892,7 +892,7 @@ fn a_narrow_window_scrolls_the_control_bar() {
 
 /// The Windows frame the app draws itself: Minimize, Maximize and Close at the right end.
 fn integrated() -> Frame {
-    Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft_window_sdk::Layout::default() })
+    Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq_window_sdk::Layout::default() })
 }
 
 /// The macOS frame: the traffic lights over the app's bar, in the standard geometry.
@@ -919,7 +919,7 @@ fn framed_window(mut app: DesignApp, frame: Frame, size: egui::Vec2) -> egui_kit
     let ctx = egui::Context::default();
     ctx.set_embed_viewports(true);
     app.install_framework(&ctx);
-    craft_ui_widgets::runtime::frame::set_input(&ctx, app.frame_input());
+    waraq_ui_widgets::runtime::frame::set_input(&ctx, app.frame_input());
     let mut h = egui_kittest::Harness::builder().with_context(ctx).with_size(size).with_max_steps(1000).with_step_dt(0.05).build_ui_state(
         |ui, w: &mut Framed| {
             // The builder runs a frame before the texture size can be raised: skip it.
@@ -1081,7 +1081,7 @@ fn the_mac_window_is_not_movable_on_the_title_bar_controls() {
     let mut movable_at = |at: egui::Pos2| {
         h.hover_at(at);
         h.run_steps(2);
-        craft_ui_shell::shell::title_bar::window_movable(&h.ctx)
+        waraq_ui_shell::shell::title_bar::window_movable(&h.ctx)
     };
     for at in [pos2(bar.center().x, bar.center().y), pos2(bar.min.x + lights.leading - 4.0, bar.center().y)] {
         assert!(movable_at(at), "empty title bar at {at:?}");
@@ -1223,7 +1223,7 @@ fn edges_resize_only_when_the_window_is_restored() {
 
 #[test]
 fn native_window_actions_are_unavailable_without_custom_chrome() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     assert!(!crate::menus::enabled(&app, "window.close"));
     assert!(app.run("window.close", json!({})).is_err());
     assert!(app.pending_window_commands.is_empty());
@@ -1306,7 +1306,7 @@ fn parent_resize_panel(properties: bool) {
         app.run("layout.parents.edit", serde_json::json!({"on": true, "parent": "A"})).unwrap();
         app.session.set_tool("page");
         app.canvas_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0)));
-        *app.view_mut().unwrap() = crate::View { zoom: 1.0, origin: designcraft_geom::Point::new(-600.0, 0.0), fitted: true, rotation: 0 };
+        *app.view_mut().unwrap() = crate::View { zoom: 1.0, origin: designwaraq_geom::Point::new(-600.0, 0.0), fitted: true, rotation: 0 };
         let before = app.session.doc().unwrap().doc.clone();
         let mut h = test_window::builder().with_size(vec2(1600.0, 900.0)).build_ui_state(
             move |ui, app: &mut DesignApp| {
@@ -1381,12 +1381,12 @@ fn check_parent_margin_edits(h: &mut egui_kittest::Harness<'_, DesignApp>) {
     assert_eq!(h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Top").value().as_deref(), Some("3p0"));
     edit_parent_resize_field(h, "3p0", "72 pt");
     let edited = &h.state().session.doc().unwrap().doc;
-    assert_eq!(edited.parents[1].pages[1].margins, designcraft_doc::Margins::uniform(72.0));
+    assert_eq!(edited.parents[1].pages[1].margins, designwaraq_doc::Margins::uniform(72.0));
     assert_eq!(edited.parents[1].pages[0], saved.parents[1].pages[0]);
     assert_eq!(edited.parents[0], saved.parents[0]);
     assert_eq!(edited.page(0), saved.page(0), "local document margins stay unchanged");
     assert_eq!(edited.page(1), saved.page(1), "the other parent page's inheritor stays unchanged");
-    assert_eq!(edited.page(2).unwrap().margins, designcraft_doc::Margins::uniform(72.0));
+    assert_eq!(edited.page(2).unwrap().margins, designwaraq_doc::Margins::uniform(72.0));
     assert_eq!(edited.settings, saved.settings);
     h.state_mut().run("edit.undo", json!({})).unwrap();
     h.run_steps(3);
@@ -1395,7 +1395,7 @@ fn check_parent_margin_edits(h: &mut egui_kittest::Harness<'_, DesignApp>) {
     h.run_steps(3);
     edit_parent_resize_field(h, "3p0", "84 pt");
     let edited = &h.state().session.doc().unwrap().doc;
-    let margins = designcraft_doc::Margins { top: 84.0, bottom: 48.0, inside: 60.0, outside: 72.0 };
+    let margins = designwaraq_doc::Margins { top: 84.0, bottom: 48.0, inside: 60.0, outside: 72.0 };
     assert_eq!(edited.parents[1].pages[1].margins, margins);
     assert_eq!(edited.parents[1].pages[0], saved.parents[1].pages[0]);
     assert_eq!(edited.parents[0], saved.parents[0]);

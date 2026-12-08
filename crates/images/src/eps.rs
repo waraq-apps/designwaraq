@@ -3,14 +3,14 @@
 //! rectangles of a simple one drawn here (InDesign's QR codes), else a placeholder the size of its
 //! bounding box.
 
-/// The PostScript section and the TIFF preview (DOS EPS), read by craft-eps.
+/// The PostScript section and the TIFF preview (DOS EPS), read by waraq-eps.
 fn sections(bytes: &[u8]) -> (&[u8], Option<&[u8]>) {
-    craft_eps::sections(bytes).map_or((&[][..], None), |parts| (parts.postscript, parts.tiff))
+    waraq_eps::sections(bytes).map_or((&[][..], None), |parts| (parts.postscript, parts.tiff))
 }
 
 /// The bounding box in points: (x0, y0, x1, y1), the high-resolution one when given.
 pub fn bounding_box(bytes: &[u8]) -> Option<[f64; 4]> {
-    craft_ps::read::bounding_box(craft_ps::read::postscript_section(bytes))
+    waraq_ps::read::bounding_box(waraq_ps::read::postscript_section(bytes))
 }
 
 /// Natural EPS dimensions in points. Bound sizes before fitting or allocating a proxy:
@@ -86,8 +86,8 @@ pub fn eps_proxy(bytes: &[u8]) -> Option<(Vec<u8>, (f64, f64))> {
 
 fn encode_png(img: image::RgbaImage) -> Option<Vec<u8>> {
     let (width, height) = img.dimensions();
-    let image = craft_image_codecs::Image::from_u8(width, height, craft_image_codecs::ChannelLayout::Rgba, img.into_raw()).ok()?;
-    craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &Default::default()).ok()
+    let image = waraq_image_codecs::Image::from_u8(width, height, waraq_image_codecs::ChannelLayout::Rgba, img.into_raw()).ok()?;
+    waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &Default::default()).ok()
 }
 
 /// Pixels per point for rendered EPS (a QR code's modules stay crisp when scaled up on screen).
@@ -95,9 +95,9 @@ const RENDER_SCALE: f64 = 8.0;
 /// The most pixels painted, in multiples of the image's area (overlapping rectangles repaint).
 const MAX_PAINT_AREAS: u64 = 4;
 
-/// Rasterize rectangles read by craft-eps; unsupported PostScript keeps the placeholder.
+/// Rasterize rectangles read by waraq-eps; unsupported PostScript keeps the placeholder.
 fn render_rectangles(ps: &[u8], bb: [f64; 4]) -> Option<Vec<u8>> {
-    let rectangles = craft_eps::simple_rectangles(ps)?;
+    let rectangles = waraq_eps::simple_rectangles(ps)?;
     let (w, h) = (bb[2] - bb[0], bb[3] - bb[1]);
     if !(w > 0.0 && h > 0.0) {
         return None;
@@ -197,14 +197,14 @@ mod tests {
         assert_eq!(drawn(eps, 28, 28), [0, 0, 0, 255], "bottom right: the colour from before gsave");
         assert_eq!(drawn(eps, 28, 4)[3], 0, "top right: nothing (pop removed the extra operand)");
         // Unbounded nesting isn't drawn.
-        let deep = format!("{} 0 0 2 2 rectfill", "gsave ".repeat(craft_eps::MAX_SIMPLE_RECTANGLE_SAVE_DEPTH + 1));
+        let deep = format!("{} 0 0 2 2 rectfill", "gsave ".repeat(waraq_eps::MAX_SIMPLE_RECTANGLE_SAVE_DEPTH + 1));
         assert_eq!(render_rectangles(deep.as_bytes(), [0.0, 0.0, 4.0, 4.0]), None);
     }
 
     #[test]
     fn a_huge_token_stream_on_one_line_is_refused() {
         // One line of more operands than the token limit, then a rectangle.
-        let ps = format!("{}\n0 0 2 2 rectfill\n", "0 ".repeat(craft_eps::MAX_SIMPLE_RECTANGLE_TOKENS));
+        let ps = format!("{}\n0 0 2 2 rectfill\n", "0 ".repeat(waraq_eps::MAX_SIMPLE_RECTANGLE_TOKENS));
         assert_eq!(render_rectangles(ps.as_bytes(), [0.0, 0.0, 4.0, 4.0]), None);
         let ps = format!("{}\n0 0 2 2 rectfill\n", "0 ".repeat(1000));
         assert!(render_rectangles(ps.as_bytes(), [0.0, 0.0, 4.0, 4.0]).is_some(), "under the limit it is drawn");
@@ -213,7 +213,7 @@ mod tests {
     #[test]
     fn eps_bounding_box_and_proxies() {
         let eps = b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 100 50\n%%HiResBoundingBox: 0 0 100.5 50.25\nnewpath\n%%EOF\n";
-        assert!(craft_eps::is_eps(eps));
+        assert!(waraq_eps::is_eps(eps));
         assert_eq!(bounding_box(eps), Some([0.0, 0.0, 100.5, 50.25]));
         let (png, size) = eps_proxy(eps).unwrap();
         assert_eq!(size, (100.5, 50.25));
@@ -232,11 +232,11 @@ mod tests {
         dos.extend([0xFF, 0xFF]);
         dos.extend_from_slice(eps);
         dos.extend_from_slice(&tiff);
-        assert!(craft_eps::is_eps(&dos));
+        assert!(waraq_eps::is_eps(&dos));
         let (p, size) = eps_proxy(&dos).unwrap();
         assert_eq!(size, (100.5, 50.25));
         assert_eq!(crate::pixel_size(&p), Some((10, 5)));
-        assert!(!craft_eps::is_eps(b"%!PS-Adobe-3.0\nnot encapsulated"));
+        assert!(!waraq_eps::is_eps(b"%!PS-Adobe-3.0\nnot encapsulated"));
     }
 
     #[test]
@@ -252,7 +252,7 @@ mod tests {
         dos.extend([0xFF, 0xFF]);
         dos.extend_from_slice(eps);
         dos.extend_from_slice(wmf);
-        assert!(craft_eps::is_eps(&dos));
+        assert!(waraq_eps::is_eps(&dos));
         // The WMF bytes are not a TIFF preview.
         assert!(sections(&dos).1.is_none());
         // The PostScript section still parses, and the proxy is the no-preview placeholder.

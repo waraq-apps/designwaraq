@@ -113,17 +113,17 @@ pub(crate) fn row_label(label: &str) -> String {
 /// Runs `body` with the framework's words and layout direction in the interface language `lang`, as the dock gives
 /// its panels: the menus outside the dock (the menu bar, Quick Apply) read the same words.
 pub(super) fn in_app_env<R>(ui: &mut egui::Ui, lang: &str, body: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    use craft_ui::runtime::env::Direction;
+    use waraq_ui::runtime::env::Direction;
     let rtl = crate::i18n::is_rtl(lang);
     #[cfg(not(target_arch = "wasm32"))]
     let words = crate::framework_host::words(lang);
-    craft_ui::runtime::env::with_env(
+    waraq_ui::runtime::env::with_env(
         ui,
         |env| {
             env.direction = Some(if rtl { Direction::Rtl } else { Direction::Ltr });
             #[cfg(not(target_arch = "wasm32"))]
             {
-                env.words = Some(craft_ui::runtime::env::WordsOverride::Replace(words));
+                env.words = Some(waraq_ui::runtime::env::WordsOverride::Replace(words));
             }
         },
         body,
@@ -133,11 +133,11 @@ pub(super) fn in_app_env<R>(ui: &mut egui::Ui, lang: &str, body: impl FnOnce(&mu
 /// The menu bar (inside the app bar; macOS uses the native menu instead): the framework's `MenuBar`, one title per menu
 /// of [`menu_tree`], in reading order (a right-to-left interface lays them out from the right).
 ///
-/// The bar leaves F10, Alt and Alt+letter to the app: DesignCraft's keymap has F10 (Stroke panel) and Alt chords of its
+/// The bar leaves F10, Alt and Alt+letter to the app: DesignWaraq's keymap has F10 (Stroke panel) and Alt chords of its
 /// own, and its menus never took the keyboard.
 pub fn menu_bar(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui::contract::Show as _;
-    use craft_ui::menu::{MenuBar, MenuTitle};
+    use waraq_ui::contract::Show as _;
+    use waraq_ui::menu::{MenuBar, MenuTitle};
     let lang = app.ui.language.clone();
     let picked: RefCell<Option<Pick>> = RefCell::new(None);
     {
@@ -164,9 +164,9 @@ pub fn menu_bar(app: &mut DesignApp, ui: &mut egui::Ui) {
 /// each with the menu path its rows are hidden by (Edit › Menus), then Show All Menu Items when a row is hidden. The
 /// row that ran this pass, if any.
 pub(super) fn menu_column<P: AsRef<str>, I: AsRef<[Item]>>(app: &DesignApp, ui: &mut egui::Ui, runs: &[(P, I)]) -> Option<Pick> {
-    use craft_ui::contract::Show as _;
-    use craft_ui::display::Divider;
-    use craft_ui::menu::MenuItem;
+    use waraq_ui::contract::Show as _;
+    use waraq_ui::display::Divider;
+    use waraq_ui::menu::MenuItem;
     let mut pick = None;
     let mut hidden = 0;
     for (path, items) in runs {

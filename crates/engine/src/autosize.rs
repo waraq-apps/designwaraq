@@ -11,9 +11,9 @@
 
 use std::sync::Arc;
 
-use designcraft_compose::{ComposeOptions, ComposedStory, FrameSpec, compose, frame_specs};
-use designcraft_doc::{AutoSize, Document, Item, ItemId, StoryId};
-use designcraft_geom::{Affine, Rect, shapes};
+use designwaraq_compose::{ComposeOptions, ComposedStory, FrameSpec, compose, frame_specs};
+use designwaraq_doc::{AutoSize, Document, Item, ItemId, StoryId};
+use designwaraq_geom::{Affine, Rect, shapes};
 
 /// Auto-size reference points, row-major from top-left (`TextFrameOptions::auto_size_ref`).
 pub const REFERENCES: [&str; 9] =
@@ -72,7 +72,7 @@ pub fn candidates(d: &Document, before: Option<&Document>) -> Vec<(ItemId, Story
     }
     let mut all = Vec::new();
     for sp in d.spreads.iter().chain(d.parents.iter()) {
-        sp.items.for_each_with_flag(designcraft_doc::ItemFlags::AUTO_SIZE, |it| walk_item(it, &mut all));
+        sp.items.for_each_with_flag(designwaraq_doc::ItemFlags::AUTO_SIZE, |it| walk_item(it, &mut all));
     }
     if all.is_empty() {
         return all;

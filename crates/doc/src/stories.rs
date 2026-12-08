@@ -876,7 +876,7 @@ mod tests {
 
     #[test]
     fn cached_anchored_flag_tracks_insert_mutate_and_remove() {
-        use designcraft_geom::{Rect, shapes};
+        use designwaraq_geom::{Rect, shapes};
 
         use crate::anchored::{AnchorPosition, AnchoredObject};
         use crate::ids::{ItemId, LayerId};

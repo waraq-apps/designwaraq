@@ -1,10 +1,10 @@
 use super::*;
 use crate::DesignApp;
-use craft_behavior::dock::{Column, DockEdge, Node};
+use waraq_behavior::dock::{Column, DockEdge, Node};
 use serde_json::json;
 
 fn populated() -> UiState {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     app.run("window.panel.move", json!({"panel":"swatches", "anchor":"layers", "zone":"top"})).unwrap();
     app.run("window.panel.close", json!({"panel":"properties"})).unwrap();
     app.ui.ui_scale = 1.5;
@@ -226,7 +226,7 @@ fn floating_windows_and_hidden_places_survive_the_migration() {
     assert_eq!(ui.floating, [("tabs".to_string(), [10.0, 20.0])], "the layout holds the floating dock panels");
     assert!(ui.docking_hidden.contains_key("color") && !layout.contains(&"color".to_string()), "a closed panel stays closed");
     assert!(columns[1].groups.iter().all(|g| g.panels != ["glyphs"]));
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     app.ui = ui;
     app.run("window.panel", json!({"panel": "color"})).unwrap();
     assert!(app.ui.docking.as_ref().unwrap().contains(&"color".to_string()));
@@ -294,10 +294,10 @@ fn hidden_panels_keyed_by_panel_load_as_the_workspace_list() {
     assert_eq!(ui.custom_workspaces[0].docking_hidden.keys().collect::<Vec<_>>(), ["stroke"]);
     let written = serde_json::to_value(&ui).unwrap();
     assert_eq!(written["dockingHidden"][0][0], "color");
-    let workspace: craft_behavior::dock::Workspace<String> =
+    let workspace: waraq_behavior::dock::Workspace<String> =
         serde_json::from_value(json!({"layout": {"root": null, "floating": []}, "hidden": written["dockingHidden"]})).unwrap();
     assert_eq!(workspace.hidden(), ui.docking_hidden.0.as_slice(), "the same shape as the dock model's Workspace::hidden");
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     app.ui = ui;
     app.run("window.panel", json!({"panel": "color"})).unwrap();
     assert!(app.ui.docking.as_ref().unwrap().contains(&"color".to_string()));
@@ -376,7 +376,7 @@ fn read_preferences_migrates_named_pdf_preset_flatten_and_keeps_custom() {
     assert!(!ui_custom.pdf_export.flatten_chosen);
 
     // Loading preferences syncs the Edit › Transparency Flattener Presets menu checkmark immediately.
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
     let old_desktop = json!({
         "flattener": "low",
         "pdfExport": { "preset": "Desktop Printing", "flatten": "" }

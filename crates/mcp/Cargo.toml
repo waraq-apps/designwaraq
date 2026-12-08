@@ -1,26 +1,26 @@
 [package]
-name = "designcraft-mcp"
+name = "designwaraq-mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft MCP server: JSON-RPC 2.0 over stdio, driving a running app or a headless session"
+description = "DesignWaraq MCP server: JSON-RPC 2.0 over stdio, driving a running app or a headless session"
 
 [lints]
 workspace = true
 
 [dependencies]
-craft-mcp-server = { workspace = true }
-designcraft-engine = { workspace = true }
-designcraft-render = { workspace = true }
-designcraft-tools = { workspace = true }
-craft-file-formats = { workspace = true }
-designcraft-geom = { workspace = true }
+waraq-mcp-server = { workspace = true }
+designwaraq-engine = { workspace = true }
+designwaraq-render = { workspace = true }
+designwaraq-tools = { workspace = true }
+waraq-file-formats = { workspace = true }
+designwaraq-geom = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
-# `designcraft-cli mcp` in the open window: the shared live client and agent settings
-# (`craft-control`), and the challenge handshake of the window's control server (`craft-automation`).
-craft-control = { workspace = true, features = ["agents"] }
-craft-automation = { workspace = true, features = ["agents"] }
+# `designwaraq-cli mcp` in the open window: the shared live client and agent settings
+# (`waraq-control`), and the challenge handshake of the window's control server (`waraq-automation`).
+waraq-control = { workspace = true, features = ["agents"] }
+waraq-automation = { workspace = true, features = ["agents"] }
 
 [dev-dependencies]
 image = { workspace = true, features = ["png"] }

@@ -29,7 +29,7 @@ pub(crate) use files::browser_import_tests;
 pub use files::opens_as_document;
 
 impl DesignApp {
-    /// Installs the craft UI framework's runtime on `ctx`, on every target: the whole UI is the framework's.
+    /// Installs the waraq UI framework's runtime on `ctx`, on every target: the whole UI is the framework's.
     ///
     /// The runtime's pass hooks are what give the framework's components an env, a pointer snapshot and
     /// key state, and it refuses to install inside a pass, so a host calls this once after it made the
@@ -38,11 +38,11 @@ impl DesignApp {
     pub fn install_framework(&mut self, ctx: &egui::Context) {
         // The main window's frame: the app's own title bar where decorations are off, the bar under the macOS traffic lights.
         let chrome = if self.custom_titlebar {
-            craft_host::target::WindowChrome::Integrated
+            waraq_host::target::WindowChrome::Integrated
         } else if self.integrated_titlebar {
-            craft_host::target::WindowChrome::Inset
+            waraq_host::target::WindowChrome::Inset
         } else {
-            craft_host::target::WindowChrome::Native
+            waraq_host::target::WindowChrome::Native
         };
         crate::framework_transform::install_with(ctx, chrome);
         // The canvas's tool cursor images reach the window past the runtime's cursor stage.
@@ -52,7 +52,7 @@ impl DesignApp {
     /// Start the background font scan, establish the monotonic timing origin, and initialize document, view, input, screenshot, dialog and control state.
     pub fn new(session: Session, services: Services) -> Self {
         // The font menus and the first file opened need the installed fonts: catalog them now.
-        designcraft_fonts::FontDb::global().scan_in_background();
+        designwaraq_fonts::FontDb::global().scan_in_background();
         Self::new_state(session, services)
     }
 
@@ -145,7 +145,7 @@ impl DesignApp {
             pending_window_commands: vec![],
             native_menu: false,
             native_shortcuts: Default::default(),
-            keymap: crate::keys::new_keymap(craft_keymap::Overrides::new()),
+            keymap: crate::keys::new_keymap(waraq_keymap::Overrides::new()),
             key_dispatcher: crate::key_dispatch::Dispatcher::new(),
             shortcut_dialog: None,
             shortcut_answers: Default::default(),
@@ -212,7 +212,7 @@ impl DesignApp {
                     self.status_error("Color Settings", e);
                 }
             }
-            let _ = designcraft_color::cms::set_active(&known);
+            let _ = designwaraq_color::cms::set_active(&known);
         }
     }
 
@@ -230,7 +230,7 @@ impl DesignApp {
         }
         // While an agent's queued input is applied, what it runs stays inside the agent's folders.
         let roots = self.agent_input_roots.clone();
-        designcraft_engine::file_access::confine(roots.as_ref(), || self.logic_tick(ctx));
+        designwaraq_engine::file_access::confine(roots.as_ref(), || self.logic_tick(ctx));
         self.release_agent_input();
     }
 
@@ -238,7 +238,7 @@ impl DesignApp {
     /// (shortcuts, clicks on menus and dialogs) stay inside the agent's folders.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let roots = self.agent_input_roots.clone();
-        designcraft_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
+        designwaraq_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
         self.release_agent_input();
     }
 
@@ -284,7 +284,7 @@ impl DesignApp {
             panel_docking::cancel_gesture(&ctx);
         }
         canvas::begin_frame(&ctx);
-        let dbg = std::env::var_os("DESIGNCRAFT_DEBUG_LAYOUT").is_some();
+        let dbg = std::env::var_os("DESIGNWARAQ_DEBUG_LAYOUT").is_some();
         if dbg {
             eprintln!("root start {:?}", ui.available_rect_before_wrap());
         }

@@ -1,24 +1,24 @@
 [package]
-name = "designcraft-idml"
+name = "designwaraq-idml"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft IDML (InDesign Markup Language) import and export"
+description = "DesignWaraq IDML (InDesign Markup Language) import and export"
 
 [lints]
 workspace = true
 
 [dependencies]
-designcraft-geom = { workspace = true }
-designcraft-color = { workspace = true }
-designcraft-doc = { workspace = true }
-designcraft-images = { workspace = true }
-craft-idml = { workspace = true }
-craft-xml = { workspace = true }
-craft-file-formats = { workspace = true }
+designwaraq-geom = { workspace = true }
+designwaraq-color = { workspace = true }
+designwaraq-doc = { workspace = true }
+designwaraq-images = { workspace = true }
+waraq-idml = { workspace = true }
+waraq-xml = { workspace = true }
+waraq-file-formats = { workspace = true }
 thiserror = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]
-designcraft-compose = { workspace = true }
+designwaraq-compose = { workspace = true }
 zip = { workspace = true }

@@ -1,4 +1,4 @@
-//! The craft UI framework pieces the Properties panel and its small panels share: the runtime's install, the app's
+//! The waraq UI framework pieces the Properties panel and its small panels share: the runtime's install, the app's
 //! own artwork and lettering as framework glyphs, the number, length, choice, swatch and font fields their rows are
 //! made of, and Properties › Transform's X/Y/W/H rows.
 //!
@@ -15,59 +15,59 @@
 
 use crate::DesignApp;
 use crate::panels::SelInfo;
-use craft_behavior::{Codec, IconId, Mixed, NotAValue};
-use craft_theme::Srgba;
-use craft_ui_widgets::buttons::{Button, ButtonOutput, IconButton, ToggleButton};
-use craft_ui_widgets::choice::Checkbox;
-use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft_ui_widgets::display::{Divider, Icon, Text};
-use craft_ui_widgets::menu::{Menu, MenuItem};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::primitives::{Glyph, IconSpec};
-use craft_ui_widgets::runtime::env::{LengthUnits, UnitKind};
-use craft_ui_widgets::style::UiTokens;
-use craft_ui_widgets::style::Variant;
-use craft_ui_widgets::text::{NumberField, NumberPick, StepArrows, TextField};
-use designcraft_geom::Unit;
-use designcraft_geom::units::{format_measure, parse_measure};
+use waraq_behavior::{Codec, IconId, Mixed, NotAValue};
+use waraq_theme::Srgba;
+use waraq_ui_widgets::buttons::{Button, ButtonOutput, IconButton, ToggleButton};
+use waraq_ui_widgets::choice::Checkbox;
+use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq_ui_widgets::display::{Divider, Icon, Text};
+use waraq_ui_widgets::menu::{Menu, MenuItem};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::primitives::{Glyph, IconSpec};
+use waraq_ui_widgets::runtime::env::{LengthUnits, UnitKind};
+use waraq_ui_widgets::style::UiTokens;
+use waraq_ui_widgets::style::Variant;
+use waraq_ui_widgets::text::{NumberField, NumberPick, StepArrows, TextField};
+use designwaraq_geom::Unit;
+use designwaraq_geom::units::{format_measure, parse_measure};
 use egui::{Rect, pos2, vec2};
 use serde_json::{Map, Value, json};
 use std::ops::RangeInclusive;
 
 /// Installs the framework's runtime on `ctx`, once, before its first pass.
 ///
-/// It refuses to install inside a pass ([`craft_ui_widgets::InstallError::DuringPass`]), so a host calls this
+/// It refuses to install inside a pass ([`waraq_ui_widgets::InstallError::DuringPass`]), so a host calls this
 /// where it made the context: the desktop shell's eframe creation context, or a test's own context. A
 /// second call on the same context is not an error.
 #[cfg(test)]
 pub(crate) fn install(ctx: &egui::Context) {
-    install_with(ctx, craft_host::target::WindowChrome::Native);
+    install_with(ctx, waraq_host::target::WindowChrome::Native);
 }
 
 /// [`install`] for a main window whose frame is `chrome`: the app's own title bar (`Integrated`, decorations off) or the bar
 /// under the macOS traffic lights (`Inset`). The shell's title bar draws and moves the window by it.
-pub(crate) fn install_with(ctx: &egui::Context, chrome: craft_host::target::WindowChrome) {
-    use craft_host::target::{ShellInfo, WindowChrome, WindowInfo, WindowKind};
-    use craft_window_sdk::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+pub(crate) fn install_with(ctx: &egui::Context, chrome: waraq_host::target::WindowChrome) {
+    use waraq_host::target::{ShellInfo, WindowChrome, WindowInfo, WindowKind};
+    use waraq_window_sdk::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
     // The running platform's window services, so floating dock panels open OS windows of their own where it allows.
     let shell = ShellInfo::default().window(WindowInfo::new(WindowKind::Main).chrome(chrome));
-    let mut spec = craft_ui_widgets::InstallSpec::new(shell, std::sync::Arc::new(craft_window_sdk::system::SystemWindows));
+    let mut spec = waraq_ui_widgets::InstallSpec::new(shell, std::sync::Arc::new(waraq_window_sdk::system::SystemWindows));
     if chrome == WindowChrome::Integrated {
         // Without an installed frame decision, `WindowHost::frame()` gives an integrated frame an empty caption
         // layout, hiding Minimize, Maximize/Restore and Close on Windows (#3826).
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft_window_sdk::Layout::default() });
+        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq_window_sdk::Layout::default() });
         spec = spec.frame(Decision { frame, overridden: None, desktop });
     }
-    match craft_ui_widgets::install(ctx, spec) {
-        Ok(()) | Err(craft_ui_widgets::InstallError::AlreadyInstalled) => crate::panel_docking::note_runtime(ctx),
-        Err(error) => log::warn!("the craft UI runtime was not installed; the interface takes no input: {error}"),
+    match waraq_ui_widgets::install(ctx, spec) {
+        Ok(()) | Err(waraq_ui_widgets::InstallError::AlreadyInstalled) => crate::panel_docking::note_runtime(ctx),
+        Err(error) => log::warn!("the waraq UI runtime was not installed; the interface takes no input: {error}"),
     }
 }
 
 /// The app's own artwork for the icon `name` (`crate::icons`), as a framework glyph: the panel's buttons and icons
 /// keep the drawings the app has always shown.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 pub(crate) struct Artwork(pub(crate) &'static str);
 
 impl Glyph for Artwork {
@@ -116,7 +116,7 @@ pub(crate) fn more_options(ui: &mut egui::Ui, language: &str, id: egui::Id) -> b
 
 /// A few letters as a framework glyph (`TT`, `T¹`), for a button whose face the app has always lettered; `struck`
 /// draws a line through them (Strikethrough's face, which a combining stroke does not draw in every font).
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 pub(crate) struct Letters {
     pub(crate) text: &'static str,
     pub(crate) struck: bool,
@@ -320,7 +320,7 @@ pub(crate) fn measure_steps(ui: &mut egui::Ui, id: egui::Id, label: &str, unit: 
 }
 
 /// The chevron of a step half: up, or down.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct StepChevron(bool);
 
 impl Glyph for StepChevron {
@@ -338,7 +338,7 @@ impl Glyph for StepChevron {
 /// with Shift, down for Down. The field has the keyboard (as of the last pass), so the keys are its: they are taken
 /// before it runs, and the canvas does not nudge the selection with them.
 fn measure_step(ui: &mut egui::Ui, id: egui::Id, unit: Unit) -> Option<f64> {
-    if !craft_ui_widgets::runtime::focus::has(ui.ctx(), id) {
+    if !waraq_ui_widgets::runtime::focus::has(ui.ctx(), id) {
         return None;
     }
     let step = crate::widgets::NumKind::Measure(unit).step();
@@ -446,7 +446,7 @@ pub(crate) fn icon_number(
 
 /// A select at `at` (or in the flow) named `label`, over `choices` (value and shown label), showing `current`
 /// (`None` for none of them, with `placeholder` when given): the value picked this pass.
-pub(crate) fn choice<T: craft_behavior::Value>(
+pub(crate) fn choice<T: waraq_behavior::Value>(
     ui: &mut egui::Ui,
     at: Option<Rect>,
     id: egui::Id,
@@ -470,7 +470,7 @@ struct Picker<'e, 'a, T> {
 
 /// The select `picker` at `at` (or in the flow); `searchable` puts a filter field over a long list. The value
 /// picked this pass.
-fn select<T: craft_behavior::Value>(ui: &mut egui::Ui, at: Option<Rect>, id: egui::Id, picker: Picker<'_, '_, T>, searchable: bool) -> Option<T> {
+fn select<T: waraq_behavior::Value>(ui: &mut egui::Ui, at: Option<Rect>, id: egui::Id, picker: Picker<'_, '_, T>, searchable: bool) -> Option<T> {
     let Picker { label, current, entries, placeholder } = picker;
     let held = current.map_or(Mixed::Mixed, Mixed::Same);
     let mut field = Select::new(label.to_owned(), Bind::given(held), entries).id(id);
@@ -488,7 +488,7 @@ fn select<T: craft_behavior::Value>(ui: &mut egui::Ui, at: Option<Rect>, id: egu
 }
 
 /// A swatch's colour as a framework icon: its colour, a gradient's first stop, or the empty swatch for None.
-pub(crate) fn swatch_icon(doc: &designcraft_doc::Document, name: &str) -> IconSpec<'static> {
+pub(crate) fn swatch_icon(doc: &designwaraq_doc::Document, name: &str) -> IconSpec<'static> {
     let (color, gradient) = crate::widgets::swatch_colors(doc, name, 1.0);
     match color.or(gradient.map(|(first, _)| first)) {
         Some(c) => IconSpec::swatch(Srgba::rgb(f32::from(c.r()) / 255.0, f32::from(c.g()) / 255.0, f32::from(c.b()) / 255.0)),
@@ -503,7 +503,7 @@ pub(crate) fn swatch_select(
     at: Option<Rect>,
     id: egui::Id,
     label: &str,
-    doc: &designcraft_doc::Document,
+    doc: &designwaraq_doc::Document,
     current: Option<&str>,
     placeholder: Option<&str>,
 ) -> Option<String> {
@@ -532,7 +532,7 @@ pub(crate) fn font_style_select_in(
     ui: &mut egui::Ui,
     at: Option<Rect>,
     id: egui::Id,
-    fonts: &designcraft_fonts::ScopedFonts<'_>,
+    fonts: &designwaraq_fonts::ScopedFonts<'_>,
     scope: u32,
     family: &str,
     current: &str,
@@ -569,8 +569,8 @@ pub(crate) fn font_style_select_in(
     // named instances, once; the list then keeps what that found until it is closed.
     let ctx = ui.ctx().clone();
     let open = picked.is_none()
-        && craft_ui_widgets::runtime::overlay::top(&ctx)
-            .and_then(|top| craft_ui_widgets::runtime::overlay::entry(&ctx, top))
+        && waraq_ui_widgets::runtime::overlay::top(&ctx)
+            .and_then(|top| waraq_ui_widgets::runtime::overlay::entry(&ctx, top))
             .is_some_and(|entry| !entry.rank.is_modal() && entry.anchor.is_some_and(|anchor| anchor.intersects(out.response.rect)));
     if open {
         let styles = match held {
@@ -605,7 +605,7 @@ pub(crate) fn check(ui: &mut egui::Ui, at: Option<Rect>, id: egui::Id, label: &s
 
 /// The width a push button labelled `label` takes to show its whole label, padding included.
 pub(crate) fn button_width(ui: &egui::Ui, label: &str) -> f32 {
-    Button::new(label.to_owned()).measure_in(ui, craft_behavior::Proposal::Ideal).x.ceil()
+    Button::new(label.to_owned()).measure_in(ui, waraq_behavior::Proposal::Ideal).x.ceil()
 }
 
 /// A push button at `at` (or in the flow) labelled `label`.
@@ -735,7 +735,7 @@ pub(crate) fn length_field_for_target(
     target: Option<egui::Id>,
 ) -> (Option<f64>, Rect) {
     let Length { value, unit, range } = length;
-    let (committed, recorded) = craft_ui_widgets::runtime::inspect::record(ui, id.with("record"), |ui| match unit_kind(unit) {
+    let (committed, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, id.with("record"), |ui| match unit_kind(unit) {
         Some(shown) => {
             // The arrow and wheel step the native field had (1 pt, 1/16 in, 1 mm), in the shown unit the framework
             // steps in.

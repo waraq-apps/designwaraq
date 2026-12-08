@@ -2,10 +2,10 @@
 //! their letters, ActualText never spans more than a cluster, and glyphs stay where composition
 //! put them.
 
-use designcraft_compose::{Cache, ComposeOptions, compose_story};
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Align, Document, ParaAttrs, ParaFormat, SpreadRef, TextDirection};
-use designcraft_geom::Rect;
+use designwaraq_compose::{Cache, ComposeOptions, compose_story};
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{Align, Document, ParaAttrs, ParaFormat, SpreadRef, TextDirection};
+use designwaraq_geom::Rect;
 
 use crate::tests::extract_text;
 use crate::{PdfOptions, export_pdf};
@@ -22,13 +22,13 @@ fn hebrew_font() {
     let mut map: Vec<(char, char)> = letters.iter().zip('A'..).map(|(h, l)| (*h, l)).collect();
     map.extend(points.iter().copied().zip(accents));
     map.extend(" &abcdef".chars().map(|c| (c, c)));
-    designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::font_mapping(HEBREW, &map).expect("font"));
+    designwaraq_fonts::FontDb::global().add_font(designwaraq_fonts::testing::font_mapping(HEBREW, &map).expect("font"));
 }
 
 /// A stand-in Arabic font with a tatweel, so justification inserts kashidas.
 fn arabic_font() {
     let map = [('ب', 'b'), ('س', 's'), ('م', 'm'), ('ا', 'a'), ('ل', 'l'), ('ه', 'h'), ('\u{640}', '_'), (' ', ' ')];
-    designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::font_mapping(ARABIC, &map).expect("font"));
+    designwaraq_fonts::FontDb::global().add_font(designwaraq_fonts::testing::font_mapping(ARABIC, &map).expect("font"));
 }
 
 /// One frame of `text` in `family` with paragraph attributes `para`.
@@ -47,9 +47,9 @@ fn rtl() -> ParaAttrs {
 
 /// The ActualText of every marked-content span on the first page.
 fn actual_texts(bytes: &[u8]) -> Vec<String> {
-    use craft_pdf::syntax::content::ops::TypedInstruction;
-    use craft_pdf::syntax::object::{Dict, Object};
-    let pdf = craft_pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse");
+    use waraq_pdf::syntax::content::ops::TypedInstruction;
+    use waraq_pdf::syntax::object::{Dict, Object};
+    let pdf = waraq_pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse");
     let page = &pdf.pages()[0];
     let mut out = Vec::new();
     let mut ops = page.typed_operations();
@@ -57,7 +57,7 @@ fn actual_texts(bytes: &[u8]) -> Vec<String> {
         let TypedInstruction::BeginMarkedContentWithProperties(op) = op else { continue };
         let Object::Dict(props) = op.1 else { continue };
         let props: &Dict<'_> = props;
-        let Some(s) = props.get::<craft_pdf::syntax::object::String>(b"ActualText") else { continue };
+        let Some(s) = props.get::<waraq_pdf::syntax::object::String>(b"ActualText") else { continue };
         let units: Vec<u16> = s.as_bytes().as_chunks::<2>().0.iter().map(|&b| u16::from_be_bytes(b)).collect();
         let text = String::from_utf16(&units).expect("UTF-16");
         out.push(text.trim_start_matches('\u{FEFF}').to_string());
@@ -112,7 +112,7 @@ fn glyph_origins(bytes: &[u8]) -> Vec<kurbo::Point> {
         fn pop_clip_path(&mut self) {}
         fn pop_transparency_group(&mut self) {}
     }
-    let pdf = craft_pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse");
+    let pdf = waraq_pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse");
     let cache = InterpreterCache::new();
     let mut ctx = Context::new(kurbo::Affine::IDENTITY, kurbo::Rect::new(0.0, 0.0, 1.0, 1.0), &cache, pdf.xref(), InterpreterSettings::default());
     let mut rec = Rec(Vec::new());
@@ -155,7 +155,7 @@ fn kashidas_extract_as_no_text() {
     let d = doc(text, ARABIC, Rect::new(36.0, 36.0, 186.0, 300.0), para);
     let sid = *d.stories.keys().next().unwrap();
     let cs = compose_story(&d, sid, &ComposeOptions::default());
-    let kashida = |g: &designcraft_compose::PlacedGlyph| g.len == 0 && g.gid == g.face.glyph_for('\u{640}');
+    let kashida = |g: &designwaraq_compose::PlacedGlyph| g.len == 0 && g.gid == g.face.glyph_for('\u{640}');
     assert!(cs.frames[0].lines.iter().any(|l| l.glyphs.iter().any(kashida)), "justification inserts kashidas");
     let bytes = export_pdf(&d, &Cache::new(), &PdfOptions::default()).unwrap();
     let words: Vec<String> = extract_text(&bytes)[0].split([' ', '\u{FFFD}']).filter(|w| !w.is_empty()).map(str::to_string).collect();
@@ -168,7 +168,7 @@ fn kashidas_extract_as_no_text() {
 fn arabic_ligatures_extract_their_letters() {
     // Lam-alef in a system font with Arabic (skipped without one).
     let text = "لا سلام";
-    let mut d = doc(text, designcraft_fonts::DEFAULT_FAMILY, Rect::new(36.0, 36.0, 576.0, 300.0), rtl());
+    let mut d = doc(text, designwaraq_fonts::DEFAULT_FAMILY, Rect::new(36.0, 36.0, 576.0, 300.0), rtl());
     d.settings.glyph_fallback = true;
     let sid = *d.stories.keys().next().unwrap();
     let cs = compose_story(&d, sid, &ComposeOptions::default());
@@ -183,9 +183,9 @@ fn arabic_ligatures_extract_their_letters() {
 /// How many marked-content sections the first page opens while an ActualText span is open.
 /// Viewers such as poppler drop the text before an ActualText span nested in another.
 fn opened_inside_actual_text(bytes: &[u8]) -> usize {
-    use craft_pdf::syntax::content::ops::TypedInstruction;
-    use craft_pdf::syntax::object::Object;
-    let pdf = craft_pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse");
+    use waraq_pdf::syntax::content::ops::TypedInstruction;
+    use waraq_pdf::syntax::object::Object;
+    let pdf = waraq_pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse");
     let page = &pdf.pages()[0];
     let (mut open, mut nested) = (Vec::new(), 0);
     let mut ops = page.typed_operations();
@@ -211,7 +211,7 @@ fn right_to_left_lines_carry_actual_text_only_on_their_clusters() {
     // Hebrew (skipped without one): krilla gives such clusters an ActualText span of their own,
     // which must not nest in another (poppler drops the text before a nested one).
     let lines = ["سيّد الكلّ مُحَمَّد", "ישראל אַבְרָהָם יִצְחָק"];
-    let mut d = doc(&lines.join("\n"), designcraft_fonts::DEFAULT_FAMILY, Rect::new(36.0, 36.0, 576.0, 300.0), rtl());
+    let mut d = doc(&lines.join("\n"), designwaraq_fonts::DEFAULT_FAMILY, Rect::new(36.0, 36.0, 576.0, 300.0), rtl());
     d.settings.glyph_fallback = true;
     let sid = *d.stories.keys().next().unwrap();
     let cs = compose_story(&d, sid, &ComposeOptions::default());

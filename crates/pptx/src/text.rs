@@ -9,10 +9,10 @@
 //! [`LineBreaks::Reflow`]: one box per frame, native columns, paragraph attributes from the
 //! styles.
 
-use designcraft_color::swatch::resolve_gradient;
-use designcraft_compose::{ComposedStory, FrameText, Line, PlacedGlyph, RunStyle};
-use designcraft_doc::{Item, TextFrame};
-use designcraft_geom::{Affine, Rect};
+use designwaraq_color::swatch::resolve_gradient;
+use designwaraq_compose::{ComposedStory, FrameText, Line, PlacedGlyph, RunStyle};
+use designwaraq_doc::{Item, TextFrame};
+use designwaraq_geom::{Affine, Rect};
 
 use crate::LineBreaks;
 use crate::slide::{Exporter, XfrmBox, box_of};
@@ -24,7 +24,7 @@ const BASELINE_IN_LINE: f64 = 0.75;
 /// Largest drift (points) a run's character spacing may leave before a new run starts.
 const TOLERANCE: f64 = 0.3;
 
-/// Private-use characters DesignCraft stores for markers (page numbers, section markers, breaks).
+/// Private-use characters DesignWaraq stores for markers (page numbers, section markers, breaks).
 fn is_marker(c: char) -> bool {
     ('\u{E000}'..='\u{E1FF}').contains(&c)
 }
@@ -34,7 +34,7 @@ fn is_marker(c: char) -> bool {
 struct Unit {
     text: String,
     style: u32,
-    face: designcraft_fonts::FaceRef,
+    face: designwaraq_fonts::FaceRef,
     size: f64,
     /// Baseline shift (points, down positive).
     y: f64,
@@ -51,7 +51,7 @@ struct Unit {
 struct Run {
     text: String,
     style: u32,
-    face: designcraft_fonts::FaceRef,
+    face: designwaraq_fonts::FaceRef,
     size: f64,
     y: f64,
     /// Character spacing, points.
@@ -162,7 +162,7 @@ fn decos(ex: &mut Exporter, ft: &FrameText, m: Affine, opacity: f32) {
     for d in &ft.decos {
         let Some(color) = ex.model_color(&d.color, d.tint, opacity) else { continue };
         if let Some((xfrm, _)) = box_of(d.rect, m) {
-            ex.rect_shape(xfrm, craft_pptx::Fill::solid(color), "Paragraph Shading");
+            ex.rect_shape(xfrm, waraq_pptx::Fill::solid(color), "Paragraph Shading");
         }
     }
 }
@@ -213,12 +213,12 @@ fn text_box(ex: &mut Exporter, seg: &Segment, m: Affine, k: f64, opacity: f32, n
     write_box(ex, xfrm, model, name);
 }
 
-fn write_box(ex: &mut Exporter, xfrm: XfrmBox, model: craft_pptx::TextBody, name: &str) {
+fn write_box(ex: &mut Exporter, xfrm: XfrmBox, model: waraq_pptx::TextBody, name: &str) {
     let id = ex.id();
-    ex.native_shapes.push(craft_pptx::Shape {
-        id: craft_pptx::ShapeId(id),
+    ex.native_shapes.push(waraq_pptx::Shape {
+        id: waraq_pptx::ShapeId(id),
         name: format!("{name} {id}"),
-        xfrm: Some(craft_pptx::Xfrm {
+        xfrm: Some(waraq_pptx::Xfrm {
             x: xfrm.rect.x0,
             y: xfrm.rect.y0,
             w: xfrm.rect.width(),
@@ -227,9 +227,9 @@ fn write_box(ex: &mut Exporter, xfrm: XfrmBox, model: craft_pptx::TextBody, name
             flip_h: xfrm.flip_h,
             flip_v: xfrm.flip_v,
         }),
-        geom: craft_pptx::Geom::preset("rect"),
-        fill: Some(craft_pptx::Fill::None),
-        line: Some(craft_pptx::Line::none()),
+        geom: waraq_pptx::Geom::preset("rect"),
+        fill: Some(waraq_pptx::Fill::None),
+        line: Some(waraq_pptx::Line::none()),
         text_box: true,
         text: Some(model),
         ..Default::default()
@@ -393,8 +393,8 @@ fn align_of(seg: &Segment, lines: &[OutLine]) -> &'static str {
 
 /// The composed lines represented in the shared text model.
 /// The model equivalent of the composed text represented by `body`.
-pub(crate) fn model_body(ex: &mut Exporter, seg: &Segment, k: f64, opacity: f32, insets: [f64; 4]) -> craft_pptx::TextBody {
-    fn color(ex: &Exporter, swatch: &str, tint: f32, opacity: f32) -> Option<craft_pptx::ColorRef> {
+pub(crate) fn model_body(ex: &mut Exporter, seg: &Segment, k: f64, opacity: f32, insets: [f64; 4]) -> waraq_pptx::TextBody {
+    fn color(ex: &Exporter, swatch: &str, tint: f32, opacity: f32) -> Option<waraq_pptx::ColorRef> {
         let color = if let Some(gradient) = resolve_gradient(&ex.doc.swatches, swatch) {
             let (_, color, alpha) = gradient.expanded_stops().into_iter().next()?;
             return Some(crate::slide::color_with_opacity(color, alpha * opacity));
@@ -404,10 +404,10 @@ pub(crate) fn model_body(ex: &mut Exporter, seg: &Segment, k: f64, opacity: f32,
         Some(crate::slide::color_with_opacity(color, opacity))
     }
 
-    fn run_props(ex: &mut Exporter, run: Option<&Run>, size: f64, k: f64, opacity: f32) -> craft_pptx::text::RunProps {
+    fn run_props(ex: &mut Exporter, run: Option<&Run>, size: f64, k: f64, opacity: f32) -> waraq_pptx::text::RunProps {
         let shifted = run.is_some_and(|r| r.y.abs() > 0.01 && r.size > 0.0);
         let actual_size = if shifted { size * 1.5 } else { size };
-        let mut props = craft_pptx::text::RunProps { size: Some(actual_size * k), lang: Some("en-US".into()), ..Default::default() };
+        let mut props = waraq_pptx::text::RunProps { size: Some(actual_size * k), lang: Some("en-US".into()), ..Default::default() };
         let Some(run) = run else { return props };
         let font = ex.fonts.use_face(run.face);
         props.font = Some(font.family.clone());
@@ -425,29 +425,29 @@ pub(crate) fn model_body(ex: &mut Exporter, seg: &Segment, k: f64, opacity: f32,
                 props.underline = Some("sng".into());
             }
             if style.strikethrough {
-                props.strike = Some(craft_pptx::text::Strike::Single);
+                props.strike = Some(waraq_pptx::text::Strike::Single);
             }
-            props.fill = Some(color(ex, &style.fill, style.fill_tint, opacity).map_or(craft_pptx::Fill::None, craft_pptx::Fill::solid));
-            if style.stroke != designcraft_color::swatch::NONE
+            props.fill = Some(color(ex, &style.fill, style.fill_tint, opacity).map_or(waraq_pptx::Fill::None, waraq_pptx::Fill::solid));
+            if style.stroke != designwaraq_color::swatch::NONE
                 && style.stroke_weight > 0.0
                 && let Some(color) = color(ex, &style.stroke, style.stroke_tint, opacity)
             {
-                props.outline = Some(craft_pptx::Line::solid(color, style.stroke_weight * k));
+                props.outline = Some(waraq_pptx::Line::solid(color, style.stroke_weight * k));
             }
         }
         props
     }
 
     let [left, top, right, bottom] = insets;
-    let mut model = craft_pptx::TextBody {
-        body: craft_pptx::text::BodyProps {
+    let mut model = waraq_pptx::TextBody {
+        body: waraq_pptx::text::BodyProps {
             inset_l: Some(left * k),
             inset_t: Some(top * k),
             inset_r: Some(right * k),
             inset_b: Some(bottom * k),
-            anchor: Some(craft_pptx::text::Anchor::Top),
+            anchor: Some(waraq_pptx::text::Anchor::Top),
             wrap: Some(false),
-            autofit: Some(craft_pptx::text::AutoFit::None),
+            autofit: Some(waraq_pptx::text::AutoFit::None),
             rtl_col: Some(false),
             ..Default::default()
         },
@@ -468,19 +468,19 @@ pub(crate) fn model_body(ex: &mut Exporter, seg: &Segment, k: f64, opacity: f32,
             }
         }
         let align = match align_of(seg, lines) {
-            "ctr" => craft_pptx::text::Align::Center,
-            "r" => craft_pptx::text::Align::Right,
-            _ => craft_pptx::text::Align::Left,
+            "ctr" => waraq_pptx::text::Align::Center,
+            "r" => waraq_pptx::text::Align::Right,
+            _ => waraq_pptx::text::Align::Left,
         };
-        let mut paragraph = craft_pptx::text::Paragraph {
-            props: craft_pptx::text::ParaProps {
+        let mut paragraph = waraq_pptx::text::Paragraph {
+            props: waraq_pptx::text::ParaProps {
                 align: Some(align),
-                line_spacing: Some(craft_pptx::text::Spacing::Pct(height / (first.size * SINGLE))),
+                line_spacing: Some(waraq_pptx::text::Spacing::Pct(height / (first.size * SINGLE))),
                 ..Default::default()
             },
             ..Default::default()
         };
-        if align == craft_pptx::text::Align::Left {
+        if align == waraq_pptx::text::Align::Left {
             let rest = lines.get(1).map_or(first.start, |line| line.start) - seg.x0;
             let indent = first.start - seg.x0 - rest;
             if rest.abs() > 0.005 {
@@ -494,7 +494,7 @@ pub(crate) fn model_body(ex: &mut Exporter, seg: &Segment, k: f64, opacity: f32,
             let natural = (1.0 - BASELINE_IN_LINE) * previous_height + BASELINE_IN_LINE * height;
             let before = first.baseline - previous_baseline - natural;
             if before > 0.005 {
-                paragraph.props.space_before = Some(craft_pptx::text::Spacing::Pts(before * k));
+                paragraph.props.space_before = Some(waraq_pptx::text::Spacing::Pts(before * k));
             }
         }
         let mut tabs: Vec<f64> = lines.iter().flat_map(|line| line.tabs.iter().copied()).collect();
@@ -502,28 +502,28 @@ pub(crate) fn model_body(ex: &mut Exporter, seg: &Segment, k: f64, opacity: f32,
         tabs.dedup_by(|a, b| (*a - *b).abs() < 0.01);
         if !tabs.is_empty() {
             paragraph.props.tabs =
-                Some(tabs.into_iter().map(|position| craft_pptx::text::TabStop { pos: (position - seg.x0) * k, align: "l".into() }).collect());
+                Some(tabs.into_iter().map(|position| waraq_pptx::text::TabStop { pos: (position - seg.x0) * k, align: "l".into() }).collect());
         }
         for (line_index, line) in lines.iter().enumerate() {
             if line_index > 0 {
-                paragraph.runs.push(craft_pptx::text::Run {
+                paragraph.runs.push(waraq_pptx::text::Run {
                     text: String::new(),
                     props: run_props(ex, line.runs.first(), line.size, k, opacity),
-                    kind: craft_pptx::text::RunKind::Break,
+                    kind: waraq_pptx::text::RunKind::Break,
                 });
             }
             let n_runs = line.runs.len();
             for (run_index, run) in line.runs.iter().enumerate() {
                 let tail = if run_index + 1 == n_runs
                     && line.trailing_space
-                    && align == craft_pptx::text::Align::Left
+                    && align == waraq_pptx::text::Align::Left
                     && !run.text.ends_with(char::is_whitespace)
                 {
                     " "
                 } else {
                     ""
                 };
-                paragraph.runs.push(craft_pptx::text::Run::with(format!("{}{tail}", run.text), run_props(ex, Some(run), run.size, k, opacity)));
+                paragraph.runs.push(waraq_pptx::text::Run::with(format!("{}{tail}", run.text), run_props(ex, Some(run), run.size, k, opacity)));
             }
         }
         paragraph.end_props = run_props(ex, last.runs.last(), last.size, k, opacity);
@@ -559,7 +559,7 @@ fn reflow_model(
     k: f64,
     opacity: f32,
     vertical: bool,
-) -> craft_pptx::TextBody {
+) -> waraq_pptx::TextBody {
     let mut lines: Vec<OutLine> = Vec::new();
     let mut by_para: std::collections::BTreeMap<usize, Vec<&Line>> = std::collections::BTreeMap::new();
     for line in &ft.lines {
@@ -610,12 +610,12 @@ fn reflow_model(
     body.body.wrap = Some(true);
     body.body.columns = Some(u32::try_from(ft.columns.len().max(1)).unwrap_or(u32::MAX));
     body.body.col_spacing = Some(tfr.options.gutter * k);
-    body.body.vert = vertical.then_some(craft_pptx::text::TextDir::EaVertical);
+    body.body.vert = vertical.then_some(waraq_pptx::text::TextDir::EaVertical);
     body.body.anchor = Some(match tfr.options.vertical_justification {
-        designcraft_doc::VerticalJustification::Top => craft_pptx::text::Anchor::Top,
-        designcraft_doc::VerticalJustification::Center => craft_pptx::text::Anchor::Middle,
-        designcraft_doc::VerticalJustification::Bottom => craft_pptx::text::Anchor::Bottom,
-        designcraft_doc::VerticalJustification::Justify => craft_pptx::text::Anchor::Justified,
+        designwaraq_doc::VerticalJustification::Top => waraq_pptx::text::Anchor::Top,
+        designwaraq_doc::VerticalJustification::Center => waraq_pptx::text::Anchor::Middle,
+        designwaraq_doc::VerticalJustification::Bottom => waraq_pptx::text::Anchor::Bottom,
+        designwaraq_doc::VerticalJustification::Justify => waraq_pptx::text::Anchor::Justified,
     });
     for paragraph in &mut body.paragraphs {
         for run in &mut paragraph.runs {

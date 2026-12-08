@@ -73,7 +73,7 @@ fn object_style_form_makes_a_style_from_the_selection_and_edits_its_options() {
     assert!(h.state().ui.dialog.is_none());
     let name = "Rounded Corner Image, White Stroke";
     let doc = |h: &egui_kittest::Harness<'static, DesignApp>| h.state().session.active().unwrap().doc.clone();
-    let item = |h: &egui_kittest::Harness<'static, DesignApp>, id: u64| doc(h).item(designcraft_doc::ItemId(id)).unwrap().clone();
+    let item = |h: &egui_kittest::Harness<'static, DesignApp>, id: u64| doc(h).item(designwaraq_doc::ItemId(id)).unwrap().clone();
     assert_eq!(item(&h, a).object_style, name, "applied to the selection");
     let os = doc(&h).styles.object_style(name).cloned().unwrap();
     assert!(os.corners.is_some() && os.effects.as_ref().unwrap().drop_shadow.on && os.stroke.as_ref().unwrap().weight == 2.5);
@@ -126,10 +126,10 @@ fn object_style_form_nests_a_paragraph_style_and_sets_text_frame_options() {
     let doc = |h: &egui_kittest::Harness<'static, DesignApp>| h.state().session.active().unwrap().doc.clone();
     let story = |h: &egui_kittest::Harness<'static, DesignApp>| {
         let d = doc(h);
-        let sid = d.item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().story;
+        let sid = d.item(designwaraq_doc::ItemId(id)).unwrap().text_frame().unwrap().story;
         d.story(sid).unwrap().clone()
     };
-    assert_eq!(doc(&h).item(designcraft_doc::ItemId(id)).unwrap().object_style, "Text Box Drop Cap");
+    assert_eq!(doc(&h).item(designwaraq_doc::ItemId(id)).unwrap().object_style, "Text Box Drop Cap");
     assert_eq!(story(&h).paras[0].style, "Drop Cap First Paragraph", "the frame's text takes the nested style");
     st(&mut h).run("type.fillWithPlaceholder", json!({"frame": id})).unwrap();
     assert!(story(&h).paras.iter().all(|p| p.style == "Drop Cap First Paragraph"));
@@ -150,7 +150,7 @@ fn object_style_form_nests_a_paragraph_style_and_sets_text_frame_options() {
     }
     ok(&mut h);
     assert!(h.state().ui.dialog.is_none());
-    let o = doc(&h).item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().options.clone();
+    let o = doc(&h).item(designwaraq_doc::ItemId(id)).unwrap().text_frame().unwrap().options.clone();
     assert_eq!((o.columns, o.inset), (2, [4.0; 4]));
     let os = doc(&h).styles.object_style("Text Box Drop Cap").cloned().unwrap();
     assert_eq!((os.paragraph_style.as_deref(), os.text_frame.map(|t| t.columns)), (Some("Drop Cap First Paragraph"), Some(2)));

@@ -2,7 +2,7 @@
 
 > **Generated:** summary by `cargo xtask parity` from the rows below; rows last re-scored 2026-10-04, summary unchanged since (checked 2026-10-10) · **Target:** Adobe InDesign 2026
 
-This is the **presence** checklist: does each InDesign feature exist in DesignCraft? It answers
+This is the **presence** checklist: does each InDesign feature exist in DesignWaraq? It answers
 the feature-breadth question only. Depth, fidelity and readiness for real work are assessed in
 [target-app-parity.md](target-app-parity.md); individual shortfalls are in [gaps.md](gaps.md).
 Formerly `docs/parity.md`.
@@ -11,7 +11,7 @@ Edit a row's status, then run `cargo xtask parity` to regenerate the summary; do
 summary by hand. Each row of the InDesign feature catalogue is scored **D** (done), **P** (partial: works but lacks options or UI) or **M** (missing), weighted by priority (**P0** core = 3, **P1** = 2, **P2** = 1). Out-of-scope rows (Adobe cloud services, plug-ins, Typekit, Flash) are excluded.
 
 Caveat (2026-10-10 review): rows were graded by the agents that built the features, at a coarse
-grain. A measured match of InDesign 21.6's own menu dump against DesignCraft's labels finds 69%
+grain. A measured match of InDesign 21.6's own menu dump against DesignWaraq's labels finds 69%
 of in-scope menu items (75% against the documented menu tree) (see [target-app-parity.md](target-app-parity.md)), so read 99% as an upper
 bound.
 
@@ -48,7 +48,7 @@ bound.
 
 Open P0 items: Vector/page formats (PDF/AI/SVG/EPS place), Export to PDF (print).
 
-**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): 0 yes, 0 no (window 0, os 0, engine-gap 0), 0 partial, 277 unknown.** The rows name no command ids yet, so none can be `yes`. A row may add a fifth `Headless` cell, `no (<reach>)` or `partial (<reach>)` with a reach of `window`, `os` or `engine-gap`; a row without one is `unknown`.
+**Headless ([RFC-0052](https://github.com/waraq-apps/waraq-contrib/blob/main/rfcs/0052-headless-reach.md)): 0 yes, 0 no (window 0, os 0, engine-gap 0), 0 partial, 277 unknown.** The rows name no command ids yet, so none can be `yes`. A row may add a fifth `Headless` cell, `no (<reach>)` or `partial (<reach>)` with a reach of `window`, `os` or `engine-gap`; a row without one is `unknown`.
 
 ## Rows
 

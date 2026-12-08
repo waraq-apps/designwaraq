@@ -57,7 +57,7 @@ fn tags_editable(ui: &egui::Ui) -> bool {
     if ui.is_sizing_pass() {
         return false;
     }
-    if craft_ui_widgets::runtime::measure::active(ui.ctx()) {
+    if waraq_ui_widgets::runtime::measure::active(ui.ctx()) {
         return false;
     }
     ui.is_enabled()
@@ -87,21 +87,21 @@ fn tags_targets(app: &DesignApp) -> String {
         .unwrap_or_default()
 }
 
-/// Hyperlinks, Bookmarks, Articles and Tags on the craft framework, drawn with framework components only. Ids are
+/// Hyperlinks, Bookmarks, Articles and Tags on the waraq framework, drawn with framework components only. Ids are
 /// scoped by the document state, so a press held over one document's control never lands on another's.
 mod framework {
     use super::{TagsWorkflowDraft, ask_then_run, dest_text, tags_editable, tags_identity, tags_targets};
     use crate::DesignApp;
-    use craft_theme::ControlSize;
-    use craft_theme::Srgba;
-    use craft_ui_widgets::buttons::{Button, Link};
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Icon, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::primitives::{HAlign, IconSpec, Wrap};
-    use craft_ui_widgets::style::{TypeRole, Variant};
-    use craft_ui_widgets::text::TextField;
+    use waraq_theme::ControlSize;
+    use waraq_theme::Srgba;
+    use waraq_ui_widgets::buttons::{Button, Link};
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Icon, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::primitives::{HAlign, IconSpec, Wrap};
+    use waraq_ui_widgets::style::{TypeRole, Variant};
+    use waraq_ui_widgets::text::TextField;
     use serde_json::{Value, json};
 
     /// Commands a pass collected, run once it is drawn.
@@ -538,7 +538,7 @@ impl InteractiveFields {
         if ui.is_sizing_pass() {
             return false;
         }
-        if craft_ui_widgets::runtime::measure::active(ui.ctx()) {
+        if waraq_ui_widgets::runtime::measure::active(ui.ctx()) {
             return false;
         }
         ui.is_enabled()
@@ -579,22 +579,22 @@ pub fn buttons(app: &mut DesignApp, ui: &mut egui::Ui) {
 }
 
 /// Liquid page rules in InDesign's order, with their menu labels.
-pub const LIQUID_RULES: [(designcraft_doc::LiquidRule, &str); 5] = [
-    (designcraft_doc::LiquidRule::Off, "Off"),
-    (designcraft_doc::LiquidRule::Scale, "Scale"),
-    (designcraft_doc::LiquidRule::ReCenter, "Re-center"),
-    (designcraft_doc::LiquidRule::ObjectBased, "Object-based"),
-    (designcraft_doc::LiquidRule::GuideBased, "Guide-based"),
+pub const LIQUID_RULES: [(designwaraq_doc::LiquidRule, &str); 5] = [
+    (designwaraq_doc::LiquidRule::Off, "Off"),
+    (designwaraq_doc::LiquidRule::Scale, "Scale"),
+    (designwaraq_doc::LiquidRule::ReCenter, "Re-center"),
+    (designwaraq_doc::LiquidRule::ObjectBased, "Object-based"),
+    (designwaraq_doc::LiquidRule::GuideBased, "Guide-based"),
 ];
 
 /// A liquid page rule's menu label.
-pub fn liquid_rule_label(rule: designcraft_doc::LiquidRule) -> &'static str {
+pub fn liquid_rule_label(rule: designwaraq_doc::LiquidRule) -> &'static str {
     LIQUID_RULES.iter().find(|(r, _)| *r == rule).map_or("Off", |(_, l)| l)
 }
 
 /// Whether page `abs` follows the object-based rule (its own, or its parent page's).
-fn object_based(d: &designcraft_doc::Document, abs: usize) -> bool {
-    use designcraft_doc::LiquidRule as L;
+fn object_based(d: &designwaraq_doc::Document, abs: usize) -> bool {
+    use designwaraq_doc::LiquidRule as L;
     let Some((si, pi)) = d.page_loc(abs) else { return false };
     match d.spreads[si].pages[pi].liquid {
         L::ObjectBased => true,
@@ -663,7 +663,7 @@ mod liquid_panel_tests {
 
     #[test]
     fn object_constraints_set_the_selected_objects_pins_and_resizing() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("frame.create", json!({"rect": [100, 100, 200, 200]})).unwrap()["id"].as_u64().unwrap();
         let ctx = egui::Context::default();
@@ -682,7 +682,7 @@ mod liquid_panel_tests {
             app,
         );
         h.run_steps(3);
-        let l = |h: &Harness<'_, DesignApp>| h.state().session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().liquid;
+        let l = |h: &Harness<'_, DesignApp>| h.state().session.doc().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().liquid;
         // With the rule off the constraints don't apply.
         h.get_by_label("Right").click();
         h.run_steps(2);
@@ -703,13 +703,13 @@ mod liquid_panel_tests {
 mod ui223_interactive_actions_tests {
     use super::*;
     use crate::theme::Tokens;
-    use designcraft_doc::{HyperlinkDest, HyperlinkSource, ItemId, StoryId};
+    use designwaraq_doc::{HyperlinkDest, HyperlinkSource, ItemId, StoryId};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::sync::Arc;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Interactive", "pages": 3})).unwrap();
         app.canvas_rect = Some(egui::Rect::from_min_size(egui::pos2(500.0, 0.0), egui::vec2(600.0, 700.0)));
         app
@@ -725,7 +725,7 @@ mod ui223_interactive_actions_tests {
 
     /// A real installed Arabic face is an explicit native fixture precondition, not an OS
     /// package install or a synthetic glyph map. The app's current SYSTEM_UI_FONTS list lacks
-    /// Arab without optional CRAFT_FONTS; retain all its current definitions and add this face
+    /// Arab without optional WARAQ_FONTS; retain all its current definitions and add this face
     /// using the app's existing FontDb and baseline-aware fallback API.
     fn install_arabic_fixture(ctx: &egui::Context, language: &str) {
         #[cfg(target_os = "macos")]
@@ -734,7 +734,7 @@ mod ui223_interactive_actions_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -757,7 +757,7 @@ mod ui223_interactive_actions_tests {
             "Add",
             "Add the selection",
         ] {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| designwaraq_fonts::is_rtl(*c) && c.is_alphabetic()) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
@@ -796,7 +796,7 @@ mod ui223_interactive_actions_tests {
                 }
                 let parent = ui.max_rect();
                 ui.data_mut(|data| data.insert_temp(region().with("actual_parent"), parent));
-                let _ = craft_ui_widgets::runtime::inspect::record(ui, region(), |ui| panel(app, ui));
+                let _ = waraq_ui_widgets::runtime::inspect::record(ui, region(), |ui| panel(app, ui));
             },
             app,
         );
@@ -857,8 +857,8 @@ mod ui223_interactive_actions_tests {
         idle(h, 2);
     }
 
-    fn sdk_button(h: &Harness<'_, DesignApp>, label: &str) -> craft_ui_widgets::runtime::inspect::Element {
-        craft_ui_widgets::runtime::inspect::recorded(&h.ctx, region())
+    fn sdk_button(h: &Harness<'_, DesignApp>, label: &str) -> waraq_ui_widgets::runtime::inspect::Element {
+        waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, region())
             .unwrap()
             .elements
             .iter()
@@ -867,9 +867,9 @@ mod ui223_interactive_actions_tests {
             .clone()
     }
 
-    fn export_checkbox(h: &Harness<'_, DesignApp>, name: &str) -> craft_ui_widgets::runtime::inspect::Element {
+    fn export_checkbox(h: &Harness<'_, DesignApp>, name: &str) -> waraq_ui_widgets::runtime::inspect::Element {
         let y = h.get_by_label(name).rect().center().y;
-        craft_ui_widgets::runtime::inspect::recorded(&h.ctx, region())
+        waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, region())
             .unwrap()
             .elements
             .iter()
@@ -1153,9 +1153,9 @@ mod ui223_interactive_actions_tests {
         }
     }
 
-    fn compact_row_button(h: &Harness<'_, DesignApp>, row: &str, caption: &str, standard: &str) -> craft_ui_widgets::runtime::inspect::Element {
+    fn compact_row_button(h: &Harness<'_, DesignApp>, row: &str, caption: &str, standard: &str) -> waraq_ui_widgets::runtime::inspect::Element {
         let y = h.get_by_label(row).rect().center().y;
-        let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, region()).unwrap();
+        let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, region()).unwrap();
         let button = record
             .elements
             .iter()
@@ -1202,7 +1202,7 @@ mod ui223_interactive_actions_tests {
             compact_pointer(&mut h, original.rect, true);
             // In-memory host fixture: a new DocState preserves all item/hyperlink ids. With
             // preserve_uid it models Revert's documented uid retention and fresh epoch, without disk IO.
-            let mut replacement = designcraft_engine::DocState::new(document, None);
+            let mut replacement = designwaraq_engine::DocState::new(document, None);
             if preserve_uid {
                 replacement.uid = original_document.0;
                 *h.state_mut().session.active_mut().unwrap() = replacement;
@@ -1326,12 +1326,12 @@ mod ui223_interactive_actions_tests {
 
     #[test]
     fn public_control_size_reaches_existing_component_builders() {
-        use craft_theme::ControlSize;
-        use craft_ui_widgets::buttons::Button;
-        use craft_ui_widgets::choice::Checkbox;
-        use craft_ui_widgets::contract::{Bind, Props as _};
-        use craft_ui_widgets::style::Variant;
-        use craft_ui_widgets::text::TextField;
+        use waraq_theme::ControlSize;
+        use waraq_ui_widgets::buttons::Button;
+        use waraq_ui_widgets::choice::Checkbox;
+        use waraq_ui_widgets::contract::{Bind, Props as _};
+        use waraq_ui_widgets::style::Variant;
+        use waraq_ui_widgets::text::TextField;
 
         // Both named roles must be the exact enum already accepted by Props::size, not a copy.
         let _small = Button::new("Small toolbar action").painted("+").variant(Variant::GHOST).size(ControlSize::Sm);
@@ -1346,8 +1346,8 @@ mod ui223_interactive_actions_tests {
 mod ui223_object_states_forms_tests {
     use super::*;
     use crate::theme::Tokens;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{ButtonAction, FieldKind, FormField, ItemId};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::{ButtonAction, FieldKind, FormField, ItemId};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::collections::HashSet;
@@ -1362,7 +1362,7 @@ mod ui223_object_states_forms_tests {
         measuring: bool,
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Interactive workflow", "pages": 3})).unwrap();
         app.canvas_rect = Some(egui::Rect::from_min_size(egui::pos2(500.0, 0.0), egui::vec2(500.0, 700.0)));
         app
@@ -1395,7 +1395,7 @@ mod ui223_object_states_forms_tests {
                         // A host measures a panel's content in an invisible sizing pass, as the framework's own hosts
                         // (testing::layout::body) do.
                         let sizing = egui::UiBuilder::new().max_rect(ui.available_rect_before_wrap()).sizing_pass().invisible();
-                        craft_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
+                        waraq_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
                     } else {
                         render(ui);
                     }
@@ -1955,7 +1955,7 @@ mod ui223_object_states_forms_tests {
             let state = h.state().app.session.active().unwrap();
             let identity = (state.uid, state.identity_epoch);
             let document = (*state.doc).clone();
-            let mut replacement = designcraft_engine::DocState::new(document, None);
+            let mut replacement = designwaraq_engine::DocState::new(document, None);
             replacement.selection.items = vec![id];
             if preserve_uid {
                 replacement.uid = identity.0;
@@ -1990,7 +1990,7 @@ mod ui223_object_states_forms_tests {
         let held = node(&h, "Button", "Release to Objects");
         pointer(&mut h, held.rect, true);
         let state = h.state().app.session.active().unwrap();
-        let mut replacement = designcraft_engine::DocState::new((*state.doc).clone(), None);
+        let mut replacement = designwaraq_engine::DocState::new((*state.doc).clone(), None);
         replacement.uid = state.uid;
         replacement.selection.items = vec![gid];
         *h.state_mut().app.session.active_mut().unwrap() = replacement;
@@ -2103,8 +2103,8 @@ mod ui223_object_states_forms_tests {
 mod ui223_liquid_workflow_tests {
     use super::*;
     use crate::theme::Tokens;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Fitting, ItemId, LiquidRule, ObjectLiquid};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::{Fitting, ItemId, LiquidRule, ObjectLiquid};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::collections::HashSet;
@@ -2118,7 +2118,7 @@ mod ui223_liquid_workflow_tests {
         measuring: bool,
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Liquid workflow", "pages": 2, "facingPages": false})).unwrap();
         app.canvas_rect = Some(egui::Rect::from_min_size(egui::pos2(500.0, 0.0), egui::vec2(500.0, 700.0)));
         app
@@ -2141,7 +2141,7 @@ mod ui223_liquid_workflow_tests {
     fn constraints(app: &DesignApp, id: ItemId) -> Option<ObjectLiquid> {
         app.session.active().unwrap().doc.item(id).unwrap().liquid
     }
-    fn graphic(app: &DesignApp, id: ItemId) -> designcraft_doc::Graphic {
+    fn graphic(app: &DesignApp, id: ItemId) -> designwaraq_doc::Graphic {
         app.session.active().unwrap().doc.item(id).unwrap().graphic().unwrap().clone()
     }
     fn add_guide(app: &mut DesignApp, page: usize, orientation: &str, position: f64) {
@@ -2149,7 +2149,7 @@ mod ui223_liquid_workflow_tests {
         app.run("guide.add", json!({"spread": si, "page": pi, "orientation": orientation, "position": position})).unwrap();
         app.session.active_mut().unwrap().selection.page = Some(page);
     }
-    fn guide(app: &DesignApp, page: usize, index: usize) -> designcraft_doc::Guide {
+    fn guide(app: &DesignApp, page: usize, index: usize) -> designwaraq_doc::Guide {
         let doc = &app.session.active().unwrap().doc;
         let (si, pi) = doc.page_loc(page).unwrap();
         doc.spreads[si].pages[pi].guides[index].clone()
@@ -2180,7 +2180,7 @@ mod ui223_liquid_workflow_tests {
                         // A host measures a panel's content in an invisible sizing pass, as the framework's own hosts
                         // (testing::layout::body) do.
                         let sizing = egui::UiBuilder::new().max_rect(ui.available_rect_before_wrap()).sizing_pass().invisible();
-                        craft_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
+                        waraq_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
                     } else {
                         render(ui);
                     }
@@ -2529,7 +2529,7 @@ mod ui223_liquid_workflow_tests {
             pointer(&mut h, held.rect, true);
             let state = h.state().app.session.active().unwrap();
             let identity = (state.uid, state.identity_epoch);
-            let mut replacement = designcraft_engine::DocState::new((*state.doc).clone(), None);
+            let mut replacement = designwaraq_engine::DocState::new((*state.doc).clone(), None);
             replacement.selection = state.selection.clone();
             if preserve_uid {
                 replacement.uid = identity.0;
@@ -2674,7 +2674,7 @@ mod ui223_liquid_workflow_tests {
 
     #[test]
     fn ui223_liquid_no_document_has_no_actions_and_new_document_recovers_normally() {
-        let app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let mut h = fixture(app);
         assert_eq!(h.query_all_by_label("Liquid Page Rule").count(), 0);
         // The notice is framework text; no control or action stands beside it.
@@ -2697,8 +2697,8 @@ mod ui223_liquid_workflow_tests {
 mod ui223_track_workflow_tests {
     use super::*;
     use crate::theme::Tokens;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::StoryId;
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::StoryId;
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::{collections::HashSet, sync::Arc};
@@ -2710,7 +2710,7 @@ mod ui223_track_workflow_tests {
         measuring: bool,
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages":1,"title":"Track workflow"})).unwrap();
         app
     }
@@ -2769,7 +2769,7 @@ mod ui223_track_workflow_tests {
                         // A host measures a panel's content in an invisible sizing pass, as the framework's own hosts
                         // (testing::layout::body) do.
                         let sizing = egui::UiBuilder::new().max_rect(ui.available_rect_before_wrap()).sizing_pass().invisible();
-                        craft_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
+                        waraq_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
                     } else {
                         render(ui);
                     }
@@ -2896,7 +2896,7 @@ mod ui223_track_workflow_tests {
         let (mut app, sid) = tracked();
         let changes = list(&mut app);
         let change = changes.iter().find(|c| c["kind"] == "deleted").unwrap().clone();
-        let protected = designcraft_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
+        let protected = designwaraq_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
         app.session.add_document(protected);
         app.session.set_active(0);
         app.after_engine();
@@ -2957,7 +2957,7 @@ mod ui223_track_workflow_tests {
             let second = frame(&mut app, "Second");
             app.run("text.select", json!({"story":second.0,"anchor":6,"focus":6})).unwrap();
             app.run("text.insert", json!({"text":" added"})).unwrap();
-            let protected = designcraft_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
+            let protected = designwaraq_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
             app.session.add_document(protected);
             app.session.set_active(0);
             app.after_engine();
@@ -3101,7 +3101,7 @@ mod ui223_track_workflow_tests {
             let old = h.state().app.session.active().unwrap();
             let identity = (old.uid, old.identity_epoch);
             let protected_doc = doc(&h.state().app);
-            let mut replacement = designcraft_engine::DocState::new((*old.doc).clone(), None);
+            let mut replacement = designwaraq_engine::DocState::new((*old.doc).clone(), None);
             replacement.selection = old.selection.clone();
             if preserve_uid {
                 replacement.uid = identity.0;
@@ -3167,7 +3167,7 @@ mod ui223_track_workflow_tests {
 
     #[test]
     fn ui223_track_no_document_is_empty_and_inert() {
-        let empty = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let empty = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let mut h = fixture(empty);
         assert_eq!(h.query_all_by_label("Track Changes in All Stories").count(), 0);
         assert!(h.state().controls.as_ref().unwrap().elements.is_empty());
@@ -3182,8 +3182,8 @@ mod ui223_track_workflow_tests {
 mod ui223_tags_xml_workflow_tests {
     use super::*;
     use crate::theme::Tokens;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{ItemId, StoryId};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::{ItemId, StoryId};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::{collections::HashSet, sync::Arc};
@@ -3203,7 +3203,7 @@ mod ui223_tags_xml_workflow_tests {
             write: Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string()))),
             ..Default::default()
         };
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), services);
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), services);
         app.run("file.new", json!({"pages": 1, "title": "Tags workflow"})).unwrap();
         app
     }
@@ -3282,7 +3282,7 @@ mod ui223_tags_xml_workflow_tests {
                         // A host measures a panel's content in an invisible sizing pass, as the framework's own hosts
                         // (testing::layout::body) do.
                         let sizing = egui::UiBuilder::new().max_rect(ui.available_rect_before_wrap()).sizing_pass().invisible();
-                        craft_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
+                        waraq_ui_widgets::runtime::measure::run(&ctx, || ui.scope_builder(sizing, |ui| render(ui)));
                     } else {
                         render(ui);
                     }
@@ -3833,7 +3833,7 @@ mod ui223_tags_xml_workflow_tests {
             pointer(&mut h, held.rect, true);
             let replacement = {
                 let old = h.state().app.session.active().unwrap();
-                let mut next = designcraft_engine::DocState::new((*old.doc).clone(), None);
+                let mut next = designwaraq_engine::DocState::new((*old.doc).clone(), None);
                 if same_uid {
                     next.uid = old.uid;
                     assert_ne!(next.identity_epoch, old.identity_epoch);

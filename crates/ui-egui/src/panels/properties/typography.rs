@@ -247,7 +247,7 @@ pub(crate) fn para_field_min(key: &str) -> f64 {
     if matches!(key, "firstLineIndent" | "lastLineIndent") { -10_000.0 } else { 0.0 }
 }
 
-/// The Character and Paragraph panels on the craft UI framework: every control a framework component over the engine commands.
+/// The Character and Paragraph panels on the waraq UI framework: every control a framework component over the engine commands.
 mod framework {
     use super::{
         Align, DIGIT_OPTIONS, DesignApp, FIELD_H, GRID_BUTTONS, PANEL_FIELD_W, PARA_ALIGNS, PARA_DECORATIONS, PARA_ROWS, ParagraphAction,
@@ -259,12 +259,12 @@ mod framework {
         letters_button, menu, number_field, swatch_select,
     };
     use crate::panels::properties::text::framework::{kerning_field, language_select};
-    use craft_behavior::EditEvent;
-    use craft_ui_widgets::buttons::IconButton;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
-    use craft_ui_widgets::controls::disclosure::Disclosure;
-    use craft_ui_widgets::primitives::IconSpec;
-    use craft_ui_widgets::value_drag::Slider;
+    use waraq_behavior::EditEvent;
+    use waraq_ui_widgets::buttons::IconButton;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::controls::disclosure::Disclosure;
+    use waraq_ui_widgets::primitives::IconSpec;
+    use waraq_ui_widgets::value_drag::Slider;
 
     /// The type sizes the Leading list offers.
     const LEADING_SIZES: &[f64] = &[6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 18.0, 21.0, 24.0, 30.0, 36.0, 48.0, 60.0, 72.0];
@@ -277,7 +277,7 @@ mod framework {
     /// A caption in its cell: one line, centred on the field beside it, cut with an ellipsis where the cell is too narrow
     /// (a cell narrower than its word would otherwise wrap the word and show only its first line).
     fn cell_label(ui: &mut egui::Ui, at: Option<egui::Rect>, text: &str) {
-        use craft_ui_widgets::display::{Elide, Text};
+        use waraq_ui_widgets::display::{Elide, Text};
         match at {
             Some(at) => {
                 Text::new(text.to_owned()).elide(Elide::End).show_at(ui, at);
@@ -416,7 +416,7 @@ mod framework {
         }
         let id = cid(ui, "opentype");
         let at = if beside { sub(b, strip, 0.0, b.width() - strip, 22.0) } else { sub(b, 0.0, 26.0, wanted.max(80.0), 22.0) };
-        let opentype = craft_ui_widgets::buttons::Button::new(tr("OpenType")).id(id).tooltip(tr("Show the Typography panel")).show_at(ui, at);
+        let opentype = waraq_ui_widgets::buttons::Button::new(tr("OpenType")).id(id).tooltip(tr("Show the Typography panel")).show_at(ui, at);
         if opentype.clicked() {
             show_typography_panel(app);
         }
@@ -500,7 +500,7 @@ mod framework {
         if axes.is_empty() {
             return;
         }
-        let base = designcraft_fonts::base_style(style).to_string();
+        let base = designwaraq_fonts::base_style(style).to_string();
         let face = db.face(family, style);
         let cur = |tag: &str, default: f32| face.coords.iter().find(|(t, _)| t == tag.as_bytes()).map_or(default, |c| c.1);
         let mut values: Vec<(String, f32)> = axes.iter().map(|a| (a.0.clone(), cur(&a.0, a.3))).collect();
@@ -587,7 +587,7 @@ mod framework {
             .id(id)
             .label(tr("Paragraph"))
             .tooltip(tr("Paragraph"))
-            .popup(craft_ui_widgets::contract::PopupKind::Menu)
+            .popup(waraq_ui_widgets::contract::PopupKind::Menu)
             .show_at(ui, sub(b, fw - 20.0, 0.0, 20.0, 21.0));
         paragraph_menu(app, ui, &opener, &p);
         // Paragraph Direction, right after alignment, under Show Right-to-Left Features or for a right-to-left
@@ -636,8 +636,8 @@ mod framework {
             let _ = app.run("type.para", json!({"attrs": {"sameParaStyleSpacing": v}}));
         }
         for (right, artwork, tip, key, max) in [
-            (false, "drop-lines", "Drop Cap Number of Lines", "dropCapLines", designcraft_compose::MAX_DROP_CAP_LINES),
-            (true, "drop-chars", "Drop Cap One or More Characters", "dropCapChars", designcraft_compose::MAX_DROP_CAP_CHARS),
+            (false, "drop-lines", "Drop Cap Number of Lines", "dropCapLines", designwaraq_compose::MAX_DROP_CAP_LINES),
+            (true, "drop-chars", "Drop Cap One or More Characters", "dropCapChars", designwaraq_compose::MAX_DROP_CAP_CHARS),
         ] {
             let (icon_at, field_at) = at(right, 4.0 * row);
             let id = cid(ui, key);
@@ -692,7 +692,7 @@ mod framework {
     }
 
     /// The Paragraph panel menu hung from `opener`, its rows those of [`paragraph_menu_rows`].
-    fn paragraph_menu(app: &mut DesignApp, ui: &mut Ui, opener: &craft_ui_widgets::buttons::ButtonOutput, p: &Value) {
+    fn paragraph_menu(app: &mut DesignApp, ui: &mut Ui, opener: &waraq_ui_widgets::buttons::ButtonOutput, p: &Value) {
         let lang = app.ui.language.clone();
         let groups = paragraph_menu_rows(app, p);
         let labels: Vec<Vec<String>> = groups.iter().map(|g| g.iter().map(|r| crate::i18n::tr(&lang, r.label).to_owned()).collect()).collect();

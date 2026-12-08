@@ -14,7 +14,7 @@
 
 use std::rc::Rc;
 
-use designcraft_doc::{CharRun, ListCounter, Story, VerticalJustification};
+use designwaraq_doc::{CharRun, ListCounter, Story, VerticalJustification};
 
 use crate::{Above, Band, ComposeOptions, ComposedStory, Cursor, FrameSpec, Line, ParaInfo, RunStyle, Snapshot};
 
@@ -497,9 +497,9 @@ impl<'a> Pass<'a> {
 
 #[cfg(test)]
 mod tests {
-    use designcraft_doc::build::NewDocument;
-    use designcraft_doc::{Align, Document, ItemId, ListType, ParaFormat, SpreadRef, StartParagraph, Story, StoryId, VerticalJustification};
-    use designcraft_geom::Rect;
+    use designwaraq_doc::build::NewDocument;
+    use designwaraq_doc::{Align, Document, ItemId, ListType, ParaFormat, SpreadRef, StartParagraph, Story, StoryId, VerticalJustification};
+    use designwaraq_geom::Rect;
 
     use super::SHAPED;
     use crate::Cache;
@@ -511,7 +511,7 @@ mod tests {
     fn threaded(paras: usize, frames: usize) -> (Document, StoryId, Vec<ItemId>) {
         // Reuse counts require stable font inputs: initial catalog publication legitimately
         // invalidates the whole composition. The integration regression covers that transition.
-        let _ = designcraft_fonts::FontDb::global().families();
+        let _ = designwaraq_fonts::FontDb::global().families();
         let mut d = Document::new(&NewDocument::default());
         let lid = d.default_layer();
         let text = (0..paras).map(|i| vec![SENTENCE; 2 + i % 4].join(" ")).collect::<Vec<_>>().join("\n");

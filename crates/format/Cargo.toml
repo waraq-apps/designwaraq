@@ -1,16 +1,16 @@
 [package]
-name = "designcraft-format"
+name = "designwaraq-format"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft native file format: zip with document.json and embedded assets; versioned"
+description = "DesignWaraq native file format: zip with document.json and embedded assets; versioned"
 
 [lints]
 workspace = true
 
 [dependencies]
-craft-designcraft-format = { workspace = true }
-designcraft-doc = { workspace = true }
+waraq-designwaraq-format = { workspace = true }
+designwaraq-doc = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

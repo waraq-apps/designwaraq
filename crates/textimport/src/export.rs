@@ -5,8 +5,8 @@
 //! become `#`. RTF also keeps fonts, size, bold/italic, underline, strikethrough,
 //! superscript/subscript, alignment, indents and paragraph spacing.
 
-use designcraft_doc::story::{FORCED_LINE_BREAK, NEXT_PAGE_NUMBER, PAGE_NUMBER, PREV_PAGE_NUMBER, TABLE_ANCHOR};
-use designcraft_doc::{Align, Document, Position, Story};
+use designwaraq_doc::story::{FORCED_LINE_BREAK, NEXT_PAGE_NUMBER, PAGE_NUMBER, PREV_PAGE_NUMBER, TABLE_ANCHOR};
+use designwaraq_doc::{Align, Document, Position, Story};
 
 /// Characters of a run as plain text (`None`: dropped).
 fn plain_char(c: char) -> Option<&'static str> {
@@ -67,21 +67,21 @@ fn twips(pt: f64) -> i32 {
 pub fn rtf(doc: &Document, story: &Story) -> String {
     let styles = &doc.styles;
     let all_runs: Vec<_> = story.runs().collect();
-    let mut neutral = craft_rtf::Document::default();
+    let mut neutral = waraq_rtf::Document::default();
     for (i, r) in story.para_ranges().into_iter().enumerate() {
         let pf = story.paras.get(i).cloned().unwrap_or_default();
         let (pp, base) = styles.resolve_para(&pf);
-        let mut para = craft_rtf::Para {
+        let mut para = waraq_rtf::Para {
             left_indent: twips(pp.left_indent),
             right_indent: twips(pp.right_indent),
             first_line_indent: twips(pp.first_line_indent),
             space_before: twips(pp.space_before),
             space_after: twips(pp.space_after),
             align: Some(match pp.align {
-                Align::Center => craft_rtf::Align::Center,
-                Align::Right => craft_rtf::Align::Right,
-                Align::Left => craft_rtf::Align::Left,
-                _ => craft_rtf::Align::Justified,
+                Align::Center => waraq_rtf::Align::Center,
+                Align::Right => waraq_rtf::Align::Right,
+                Align::Left => waraq_rtf::Align::Left,
+                _ => waraq_rtf::Align::Justified,
             }),
             ..Default::default()
         };
@@ -92,20 +92,20 @@ pub fn rtf(doc: &Document, story: &Story) -> String {
                 continue;
             }
             let cp = styles.resolve_char(&base, f);
-            if doc.conditions_hide(&cp.conditions) || cp.change == designcraft_doc::ChangeMark::Deleted {
+            if doc.conditions_hide(&cp.conditions) || cp.change == designwaraq_doc::ChangeMark::Deleted {
                 continue;
             }
             let style = cp.font_style.to_ascii_lowercase();
             let half_points = (cp.size * 2.0).round();
-            let fmt = craft_rtf::CharFmt {
+            let fmt = waraq_rtf::CharFmt {
                 bold: style.contains("bold") || style.contains("black") || style.contains("heavy") || style.contains("semibold"),
                 italic: style.contains("italic") || style.contains("oblique"),
                 underline: cp.underline,
                 strike: cp.strikethrough,
                 vert_align: match cp.position {
-                    Position::Superscript | Position::OtSuperscript => craft_rtf::VertAlign::Superscript,
-                    Position::Subscript | Position::OtSubscript => craft_rtf::VertAlign::Subscript,
-                    _ => craft_rtf::VertAlign::Baseline,
+                    Position::Superscript | Position::OtSuperscript => waraq_rtf::VertAlign::Superscript,
+                    Position::Subscript | Position::OtSubscript => waraq_rtf::VertAlign::Subscript,
+                    _ => waraq_rtf::VertAlign::Baseline,
                 },
                 half_points: (half_points.is_finite() && (1.0..=25_000.0).contains(&half_points)).then_some(half_points as u32),
                 color: None,
@@ -125,28 +125,28 @@ pub fn rtf(doc: &Document, story: &Story) -> String {
                 }
             }
             if !text.is_empty() {
-                para.runs.push(craft_rtf::Run { text, fmt });
+                para.runs.push(waraq_rtf::Run { text, fmt });
             }
         }
         if para.runs.is_empty() {
-            para.runs.push(craft_rtf::Run {
+            para.runs.push(waraq_rtf::Run {
                 text: String::new(),
-                fmt: craft_rtf::CharFmt {
+                fmt: waraq_rtf::CharFmt {
                     half_points: Some((base.size * 2.0).round().clamp(1.0, 25_000.0) as u32),
                     font: Some(base.font_family),
                     ..Default::default()
                 },
             });
         }
-        neutral.blocks.push(craft_rtf::Block::Para(para));
+        neutral.blocks.push(waraq_rtf::Block::Para(para));
     }
-    craft_rtf::write(&neutral, "Source Serif 4")
+    waraq_rtf::write(&neutral, "Source Serif 4")
 }
 
 #[cfg(test)]
 mod tests {
-    use designcraft_doc::build::NewDocument;
-    use designcraft_doc::{CharAttrs, ParaAttrs, StoryId};
+    use designwaraq_doc::build::NewDocument;
+    use designwaraq_doc::{CharAttrs, ParaAttrs, StoryId};
 
     use super::*;
 
@@ -176,8 +176,8 @@ mod tests {
     #[test]
     fn text_only_leaves_out_hidden_and_deleted_text() {
         let mut doc = Document::new(&NewDocument::default());
-        doc.conditions.push(designcraft_doc::Condition { name: "Secret".into(), color: [0, 0, 0], visible: false });
-        doc.styles_mut().paragraph.push(designcraft_doc::ParagraphStyle {
+        doc.conditions.push(designwaraq_doc::Condition { name: "Secret".into(), color: [0, 0, 0], visible: false });
+        doc.styles_mut().paragraph.push(designwaraq_doc::ParagraphStyle {
             name: "Hidden".into(),
             based_on: None,
             next_style: None,
@@ -189,10 +189,10 @@ mod tests {
         let h = st.text.find("hidden").unwrap();
         st.format_paras(h..h + 1, |p| p.style = "Hidden".into());
         let g = st.text.find(" gone").unwrap();
-        st.format_chars(g..g + 5, |f| f.over = CharAttrs { change: Some(designcraft_doc::ChangeMark::Deleted), ..Default::default() });
+        st.format_chars(g..g + 5, |f| f.over = CharAttrs { change: Some(designwaraq_doc::ChangeMark::Deleted), ..Default::default() });
         assert_eq!(plain_text(&doc, &st), "shown\r\n\r\nkept");
         let mut outer = Story::with_text(StoryId(2), &TABLE_ANCHOR.to_string(), Default::default());
-        let mut t = designcraft_doc::Table::new(7, 1, 1, 0, 0, 100.0);
+        let mut t = designwaraq_doc::Table::new(7, 1, 1, 0, 0, 100.0);
         t.cells[0].text = st.clone();
         outer.tables.insert(7, std::sync::Arc::new(t));
         outer.paras[0].table = Some(7);

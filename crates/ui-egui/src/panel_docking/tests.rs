@@ -3,13 +3,13 @@ use super::{
     close_visible, default_layout, dock_columns, icon_column, in_iconic_column, json, layout_of, modal_open, open_window_drops, set_iconic, showing,
     tab_group, valid, window_groups,
 };
-use craft_behavior::dock::StackEntry;
+use waraq_behavior::dock::StackEntry;
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::{Harness, kittest::NodeT as _, kittest::Queryable};
 
 fn app() -> DesignApp {
-    DesignApp::new(designcraft_engine::Session::new(), Default::default())
+    DesignApp::new(designwaraq_engine::Session::new(), Default::default())
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn on_title(row: Rect) -> Pos2 {
 
 /// Whether the framework's drag session carries the tab of `panel`.
 fn dragging_tab(ctx: &egui::Context, panel: &str) -> bool {
-    craft_ui::runtime::drag::active::<craft_ui::docking::PanelDrag>(ctx).is_some_and(|drag| drag.panel == craft_ui::docking::PanelKey::of(panel))
+    waraq_ui::runtime::drag::active::<waraq_ui::docking::PanelDrag>(ctx).is_some_and(|drag| drag.panel == waraq_ui::docking::PanelKey::of(panel))
 }
 
 #[test]
@@ -212,7 +212,7 @@ fn saved_workspace_restores_the_custom_tree_and_hidden_panel_placement() {
 /// Explicit offscreen evidence; this creates no native windows.
 #[test]
 fn capture_custom_panel_docking_visual_fixtures() {
-    let Some(directory) = std::env::var_os("CRAFT_UI_DOCKING_FIXTURES").map(std::path::PathBuf::from) else { return };
+    let Some(directory) = std::env::var_os("WARAQ_UI_DOCKING_FIXTURES").map(std::path::PathBuf::from) else { return };
     std::fs::create_dir_all(&directory).unwrap();
     for theme in crate::theme::Brightness::ALL {
         for width in [800.0, 1280.0] {
@@ -243,7 +243,7 @@ fn capture_custom_panel_docking_visual_fixtures() {
                 harness
                     .render()
                     .unwrap()
-                    .save(directory.join(format!("designcraft-shared-docking-{}-{language}-{width}-{scale}x.png", theme.id())))
+                    .save(directory.join(format!("designwaraq-shared-docking-{}-{language}-{width}-{scale}x.png", theme.id())))
                     .unwrap();
                 if language == "ar" {
                     let at = tab_rect(&harness, "swatches").center();
@@ -259,13 +259,13 @@ fn capture_custom_panel_docking_visual_fixtures() {
                         modifiers: Modifiers::NONE,
                     });
                     harness.run_steps(2);
-                    // The group's menu is the framework's (a craft overlay, not an egui popup): it is open when its rows are in
+                    // The group's menu is the framework's (a waraq overlay, not an egui popup): it is open when its rows are in
                     // the tree. They are the framework's rows now: Float, Move Panel To and Close, for the old Float Panel,
                     // Group with and Close Panel.
                     for action in ["Float", "Move Panel To", "Close"] {
                         assert!(harness.query_all_by_label(crate::i18n::tr("ar", action)).count() >= 1, "the menu lists {action}");
                     }
-                    harness.render().unwrap().save(directory.join(format!("designcraft-dock-context-{}-ar.png", theme.id()))).unwrap();
+                    harness.render().unwrap().save(directory.join(format!("designwaraq-dock-context-{}-ar.png", theme.id()))).unwrap();
                 }
             }
         }
@@ -395,7 +395,7 @@ fn populated_canvas_keeps_a_real_stroke_edit_after_floating_and_redocking() {
     app.run("object.fill", json!({"swatch":"C=100 M=0 Y=0 K=0"})).unwrap();
     app.run("object.stroke", json!({"weight":8})).unwrap();
     app.run("window.panel.float", json!({"panel":"stroke","x":40,"y":140,"width":310,"height":490})).unwrap();
-    let directory = std::env::var_os("CRAFT_UI_DOCKING_FIXTURES").map(std::path::PathBuf::from);
+    let directory = std::env::var_os("WARAQ_UI_DOCKING_FIXTURES").map(std::path::PathBuf::from);
     let builder = crate::test_window::builder().with_size(vec2(1280.0, 800.0));
     let builder = if directory.is_some() { builder.wgpu() } else { builder };
     let mut h = builder.build_ui_state(
@@ -415,18 +415,18 @@ fn populated_canvas_keeps_a_real_stroke_edit_after_floating_and_redocking() {
         h.run_steps(1);
     }
     h.run_steps(2);
-    assert_eq!(h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().stroke.join, designcraft_doc::Join::Bevel);
+    assert_eq!(h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().stroke.join, designwaraq_doc::Join::Bevel);
     if let Some(directory) = &directory {
         std::fs::create_dir_all(directory).unwrap();
-        h.render().unwrap().save(directory.join("designcraft-populated-stroke-floating.png")).unwrap();
+        h.render().unwrap().save(directory.join("designwaraq-populated-stroke-floating.png")).unwrap();
     }
     let from = tab_rect(&h, "stroke").center();
     let to = tab_rect(&h, "properties").center();
     drag(&mut h, from, to);
     assert!(h.state().ui.docking.as_ref().unwrap().floating.is_empty());
-    assert_eq!(h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().stroke.join, designcraft_doc::Join::Bevel);
+    assert_eq!(h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().stroke.join, designwaraq_doc::Join::Bevel);
     if let Some(directory) = &directory {
-        h.render().unwrap().save(directory.join("designcraft-populated-stroke-redocked.png")).unwrap();
+        h.render().unwrap().save(directory.join("designwaraq-populated-stroke-redocked.png")).unwrap();
     }
 }
 
@@ -801,7 +801,7 @@ fn a_tabs_context_menu_lists_indesigns_tab_commands_and_close_works() {
     let at = tab_rect(&h, "layers").center();
     click(&mut h, at, PointerButton::Secondary);
     // The group's menu is the framework's: Float, Move Panel To, Close and Close Tab Group (and Float Tab Group) in place
-    // of the old Float Panel, Group with, Close and Close Tab Group, with Minimize (DesignCraft's dock turns on
+    // of the old Float Panel, Group with, Close and Close Tab Group, with Minimize (DesignWaraq's dock turns on
     // `DockConfig::group_order_items`). Collapse to Icons is the column bar's menu (next test).
     for item in ["Close", "Close Tab Group", "Float", "Float Tab Group", "Move Panel To", "Minimize"] {
         assert!(shown(&h, item), "{item}");
@@ -982,7 +982,7 @@ fn floating_windows(app: &DesignApp) -> Vec<(Vec<(Vec<String>, usize)>, Rect)> {
 /// menu (both named "Pages Panel Menu"), the row, whether the menu's first rows show, the open layers and what can close
 /// the menu (a dialog, the journal), and the floating windows.
 fn pages_menu_diagnosis(h: &Harness<'static, DesignApp>, item: &str) -> String {
-    use craft_ui_widgets::runtime::overlay::{OpenFilter, any_open};
+    use waraq_ui_widgets::runtime::overlay::{OpenFilter, any_open};
     let app = h.state();
     format!(
         "named Pages Panel Menu {:?}; {item} {:?}; Insert Pages… shown {}; Duplicate Spread shown {}; a layer open {}; an egui popup open {}; \
@@ -1007,7 +1007,7 @@ fn tab_drag_diagnosis(h: &Harness<'static, crate::test_window::Window>, from: Po
     let app = &h.state().app;
     let tabs: Vec<(Option<String>, Rect, bool)> =
         h.query_all_by_role(Role::Tab).map(|node| (node.accesskit_node().label(), node.rect(), node.accesskit_node().is_hidden())).collect();
-    let drag = craft_ui::runtime::drag::active::<craft_ui::docking::PanelDrag>(&h.ctx).map(|drag| drag.panel);
+    let drag = waraq_ui::runtime::drag::active::<waraq_ui::docking::PanelDrag>(&h.ctx).map(|drag| drag.panel);
     format!(
         "pressed at {from:?}; tabs {tabs:?}; floating {:?}; panel drag {drag:?}; modal {}; an egui popup open {}; egui focus {:?}",
         floating_windows(app),
@@ -1233,7 +1233,7 @@ fn arrow_after_dragging_a_dock_divider_nudges_the_selection_not_the_dock() {
         .expect("the main dock column's divider");
     drag(&mut h, divider.center(), divider.center() - vec2(40.0, 0.0));
     let resized = h.state().ui.docking.clone().expect("the drag customizes the layout");
-    let bounds = |h: &Harness<'static, DesignApp>| h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().bounds();
+    let bounds = |h: &Harness<'static, DesignApp>| h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().bounds();
     let before = bounds(&h);
     h.event(Event::Key { key: egui::Key::ArrowRight, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
     h.run_steps(1);
@@ -1243,7 +1243,7 @@ fn arrow_after_dragging_a_dock_divider_nudges_the_selection_not_the_dock() {
     assert_eq!(h.state().ui.docking.as_ref(), Some(&resized), "the arrow doesn't resize the dock");
 }
 
-/// `window.panel.*` ids and DesignCraft's aliases go through the app's `DockCommand` layer over the framework's dock model.
+/// `window.panel.*` ids and DesignWaraq's aliases go through the app's `DockCommand` layer over the framework's dock model.
 #[test]
 fn shared_panel_commands_float_dock_and_reject_atomically() {
     let mut app = app();
@@ -1324,7 +1324,7 @@ fn shared_panel_commands_float_dock_and_reject_atomically() {
     }
 }
 
-/// A tab released over the canvas floats there (craft-ui: the protected canvas takes no tabs or
+/// A tab released over the canvas floats there (waraq-ui: the protected canvas takes no tabs or
 /// splits); a lone panel released in the window's left edge band makes a new dock there.
 #[test]
 fn tabs_dropped_on_the_canvas_float_and_at_the_far_edge_make_a_dock() {
@@ -1399,7 +1399,7 @@ fn a_canvas_click_leaves_an_open_flyout_open() {
     assert!(!saved.dock_auto_collapse, "the older key is not read");
 }
 
-/// Iconic columns paint DesignCraft's own panel icons: the dock reads each panel's artwork from its spec (the legacy
+/// Iconic columns paint DesignWaraq's own panel icons: the dock reads each panel's artwork from its spec (the legacy
 /// `DockContent::paint_icon`), and the artwork draws shapes in the colour it is given; a panel without an icon, the
 /// canvas, paints nothing.
 #[test]
@@ -1425,7 +1425,7 @@ fn panel_icons_are_painted_in_code() {
     assert_eq!(paint(CANVAS), (false, 0));
 }
 
-/// Every docking label in DesignCraft's wording is translated in the shared catalog's languages.
+/// Every docking label in DesignWaraq's wording is translated in the shared catalog's languages.
 #[test]
 fn docking_labels_are_translated() {
     for language in ["de", "fr", "es", "ja", "zh"] {
@@ -1435,7 +1435,7 @@ fn docking_labels_are_translated() {
     }
 }
 
-/// With DesignCraft's title bar under macOS's transparent one, a floating window saved in the
+/// With DesignWaraq's title bar under macOS's transparent one, a floating window saved in the
 /// title-bar strip is drawn below it, where its title bar can't move the app window.
 ///
 /// The dock area starts below the app bar in the whole window and the framework keeps a window inside its area, so this
@@ -1522,7 +1522,7 @@ fn dialogs_about_and_quick_apply_block_native_floating_windows() {
 #[allow(clippy::field_reassign_with_default, reason = "OsFile is non-exhaustive: it has no struct expression outside its crate")]
 fn a_document_dropped_on_a_floating_panel_window_opens() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("dropped.designcraft");
+    let path = dir.path().join("dropped.designwaraq");
     let mut saved = app();
     saved.run("file.new", json!({})).unwrap();
     saved.run("file.save", json!({"path": path})).unwrap();
@@ -1530,8 +1530,8 @@ fn a_document_dropped_on_a_floating_panel_window_opens() {
     let mut app = app();
     assert!(app.session.documents().is_empty());
     // The files the floating panel window's OS window reports dropped: the framework's `OsFile`, by path.
-    let mut file = craft_ui::runtime::drag::OsFile::default();
-    file.name = "dropped.designcraft".to_owned();
+    let mut file = waraq_ui::runtime::drag::OsFile::default();
+    file.name = "dropped.designwaraq".to_owned();
     file.path = Some(path.clone());
     open_window_drops(&mut app, &[file]);
     assert_eq!(app.session.documents().len(), 1, "the dropped document opens");

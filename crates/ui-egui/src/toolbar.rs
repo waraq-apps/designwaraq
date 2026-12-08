@@ -1,7 +1,7 @@
 //! The Tools panel (left): single or double column, tool groups with flyouts, fill/stroke proxy,
 //! screen mode buttons.
 
-use designcraft_tools::TOOL_GROUPS;
+use designwaraq_tools::TOOL_GROUPS;
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -62,8 +62,8 @@ pub(crate) fn apply_gradient(app: &mut DesignApp) -> Result<Value, String> {
         .ui
         .last_gradient
         .clone()
-        .filter(|s| designcraft_color::swatch::resolve_gradient(&st.doc.swatches, s).is_some())
-        .or_else(|| st.doc.swatches.iter().find(|w| matches!(w.value, designcraft_color::SwatchValue::Gradient { .. })).map(|w| w.name.clone()));
+        .filter(|s| designwaraq_color::swatch::resolve_gradient(&st.doc.swatches, s).is_some())
+        .or_else(|| st.doc.swatches.iter().find(|w| matches!(w.value, designwaraq_color::SwatchValue::Gradient { .. })).map(|w| w.name.clone()));
     let stroke = app.ui.stroke_front;
     if let Some(sw) = known {
         return crate::panels::apply_swatch(app, stroke, &sw, None);
@@ -91,9 +91,9 @@ pub(crate) fn apply_none(app: &mut DesignApp) -> Result<Value, String> {
 /// flyout rows show the chords while the app's keymap stays the one dispatcher of every key, and the board matches none
 /// of them. One catalog per language, built again with a new generation when the keymap's platform or the user's
 /// overrides change, so a rebound tool shows its new chord. `None` when the board refuses the rows (a repeated id).
-pub(crate) fn tool_catalog(lang: &str, keymap: &craft_keymap::Keymap) -> Option<craft_ui_widgets::runtime::commands::AppCatalog> {
-    use craft_ui::runtime::commands::Dispatch;
-    use craft_ui_widgets::runtime::commands::AppCatalog;
+pub(crate) fn tool_catalog(lang: &str, keymap: &waraq_keymap::Keymap) -> Option<waraq_ui_widgets::runtime::commands::AppCatalog> {
+    use waraq_ui::runtime::commands::Dispatch;
+    use waraq_ui_widgets::runtime::commands::AppCatalog;
     use std::hash::{Hash as _, Hasher as _};
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::{Mutex, PoisonError};
@@ -111,7 +111,7 @@ pub(crate) fn tool_catalog(lang: &str, keymap: &craft_keymap::Keymap) -> Option<
     if let Some((_, _, catalog)) = held.and_then(|at| catalogs.get(at)).filter(|(_, hash, _)| *hash == overrides) {
         return Some(catalog.clone());
     }
-    let defs: Vec<craft_keymap::CommandDef> = crate::keys::catalog()
+    let defs: Vec<waraq_keymap::CommandDef> = crate::keys::catalog()
         .iter()
         .filter_map(|def| {
             let tool = crate::keys::tool_of(&def.command)?;
@@ -150,20 +150,20 @@ mod framework {
     use crate::DesignApp;
     use crate::framework_transform::{self as kit, Artwork, MenuRow};
     use crate::theme::Tokens;
-    use craft_behavior::Mixed;
-    use craft_color_ui::ui::{Paint, PairWell, SwatchPair, Well};
-    use craft_theme::{ControlSize, Srgba};
-    use craft_ui_panels::docking::{DockGrid, DockSizes};
-    use craft_ui_panels::rails::{LastUsed, RailDensity, RailFooter, RailTool, ToolRail, ToolSlot};
-    use craft_ui_widgets::buttons::{ButtonOutput, IconButton};
-    use craft_ui_widgets::contract::{Bind, Pad, Props as _, Show as _, ShowContainer as _, Tracked, Trigger};
-    use craft_ui_widgets::display::Divider;
-    use craft_ui_widgets::layout::RowAlign;
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::primitives::{Glyph, IconSpec};
-    use craft_ui_widgets::style::UiTokens;
-    use designcraft_tools::{SPLIT_IN_TWO_COLUMNS, TOOL_GROUPS, ToolInfo};
+    use waraq_behavior::Mixed;
+    use waraq_color_ui::ui::{Paint, PairWell, SwatchPair, Well};
+    use waraq_theme::{ControlSize, Srgba};
+    use waraq_ui_panels::docking::{DockGrid, DockSizes};
+    use waraq_ui_panels::rails::{LastUsed, RailDensity, RailFooter, RailTool, ToolRail, ToolSlot};
+    use waraq_ui_widgets::buttons::{ButtonOutput, IconButton};
+    use waraq_ui_widgets::contract::{Bind, Pad, Props as _, Show as _, ShowContainer as _, Tracked, Trigger};
+    use waraq_ui_widgets::display::Divider;
+    use waraq_ui_widgets::layout::RowAlign;
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::primitives::{Glyph, IconSpec};
+    use waraq_ui_widgets::style::UiTokens;
+    use designwaraq_tools::{SPLIT_IN_TWO_COLUMNS, TOOL_GROUPS, ToolInfo};
     use egui::{Color32, Rect, Ui, vec2};
     use serde_json::{Value, json};
     use std::sync::OnceLock;
@@ -298,7 +298,7 @@ mod framework {
     }
 
     /// What an apply button paints: the colour applied last, a gradient, or None.
-    #[derive(craft_ui::contract::MemoProps)]
+    #[derive(waraq_ui::contract::MemoProps)]
     struct Apply {
         kind: u8,
         /// The colour applied last, `[r, g, b]`, when there is one.
@@ -351,12 +351,12 @@ mod framework {
     }
 
     /// What a well shows for swatch `name`: no paint for the None swatch, else its colour (see [`well_color`]).
-    fn paint_of(doc: Option<&designcraft_doc::Document>, name: &str) -> Paint {
-        if name == designcraft_color::swatch::NONE { Paint::None } else { Paint::Solid(well_color(doc, name)) }
+    fn paint_of(doc: Option<&designwaraq_doc::Document>, name: &str) -> Paint {
+        if name == designwaraq_color::swatch::NONE { Paint::None } else { Paint::Solid(well_color(doc, name)) }
     }
 
     /// The colour a swatch shows on a well: its colour, a gradient's first stop, or clear for None.
-    fn well_color(doc: Option<&designcraft_doc::Document>, name: &str) -> Srgba {
+    fn well_color(doc: Option<&designwaraq_doc::Document>, name: &str) -> Srgba {
         let (color, gradient) = doc.map_or((None, None), |d| crate::widgets::swatch_colors(d, name, 1.0));
         color
             .or(gradient.map(|(first, _)| first))
@@ -435,8 +435,8 @@ mod framework {
             // with the kind in front, and a menu of the three, in one column.
             let front_sw = if stroke_front { &stroke_sw } else { &fill_sw };
             let front_kind = match doc.as_ref() {
-                Some(_) if front_sw == designcraft_color::swatch::NONE => 2,
-                Some(d) if designcraft_color::swatch::resolve_gradient(&d.swatches, front_sw).is_some() => 1,
+                Some(_) if front_sw == designwaraq_color::swatch::NONE => 2,
+                Some(d) if designwaraq_color::swatch::resolve_gradient(&d.swatches, front_sw).is_some() => 1,
                 _ => 0,
             };
             let applies: [(&str, &str); 3] =
@@ -557,11 +557,11 @@ mod tests;
 #[cfg(test)]
 mod text_color_tests {
     use super::*;
-    use designcraft_doc::{ItemId, StoryId};
+    use designwaraq_doc::{ItemId, StoryId};
 
     #[test]
     fn integration_color_swap_preserves_each_run_and_frame() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let mut frames = vec![];
         let mut stories = vec![];
@@ -602,7 +602,7 @@ mod text_color_tests {
     #[test]
     fn integration_color_toolbar_picker_targets_selected_frame_text() {
         use egui_kittest::kittest::Queryable;
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect":[36,36,300,200],"content":"text","text":"hello"})).unwrap();
         app.run("selection.set", json!({"ids":[f["id"]]})).unwrap();
@@ -637,9 +637,9 @@ mod text_color_tests {
 #[cfg(test)]
 mod line_workflow_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Document, Item, ItemId, Shape};
-    use designcraft_geom::Point;
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::{Document, Item, ItemId, Shape};
+    use designwaraq_geom::Point;
     use egui::{Event, Key, Modifiers, PointerButton, Rect, UiBuilder, vec2};
     use egui_kittest::{
         Harness,
@@ -689,7 +689,7 @@ mod line_workflow_tests {
         idle(h, 2);
     }
     fn fixture() -> (DesignApp, u64) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let anchor = session.execute("frame.create", &json!({"rect":[80,80,160,150],"content":"unassigned"})).unwrap()["id"].as_u64().unwrap();
         session.execute("frame.create", &json!({"rect":[10,10,30,30]})).unwrap();
@@ -914,9 +914,9 @@ mod line_workflow_tests {
         // repeat) during a real second gesture changes nothing, and the ordinary release still commits that gesture.
         let (mut saved, anchor) = fixture();
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("LineEscapeParity.designcraft");
+        let path = directory.path().join("LineEscapeParity.designwaraq");
         saved.run("file.saveAs", json!({"path":path})).unwrap();
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.open", json!({"path":path})).unwrap();
         app.run("selection.set", json!({"ids":[anchor]})).unwrap();
         let mut h = harness(app, anchor, vec2(1800.0, 1000.0));
@@ -966,13 +966,13 @@ mod line_workflow_tests {
         choose_line(&mut h);
         let id = draw_line(&mut h);
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("LineWorkflow.designcraft");
+        let path = directory.path().join("LineWorkflow.designwaraq");
         let history = mark(&h).2;
         h.state_mut().app.run("file.saveAs", json!({"path":path})).unwrap();
         let saved = mark(&h).0;
         let line = item(&h, id);
         assert_eq!(mark(&h).2, history, "saving is separate from the creation Undo assertion");
-        let mut reopened = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut reopened = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         reopened.run("file.open", json!({"path":path})).unwrap();
         assert_eq!(reopened.session.active().unwrap().doc, saved, "a real file open reads the actual saved document");
         assert_eq!(reopened.session.active().unwrap().doc.item(ItemId(id)), Some(&line));
@@ -1091,7 +1091,7 @@ mod line_workflow_tests {
     fn installed_line_held_pointer_retires_on_real_revert_with_same_uid_and_item_ids() {
         let (mut app, anchor) = fixture();
         let directory = tempfile::tempdir().unwrap();
-        app.run("file.saveAs", json!({"path":directory.path().join("LineRevert.designcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path":directory.path().join("LineRevert.designwaraq")})).unwrap();
         app.run("transform.move", json!({"dx":7.0,"dy":9.0})).unwrap();
         let mut h = harness(app, anchor, vec2(1800.0, 1000.0));
         let uid = h.state().app.session.active().unwrap().uid;
@@ -1176,7 +1176,7 @@ mod line_workflow_tests {
 
     #[test]
     fn installed_line_no_document_retains_the_original_enabled_tool_choice_without_editing() {
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         let mut h = harness(app, 0, vec2(1800.0, 1000.0));
         assert!(h.state().app.session.active().is_none());
         let start = h.state().app.session.journal.len();
@@ -1235,7 +1235,7 @@ mod line_workflow_tests {
 #[cfg(test)]
 mod framework_tests {
     use crate::DesignApp;
-    use designcraft_tools::TOOL_GROUPS;
+    use designwaraq_tools::TOOL_GROUPS;
     use egui::accesskit::Role;
     use egui::{Event, Modifiers, PointerButton, Rect, vec2};
     use egui_kittest::Harness;
@@ -1274,7 +1274,7 @@ mod framework_tests {
     }
 
     fn harness() -> Harness<'static, Rig> {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let mut app = DesignApp::new_for_panel_tests(session, crate::Services::default());
         app.run("window.workspace", json!({"name": "Advanced"})).unwrap();
@@ -1364,7 +1364,7 @@ mod framework_tests {
         h.state_mut().app.run("selection.set", json!({"ids": [id]})).unwrap();
         idle(&mut h, 3);
         let paint = |h: &Harness<'_, Rig>| {
-            let item = h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().clone();
+            let item = h.state().app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().clone();
             (item.fill.swatch, item.stroke.swatch)
         };
         let before = paint(&h);

@@ -4,7 +4,7 @@ use super::{BaselineGrid, El, GridRelative, Importer, PARA_BUILTINS, TopKind, To
 impl<'r> Importer<'r> {
     pub(super) fn doc_prefs(&mut self, e: &El) {
         let s = &mut self.settings;
-        let values = craft_idml::model::DocumentPreferences::from_el(&crate::xml::to_craft(e));
+        let values = waraq_idml::model::DocumentPreferences::from_el(&crate::xml::to_waraq(e));
         if let Some(v) = values.overprint_black {
             s.overprint_black = v;
         }
@@ -32,9 +32,9 @@ impl<'r> Importer<'r> {
         }
         if let Some(i) = values.intent.as_deref() {
             s.intent = match i {
-                "WebIntent" => designcraft_doc::Intent::Web,
-                "MobileIntent" => designcraft_doc::Intent::Mobile,
-                _ => designcraft_doc::Intent::Print,
+                "WebIntent" => designwaraq_doc::Intent::Web,
+                "MobileIntent" => designwaraq_doc::Intent::Mobile,
+                _ => designwaraq_doc::Intent::Print,
             };
         }
         if let Some(v) = values.primary_text_frame {
@@ -48,7 +48,7 @@ impl<'r> Importer<'r> {
     pub(super) fn grid_prefs(&mut self, e: &El) {
         let s = &mut self.settings;
         let bg: &mut BaselineGrid = &mut s.baseline_grid;
-        let values = craft_idml::model::GridPreferences::from_el(&crate::xml::to_craft(e));
+        let values = waraq_idml::model::GridPreferences::from_el(&crate::xml::to_waraq(e));
         if let Some(v) = values.baseline_start {
             bg.start = v;
         }
@@ -79,38 +79,38 @@ impl<'r> Importer<'r> {
     /// A `TextVariable` definition. Types that aren't computed here keep their settings and show
     /// the result of their first instance.
     pub(super) fn text_variable(&mut self, e: &El) {
-        use designcraft_doc::vars::{TextVariable, Use, VAR_MAX, VarKind};
-        let values = craft_idml::model::TextVariableValues::from_el(&crate::xml::to_craft(e));
+        use designwaraq_doc::vars::{TextVariable, Use, VAR_MAX, VarKind};
+        let values = waraq_idml::model::TextVariableValues::from_el(&crate::xml::to_waraq(e));
         // Cross-reference internals; export writes its own. Their page numbers are recognised
         // inside cross-reference text.
-        if let craft_idml::model::TextVariableKind::CrossReference { page_number } = &values.kind {
+        if let waraq_idml::model::TextVariableKind::CrossReference { page_number } = &values.kind {
             if *page_number && let Some(id) = values.self_id.as_ref() {
                 self.xref_page_vars.insert(id.clone());
             }
             return;
         }
         let kind = match values.kind {
-            craft_idml::model::TextVariableKind::CustomText { text } => VarKind::Custom { text },
-            craft_idml::model::TextVariableKind::LastPageNumber { section } => VarKind::LastPageNumber { section },
-            craft_idml::model::TextVariableKind::ChapterNumber => VarKind::ChapterNumber,
-            craft_idml::model::TextVariableKind::FileName { extension } => VarKind::FileName { extension },
-            craft_idml::model::TextVariableKind::Date { kind, format } => match kind {
-                craft_idml::model::TextDateKind::Creation => VarKind::CreationDate { format },
-                craft_idml::model::TextDateKind::Modification => VarKind::ModificationDate { format },
-                craft_idml::model::TextDateKind::Output => VarKind::OutputDate { format },
+            waraq_idml::model::TextVariableKind::CustomText { text } => VarKind::Custom { text },
+            waraq_idml::model::TextVariableKind::LastPageNumber { section } => VarKind::LastPageNumber { section },
+            waraq_idml::model::TextVariableKind::ChapterNumber => VarKind::ChapterNumber,
+            waraq_idml::model::TextVariableKind::FileName { extension } => VarKind::FileName { extension },
+            waraq_idml::model::TextVariableKind::Date { kind, format } => match kind {
+                waraq_idml::model::TextDateKind::Creation => VarKind::CreationDate { format },
+                waraq_idml::model::TextDateKind::Modification => VarKind::ModificationDate { format },
+                waraq_idml::model::TextDateKind::Output => VarKind::OutputDate { format },
             },
-            craft_idml::model::TextVariableKind::RunningHeader { style, character, last_on_page } => VarKind::RunningHeader {
+            waraq_idml::model::TextVariableKind::RunningHeader { style, character, last_on_page } => VarKind::RunningHeader {
                 style: if character { self.char_style_ref(&style) } else { self.para_style_ref(&style) },
                 use_: if last_on_page { Use::LastOnPage } else { Use::FirstOnPage },
                 character,
             },
-            craft_idml::model::TextVariableKind::Imported { variable_type, settings_element, settings } => {
+            waraq_idml::model::TextVariableKind::Imported { variable_type, settings_element, settings } => {
                 if variable_type.is_empty() {
                     return;
                 }
                 VarKind::Imported { variable_type, result: String::new(), settings_element, settings }
             }
-            craft_idml::model::TextVariableKind::CrossReference { .. } => return,
+            waraq_idml::model::TextVariableKind::CrossReference { .. } => return,
         };
         let vars = self.text_vars.get_or_insert_with(Vec::new);
         if vars.len() >= VAR_MAX {
@@ -129,8 +129,8 @@ impl<'r> Importer<'r> {
 
     /// A `TextVariableInstance`: the variable's character, or its recorded text when the file
     /// doesn't define the variable.
-    pub(super) fn text_variable_instance(&mut self, values: &craft_idml::model::Values) -> String {
-        use designcraft_doc::vars::{VarKind, var_char};
+    pub(super) fn text_variable_instance(&mut self, values: &waraq_idml::model::Values) -> String {
+        use designwaraq_doc::vars::{VarKind, var_char};
         let result = values.get("ResultText").unwrap_or("");
         let found = values.get("AssociatedTextVariable").and_then(|r| self.text_var_ids.get(r)).copied();
         let var = found.and_then(|i| Some((i, self.text_vars.as_mut()?.get_mut(i)?)));
@@ -148,11 +148,11 @@ impl<'r> Importer<'r> {
     }
 
     pub(super) fn xref_format(&mut self, e: &El) {
-        let values = craft_idml::model::CrossReferenceFormatValues::from_el(&crate::xml::to_craft(e));
+        let values = waraq_idml::model::CrossReferenceFormatValues::from_el(&crate::xml::to_waraq(e));
         let name = values.name;
         let mut def = String::new();
         for block in values.blocks {
-            use craft_idml::model::CrossReferenceBuildingBlock as Block;
+            use waraq_idml::model::CrossReferenceBuildingBlock as Block;
             match block {
                 Block::CustomText(text) => def.push_str(&text),
                 Block::FullParagraph => def.push_str("<fullPara />"),
@@ -172,30 +172,30 @@ impl<'r> Importer<'r> {
         }
         match self.xref_formats.iter_mut().find(|f| f.name == name) {
             Some(f) => f.definition = def,
-            None => self.xref_formats.push(designcraft_doc::XrefFormat { name, definition: def }),
+            None => self.xref_formats.push(designwaraq_doc::XrefFormat { name, definition: def }),
         }
     }
 
     /// Preferences › `EPubExportPreference`: Split Document (after styles: it can name one). An
     /// empty style name splits on the styles' export tags; a style the file lacks splits nothing.
     pub(super) fn epub_split(&mut self, e: &El) {
-        let values = craft_idml::model::EpubSplitValues::from_el(&crate::xml::to_craft(e));
+        let values = waraq_idml::model::EpubSplitValues::from_el(&crate::xml::to_waraq(e));
         if !values.break_document {
             return;
         }
         let name = values.paragraph_style.as_deref().unwrap_or("$ID/NormalParagraphStyle");
         self.settings.epub_split = if name.trim().is_empty() {
-            designcraft_doc::EpubSplit::ExportTags
+            designwaraq_doc::EpubSplit::ExportTags
         } else {
             let style = self.para_style_ref(name);
-            if self.styles.para(&style).is_some() { designcraft_doc::EpubSplit::Style(style) } else { designcraft_doc::EpubSplit::Off }
+            if self.styles.para(&style).is_some() { designwaraq_doc::EpubSplit::Style(style) } else { designwaraq_doc::EpubSplit::Off }
         };
     }
 
     /// Preferences › `FootnoteOption` (after styles: it names the footnote text and marker styles).
     pub(super) fn footnote_option(&mut self, e: &El) {
-        let values = craft_idml::model::FootnotePreferences::from_el(&crate::xml::to_craft(e));
-        let mut o = designcraft_doc::FootnoteOptions::default();
+        let values = waraq_idml::model::FootnotePreferences::from_el(&crate::xml::to_waraq(e));
+        let mut o = designwaraq_doc::FootnoteOptions::default();
         if let Some(v) = values.start_at {
             o.start_at = v.max(0.0) as u32;
         }
@@ -243,10 +243,10 @@ impl<'r> Importer<'r> {
 
     /// The table of contents: the TOC style a story is generated from (`AppliedTOCStyle`), with
     /// its entries. Styles the document doesn't have fall back to the generated TOC styles.
-    pub(super) fn toc_of(&self, top: &[TopLevelNode]) -> Option<designcraft_doc::Toc> {
-        use designcraft_doc::{TocEntry, TocPageNumber};
+    pub(super) fn toc_of(&self, top: &[TopLevelNode]) -> Option<designwaraq_doc::Toc> {
+        use designwaraq_doc::{TocEntry, TocPageNumber};
         let (toc, story) = top.iter().filter(|node| node.kind == TopKind::TocStyle).find_map(|node| {
-            let toc = craft_idml::model::TocStyleValues::from_el(&node.to_el());
+            let toc = waraq_idml::model::TocStyleValues::from_el(&node.to_el());
             let id = toc.self_id.as_deref()?;
             let story = top.iter().find(|node| node.kind == TopKind::Story && node.values().get("AppliedTOCStyle") == Some(id))?;
             Some((toc, *self.story_ids.get(story.values().self_id()?)?))
@@ -256,7 +256,7 @@ impl<'r> Importer<'r> {
         let known = |r: Option<&str>| r.map(|r| self.listed_para_style_ref(r)).filter(|n| self.styles.para(n).is_some());
         // Character styles the document has; [None] is stored as no style.
         let known_chars = |r: Option<&str>| {
-            r.map(|r| self.listed_char_style_ref(r)).filter(|n| n != designcraft_doc::NO_CHAR_STYLE && self.styles.char_style(n).is_some())
+            r.map(|r| self.listed_char_style_ref(r)).filter(|n| n != designwaraq_doc::NO_CHAR_STYLE && self.styles.char_style(n).is_some())
         };
         let entries: Vec<TocEntry> = toc
             .entries
@@ -287,6 +287,6 @@ impl<'r> Importer<'r> {
         let title: String = toc.title.as_deref().unwrap_or("").chars().filter(|c| !matches!(c, '\n' | '\r' | '\u{2029}')).take(1024).collect();
         let title_style = known(toc.title_style.as_deref()).filter(|n| n != "TOC Title");
         let create_bookmarks = toc.create_bookmarks == Some(true);
-        Some(designcraft_doc::Toc { story, title, entries, page_numbers: true, title_style, create_bookmarks })
+        Some(designwaraq_doc::Toc { story, title, entries, page_numbers: true, title_style, create_bookmarks })
     }
 }

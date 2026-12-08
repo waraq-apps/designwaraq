@@ -103,7 +103,7 @@ pub(super) fn context_entries(app: &DesignApp, kind: ContextMenu) -> Vec<&'stati
         ContextMenu::Object => {
             let (graphic, text) = app.session.active().map_or((false, false), |st| {
                 let items = || st.selection.items.iter().filter_map(|i| st.doc.item(*i));
-                (items().any(|it| matches!(it.content, designcraft_doc::Content::Graphic(_))), items().any(|it| it.is_text_frame()))
+                (items().any(|it| matches!(it.content, designwaraq_doc::Content::Graphic(_))), items().any(|it| it.is_text_frame()))
             });
             let mut v = CONTEXT_OBJECT.to_vec();
             if graphic || text {
@@ -152,9 +152,9 @@ pub struct ContextPlace<'a> {
 /// rows (labels, shortcuts, check marks, greyed when they can't run), scrolling when taller than the window. Escape, a
 /// press outside or a row that runs closes it through `open`; the row runs before this returns.
 pub fn context_menu(app: &mut DesignApp, ui: &mut egui::Ui, kind: ContextMenu, place: &ContextPlace<'_>, open: &mut bool) {
-    use craft_ui::contract::overlay::Anchor;
-    use craft_ui::contract::{Bind, Props as _, ShowContainer as _, Trigger};
-    use craft_ui::menu::Menu;
+    use waraq_ui::contract::overlay::Anchor;
+    use waraq_ui::contract::{Bind, Props as _, ShowContainer as _, Trigger};
+    use waraq_ui::menu::Menu;
     let runs = context_parse(&context_entries(app, kind));
     let lang = app.ui.language.clone();
     // The menu is named for what it acts on, with a menu bar title the interface already translates.

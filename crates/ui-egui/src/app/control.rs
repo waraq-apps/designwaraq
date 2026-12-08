@@ -6,7 +6,7 @@ impl DesignApp {
         self
     }
 
-    /// Lets agents into this window while the launcher's switch names DesignCraft.
+    /// Lets agents into this window while the launcher's switch names DesignWaraq.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_agents(mut self, agents: crate::agents::Agents) -> Self {
         self.agents = Some(agents);
@@ -37,7 +37,7 @@ impl DesignApp {
         // The launcher's switch and the agent settings: the agents channel starts, moves or stops.
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(agents) = self.agents.as_mut() {
-            agents.sync(&craft_ui::runtime::windows::WindowHost::of(ctx));
+            agents.sync(&waraq_ui::runtime::windows::WindowHost::of(ctx));
         }
         // An injected batch may still be waiting in the host's pending raw input. Running another
         // control command now could switch documents or dialogs under it, so keep the channel
@@ -75,7 +75,7 @@ impl DesignApp {
         let reply = req.reply.clone();
         let roots = req.agent.as_ref().map(|scope| scope.roots.clone());
         let queued = self.control_synthetic.len();
-        let outcome = designcraft_engine::file_access::confine(roots.as_ref(), || crate::control::handle(self, ctx, req));
+        let outcome = designwaraq_engine::file_access::confine(roots.as_ref(), || crate::control::handle(self, ctx, req));
         if roots.is_some() && self.control_synthetic.len() > queued {
             self.agent_input_roots = roots;
         }

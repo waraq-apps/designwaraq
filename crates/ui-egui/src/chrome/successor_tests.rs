@@ -1,5 +1,5 @@
 //! Successor, on the framework Control bar, of the native icon field naming test: a number field of the Control bar's Character mode is
-//! named by what it sets. It runs the shipping window with the craft UI runtime.
+//! named by what it sets. It runs the shipping window with the waraq UI runtime.
 
 use egui::accesskit::Role;
 use egui::vec2;
@@ -13,7 +13,7 @@ use crate::test_window;
 /// find by that name.
 #[test]
 fn control_bar_character_fields_are_named_by_what_they_set() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("window.workspace", json!({"name": "Advanced"})).unwrap();
     let mut h = test_window::open(app, vec2(1440.0, 900.0));

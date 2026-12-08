@@ -22,9 +22,9 @@ impl DesignApp {
 
     /// The framework's root values for this frame, from the app's: the layout direction of the interface language,
     /// and light or dark (high contrast) as the interface brightness, so framework surfaces match the native ones.
-    fn root_env(&self) -> craft_ui_widgets::runtime::env::RootEnv {
-        use craft_theme::{ContrastChoice, ModeChoice};
-        use craft_ui_widgets::runtime::env::{Direction, RootEnv};
+    fn root_env(&self) -> waraq_ui_widgets::runtime::env::RootEnv {
+        use waraq_theme::{ContrastChoice, ModeChoice};
+        use waraq_ui_widgets::runtime::env::{Direction, RootEnv};
         let direction = if crate::i18n::is_rtl(&self.ui.language) { Direction::Rtl } else { Direction::Ltr };
         let brightness = self.ui.brightness;
         let dark = !matches!(brightness, crate::theme::Brightness::Light | crate::theme::Brightness::MediumLight);
@@ -33,17 +33,17 @@ impl DesignApp {
         root.contrast = contrast;
         // Document tabs cut a long name short (at most 22 digits wide) and shrink before they overflow, so a very long
         // file name never pushes the close button and the tabs after it out of the strip (#603).
-        root.values.set(craft_ui_widgets::tabs::DocumentTabLook::Shrinking);
+        root.values.set(waraq_ui_widgets::tabs::DocumentTabLook::Shrinking);
         // Icon groups in the dock's iconic columns part with a thin rule, not a grip strip over each, so a full column
         // of the app's nineteen groups fits the window. Set at the root: the dock sizes iconic columns from it.
-        root.values.set(craft_ui::docking::IconGroupSeparator::Rule);
+        root.values.set(waraq_ui::docking::IconGroupSeparator::Rule);
         // Number fields as the app has always shown them: the number and its unit as one run in the interface face
         // ("12 pt", "0°", "100%"), not a centred mono number with the unit apart, and percentages whole.
-        root.values.set(craft_ui_widgets::text::NumberLook::Inline);
-        root.values.set(craft_ui_widgets::text::NumberPrecision::Measured);
+        root.values.set(waraq_ui_widgets::text::NumberLook::Inline);
+        root.values.set(waraq_ui_widgets::text::NumberPrecision::Measured);
         // New Document's preset cards in the outline look with the preset's name in the strong body type, as the framework's
         // pattern shows them; the dialog's card grid reads the look back from these values.
-        root.values.set(craft_ui::patterns::form_dialogs::PresetCardLook::OutlineStrong);
+        root.values.set(waraq_ui::patterns::form_dialogs::PresetCardLook::OutlineStrong);
         root
     }
 
@@ -52,9 +52,9 @@ impl DesignApp {
     /// the app keymap's chords shown only, so the Tools rail resolves, fires and shows them while the app's keymap dispatches
     /// their keys; while Quick Apply is open, its commands and the document's styles are too, so its palette resolves and
     /// picks them.
-    pub(crate) fn frame_input(&self) -> craft_ui_widgets::runtime::frame::FrameInput {
-        use craft_ui_widgets::runtime::commands::CommandInput;
-        use craft_ui_widgets::runtime::frame::FrameInput;
+    pub(crate) fn frame_input(&self) -> waraq_ui_widgets::runtime::frame::FrameInput {
+        use waraq_ui_widgets::runtime::commands::CommandInput;
+        use waraq_ui_widgets::runtime::frame::FrameInput;
         // Quick Apply's catalog is native-only; the web build has the Tools rail's alone.
         #[cfg(not(target_arch = "wasm32"))]
         let quick_apply = menus::quick_apply_catalog(self);
@@ -81,7 +81,7 @@ impl DesignApp {
         // re-dispatched into the engine, and neither the close path nor window fitting is taken over.
         // Only a context the runtime is installed on has the services to route the frame in.
         if crate::panel_docking::runtime_on(ctx) {
-            use craft_ui_widgets::runtime::frame::{set_input, take_output};
+            use waraq_ui_widgets::runtime::frame::{set_input, take_output};
             let _fired = take_output(ctx);
             set_input(ctx, self.frame_input());
         }
@@ -243,7 +243,7 @@ impl DesignApp {
                     let message = crate::i18n::tr(&self.ui.language, "Image loaded for placement");
                     self.status(message);
                     if let Some(ctx) = &self.egui_ctx {
-                        use craft_ui::runtime::access::{Politeness, announce};
+                        use waraq_ui::runtime::access::{Politeness, announce};
                         announce(ctx, message, Politeness::Polite);
                     }
                 }

@@ -1,4 +1,4 @@
-//! Properties › Appearance on the craft UI framework: the Opacity row's percent field, its chevron and the slider
+//! Properties › Appearance on the waraq UI framework: the Opacity row's percent field, its chevron and the slider
 //! popover the chevron opens, and the section's other framework controls, in the real section of a real document,
 //! driven with real pointer and key events.
 //!
@@ -22,10 +22,10 @@ use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 /// The frame the tests fade.
-fn app_with_frame() -> (DesignApp, designcraft_doc::ItemId) {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+fn app_with_frame() -> (DesignApp, designwaraq_doc::ItemId) {
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"title": "Opacity"})).expect("a new document");
-    let id = designcraft_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
+    let id = designwaraq_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
     app.run("selection.set", json!({"ids": [id.0]})).expect("the frame is selected");
     (app, id)
 }
@@ -82,7 +82,7 @@ fn rect_of(h: &Harness<'_, DesignApp>, key: &str) -> egui::Rect {
 }
 
 /// The selected frame's opacity, from the document itself (the document keeps it as `f32`).
-fn opacity(h: &Harness<'_, DesignApp>, id: designcraft_doc::ItemId) -> f64 {
+fn opacity(h: &Harness<'_, DesignApp>, id: designwaraq_doc::ItemId) -> f64 {
     f64::from(h.state().session.doc().expect("a document").doc.item(id).expect("the frame").opacity)
 }
 

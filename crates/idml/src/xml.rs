@@ -1,4 +1,4 @@
-//! DesignCraft's IDML model adapter, using `craft-xml` for parsing and writing XML.
+//! DesignWaraq's IDML model adapter, using `waraq-xml` for parsing and writing XML.
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node {
@@ -187,21 +187,21 @@ pub fn escape_into(out: &mut String, s: &str, attr: bool) {
 
 /// Serialize a part: XML declaration + root element.
 pub fn document(root: &El) -> Vec<u8> {
-    craft_idml::part_xml(&to_craft(root))
+    waraq_idml::part_xml(&to_waraq(root))
 }
 
-pub(crate) fn to_craft(el: &El) -> craft_xml::El {
-    craft_xml::El {
+pub(crate) fn to_waraq(el: &El) -> waraq_xml::El {
+    waraq_xml::El {
         name: el.name.clone(),
         attrs: el.attrs.clone(),
         children: el
             .children
             .iter()
             .map(|node| match node {
-                Node::El(child) => craft_xml::Node::El(to_craft(child)),
-                Node::Text(text) => craft_xml::Node::Text(text.clone()),
-                Node::CData(text) => craft_xml::Node::CData(text.clone()),
-                Node::Pi(target, data) => craft_xml::Node::Pi { target: target.clone(), data: data.clone() },
+                Node::El(child) => waraq_xml::Node::El(to_waraq(child)),
+                Node::Text(text) => waraq_xml::Node::Text(text.clone()),
+                Node::CData(text) => waraq_xml::Node::CData(text.clone()),
+                Node::Pi(target, data) => waraq_xml::Node::Pi { target: target.clone(), data: data.clone() },
             })
             .collect(),
     }
@@ -216,27 +216,27 @@ pub const MAX_DEPTH: usize = 256;
 /// Parse a document into its root element.
 #[cfg(test)]
 pub fn parse(bytes: &[u8]) -> Result<El, String> {
-    let mut options = craft_xml::Options::default();
+    let mut options = waraq_xml::Options::default();
     options.limits.max_input = 512 << 20;
     options.pis = true;
     let parsed = options.parse(bytes).map_err(|e| match e {
-        craft_xml::Error::TooDeep(_) => format!("XML elements nested deeper than {MAX_DEPTH} levels"),
+        waraq_xml::Error::TooDeep(_) => format!("XML elements nested deeper than {MAX_DEPTH} levels"),
         e => e.to_string(),
     })?;
-    Ok(from_craft(parsed))
+    Ok(from_waraq(parsed))
 }
 
-pub(crate) fn from_craft(el: craft_xml::El) -> El {
-    from_craft_with_cdata(el, false)
+pub(crate) fn from_waraq(el: waraq_xml::El) -> El {
+    from_waraq_with_cdata(el, false)
 }
 
 /// Convert shared XML trees back into the writer's tree without losing CDATA boundaries.
 /// Parsing deliberately folds CDATA into text, but write-side model composition must retain it.
-pub(crate) fn from_craft_for_write(el: craft_xml::El) -> El {
-    from_craft_with_cdata(el, true)
+pub(crate) fn from_waraq_for_write(el: waraq_xml::El) -> El {
+    from_waraq_with_cdata(el, true)
 }
 
-fn from_craft_with_cdata(el: craft_xml::El, preserve_cdata: bool) -> El {
+fn from_waraq_with_cdata(el: waraq_xml::El, preserve_cdata: bool) -> El {
     El {
         name: el.name,
         attrs: el.attrs,
@@ -244,12 +244,12 @@ fn from_craft_with_cdata(el: craft_xml::El, preserve_cdata: bool) -> El {
             .children
             .into_iter()
             .filter_map(|n| match n {
-                craft_xml::Node::El(e) => Some(Node::El(from_craft_with_cdata(e, preserve_cdata))),
-                craft_xml::Node::Text(t) => Some(Node::Text(t)),
-                craft_xml::Node::CData(t) if preserve_cdata => Some(Node::CData(t)),
-                craft_xml::Node::CData(t) => Some(Node::Text(t)),
-                craft_xml::Node::Pi { target, data } => Some(Node::Pi(target, data.trim().to_string())),
-                craft_xml::Node::Comment(_) => None,
+                waraq_xml::Node::El(e) => Some(Node::El(from_waraq_with_cdata(e, preserve_cdata))),
+                waraq_xml::Node::Text(t) => Some(Node::Text(t)),
+                waraq_xml::Node::CData(t) if preserve_cdata => Some(Node::CData(t)),
+                waraq_xml::Node::CData(t) => Some(Node::Text(t)),
+                waraq_xml::Node::Pi { target, data } => Some(Node::Pi(target, data.trim().to_string())),
+                waraq_xml::Node::Comment(_) => None,
             })
             .collect(),
     }
@@ -261,10 +261,10 @@ mod tests {
 
     #[test]
     fn parsed_cdata_is_text_but_write_conversion_preserves_its_boundary() {
-        let tree = craft_xml::El { name: "Contents".into(), attrs: Vec::new(), children: vec![craft_xml::Node::CData("JVBERi0=".into())] };
-        assert_eq!(from_craft(tree.clone()).children, vec![Node::Text("JVBERi0=".into())]);
+        let tree = waraq_xml::El { name: "Contents".into(), attrs: Vec::new(), children: vec![waraq_xml::Node::CData("JVBERi0=".into())] };
+        assert_eq!(from_waraq(tree.clone()).children, vec![Node::Text("JVBERi0=".into())]);
 
-        let written = from_craft_for_write(tree);
+        let written = from_waraq_for_write(tree);
         assert_eq!(written.children, vec![Node::CData("JVBERi0=".into())]);
         assert!(String::from_utf8(document(&written)).unwrap().contains("<![CDATA[JVBERi0=]]>"));
     }

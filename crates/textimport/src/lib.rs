@@ -26,7 +26,7 @@ pub fn xlsx_records(bytes: &[u8], sheet: Option<&str>) -> Result<Vec<Vec<String>
     xlsx::records(bytes, sheet)
 }
 
-use designcraft_doc::{CharAttrs, ParaAttrs, Story};
+use designwaraq_doc::{CharAttrs, ParaAttrs, Story};
 
 /// A paragraph or character style found in the source.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -65,24 +65,24 @@ impl std::fmt::Display for ImportError {
 /// Text files this crate reads, by extension.
 pub fn is_text_file(name: &str) -> bool {
     matches!(
-        craft_file_formats::detect(name, &[]),
+        waraq_file_formats::detect(name, &[]),
         Some(
-            craft_file_formats::Format::PlainText
-                | craft_file_formats::Format::Docx
-                | craft_file_formats::Format::Rtf
-                | craft_file_formats::Format::Xlsx
+            waraq_file_formats::Format::PlainText
+                | waraq_file_formats::Format::Docx
+                | waraq_file_formats::Format::Rtf
+                | waraq_file_formats::Format::Xlsx
         )
     )
 }
 
 /// Import `bytes` (format from the file name, else sniffed).
 pub fn import(name: &str, bytes: &[u8]) -> Result<Imported, ImportError> {
-    match craft_file_formats::detect(name, bytes) {
-        Some(craft_file_formats::Format::Xlsx) => return xlsx::import(bytes),
-        Some(craft_file_formats::Format::Docx) => return docx::import(bytes),
-        Some(craft_file_formats::Format::Rtf) => return rtf::import(bytes),
-        Some(craft_file_formats::Format::TaggedText) => return tagged::import(bytes),
-        Some(craft_file_formats::Format::LegacyDoc) => {
+    match waraq_file_formats::detect(name, bytes) {
+        Some(waraq_file_formats::Format::Xlsx) => return xlsx::import(bytes),
+        Some(waraq_file_formats::Format::Docx) => return docx::import(bytes),
+        Some(waraq_file_formats::Format::Rtf) => return rtf::import(bytes),
+        Some(waraq_file_formats::Format::TaggedText) => return tagged::import(bytes),
+        Some(waraq_file_formats::Format::LegacyDoc) => {
             return Err(ImportError::Unsupported("legacy Word .doc (save it as .docx)".into()));
         }
         _ => {}
@@ -96,7 +96,7 @@ pub fn import(name: &str, bytes: &[u8]) -> Result<Imported, ImportError> {
 pub fn plain(text: &str) -> Imported {
     let t = text.trim_start_matches('\u{FEFF}').replace("\r\n", "\n").replace('\r', "\n");
     let t: String = t.chars().filter(|c| !('\u{E000}'..='\u{E1FF}').contains(c)).collect();
-    let story = Story::with_text(designcraft_doc::StoryId(0), &t, Default::default());
+    let story = Story::with_text(designwaraq_doc::StoryId(0), &t, Default::default());
     Imported { story, para_styles: vec![], char_styles: vec![], warnings: vec![] }
 }
 

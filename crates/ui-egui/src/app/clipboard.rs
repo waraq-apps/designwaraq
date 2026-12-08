@@ -96,7 +96,7 @@ impl DesignApp {
         } else {
             match image {
                 ClipboardImage::Pixels { width, height, rgba } => {
-                    designcraft_engine::cmd::pasted_png(width, height, rgba).map(|png| (png, designcraft_engine::cmd::PASTED_IMAGE_NAME.to_string()))
+                    designwaraq_engine::cmd::pasted_png(width, height, rgba).map(|png| (png, designwaraq_engine::cmd::PASTED_IMAGE_NAME.to_string()))
                 }
                 ClipboardImage::File { name, bytes } => Ok((bytes, name)),
             }
@@ -108,7 +108,7 @@ impl DesignApp {
                 return Err(e);
             }
         };
-        let mut params = json!({"base64": designcraft_engine::cmd::base64_encode(&bytes), "name": name});
+        let mut params = json!({"base64": designwaraq_engine::cmd::base64_encode(&bytes), "name": name});
         if let Some((spread, at)) = canvas::view_centre(self)
             && let Ok(spread) = serde_json::to_value(spread)
             && let Some(o) = params.as_object_mut()

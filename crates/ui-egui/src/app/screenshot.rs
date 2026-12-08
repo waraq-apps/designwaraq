@@ -157,7 +157,7 @@ impl DesignApp {
             // The framework's screenshot slot sends the viewport's screenshot command and asks for a pass
             // even while the window is hidden. Its callback holds only a weak slot: it never captures the
             // app, writes a file, runs a command or wakes the context itself (the slot's live request does).
-            shot.slot = Some(craft_ui::runtime::windows::WindowHost::of(ctx).screenshot(shot.viewport, SCREENSHOT_MAX_IMAGE_BYTES));
+            shot.slot = Some(waraq_ui::runtime::windows::WindowHost::of(ctx).screenshot(shot.viewport, SCREENSHOT_MAX_IMAGE_BYTES));
         }
         if !self.queued_shots.is_empty() || !self.pending_shots.is_empty() {
             ctx.request_repaint_after(std::time::Duration::from_millis(16));

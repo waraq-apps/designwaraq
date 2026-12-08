@@ -6,8 +6,8 @@ pub(crate) const MAX_SHRINK: u8 = 3;
 /// The largest decoded image, in bytes (the `image` crate's default allocation limit).
 const MAX_BYTES: usize = 512 << 20;
 
-fn limits() -> craft_jpeg::Limits {
-    let mut limits = craft_jpeg::Limits::default();
+fn limits() -> waraq_jpeg::Limits {
+    let mut limits = waraq_jpeg::Limits::default();
     limits.max_alloc = MAX_BYTES as u64;
     limits
 }
@@ -18,7 +18,7 @@ pub(crate) fn reduced_estimate(bytes: &[u8], shrink: u8) -> Option<(u32, u32, us
     if !bytes.starts_with(&[0xFF, 0xD8]) || shrink == 0 || shrink > MAX_SHRINK {
         return None;
     }
-    craft_jpeg::reduced_estimate(bytes, &limits(), shrink).ok()
+    waraq_jpeg::reduced_estimate(bytes, &limits(), shrink).ok()
 }
 
 /// A YCbCr, RGB or grayscale JPEG decoded at 1/2^`shrink` of its size, each side rounded up, for
@@ -31,13 +31,13 @@ pub(crate) fn decode_reduced(bytes: &[u8], shrink: u8) -> Option<(image::RgbaIma
     if !bytes.starts_with(&[0xFF, 0xD8]) || shrink == 0 || shrink > MAX_SHRINK {
         return None;
     }
-    let decoded = craft_jpeg::decode_reduced(bytes, &limits(), None, shrink).ok()?;
+    let decoded = waraq_jpeg::decode_reduced(bytes, &limits(), None, shrink).ok()?;
     let colour = match decoded.components {
         3 => true,
         1 => false,
         _ => return None,
     };
-    let craft_jpeg::Samples::U8(px) = decoded.samples else {
+    let waraq_jpeg::Samples::U8(px) = decoded.samples else {
         return None;
     };
     let pixels = usize::try_from(decoded.width).ok()?.checked_mul(usize::try_from(decoded.height).ok()?)?;

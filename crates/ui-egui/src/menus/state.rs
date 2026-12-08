@@ -32,11 +32,11 @@ pub fn enabled(app: &DesignApp, id: &str) -> bool {
     if is_window_control(id) {
         return window_control_available(app, id);
     }
-    // Shared docking commands DesignCraft does not provide (native panel windows, Lock Workspace).
+    // Shared docking commands DesignWaraq does not provide (native panel windows, Lock Workspace).
     if matches!(id, "window.panel.window" | "window.workspace.lock") {
         return false;
     }
-    match designcraft_engine::find_command(id) {
+    match designwaraq_engine::find_command(id) {
         Some(c) => (c.enabled)(&app.session).is_ok(),
         None => true,
     }
@@ -44,12 +44,12 @@ pub fn enabled(app: &DesignApp, id: &str) -> bool {
 
 /// The default shortcut of a command.
 pub fn default_shortcut(id: &str) -> Option<&'static str> {
-    designcraft_engine::find_command(id).and_then(|c| c.shortcut).or_else(|| ui_label(id).and_then(|(_, s)| s))
+    designwaraq_engine::find_command(id).and_then(|c| c.shortcut).or_else(|| ui_label(id).and_then(|(_, s)| s))
 }
 
 /// The shortcut in effect for a command (the user's, else the default), as stored ("Cmd+Alt+K").
 pub fn shortcut_of(app: &DesignApp, id: &str) -> Option<String> {
-    crate::keys::shortcut(&app.keymap, &craft_keymap::CommandRef::new(id))
+    crate::keys::shortcut(&app.keymap, &waraq_keymap::CommandRef::new(id))
 }
 
 /// Whether the macOS menu bar can carry a shortcut ("Cmd+Shift+]") as an item's key equivalent.
@@ -58,19 +58,19 @@ pub fn shortcut_of(app: &DesignApp, id: &str) -> Option<String> {
 /// window takes that key before the bar sees it: such a shortcut stays in the app too, or it would
 /// run nowhere (#2710).
 pub fn native_key_equivalent(sc: &str) -> bool {
-    let Ok(binding) = craft_keymap::Binding::parse(sc) else { return false };
+    let Ok(binding) = waraq_keymap::Binding::parse(sc) else { return false };
     let chord = binding.trigger.chord;
     let (mods, key) = (chord.mods, chord.key);
     if mods.cmd || mods.ctrl {
         return true;
     }
-    mods.alt && !(key.is_letter() || key.is_digit() || key.is_symbol() || key == craft_keymap::Key::Space)
+    mods.alt && !(key.is_letter() || key.is_digit() || key.is_symbol() || key == waraq_keymap::Key::Space)
 }
 
 /// The shortcut a menu row shows: its own binding (a panel's), else its command's.
 pub fn shortcut_label(app: &DesignApp, id: &str, params: &Value) -> Option<String> {
     let cmd = crate::keys::command_ref(id, params);
-    let cmd = if app.keymap.bindable(&cmd).is_some() { cmd } else { craft_keymap::CommandRef::new(id) };
+    let cmd = if app.keymap.bindable(&cmd).is_some() { cmd } else { waraq_keymap::CommandRef::new(id) };
     crate::keys::shortcut_display(&app.keymap, &cmd)
 }
 
@@ -81,7 +81,7 @@ pub fn tool_shortcut_label(app: &DesignApp, tool: &str) -> Option<String> {
 
 /// A shortcut for display: ⌃⌥⇧⌘K on macOS, Ctrl+Alt+Shift+K elsewhere.
 pub fn shortcut_text(sc: &str) -> String {
-    match craft_keymap::Binding::parse(sc) {
+    match waraq_keymap::Binding::parse(sc) {
         Ok(b) => b.trigger.display(crate::keys::platform()),
         Err(_) => sc.to_string(),
     }
@@ -104,9 +104,9 @@ pub fn checked(app: &DesignApp, id: &str, params: &Value) -> Option<bool> {
                 _ => false,
             }
         }
-        "view.fastDisplay" => app.ui.display_quality == designcraft_render::DisplayQuality::Fast,
-        "view.typicalDisplay" => app.ui.display_quality == designcraft_render::DisplayQuality::Typical,
-        "view.highQualityDisplay" => app.ui.display_quality == designcraft_render::DisplayQuality::High,
+        "view.fastDisplay" => app.ui.display_quality == designwaraq_render::DisplayQuality::Fast,
+        "view.typicalDisplay" => app.ui.display_quality == designwaraq_render::DisplayQuality::Typical,
+        "view.highQualityDisplay" => app.ui.display_quality == designwaraq_render::DisplayQuality::High,
         "view.guides" => app.ui.guides,
         "view.lockGuides" => app.ui.guides_locked,
         "view.lockColumnGuides" => app.session.active().is_some_and(|d| d.doc.settings.column_guides_locked),
@@ -126,7 +126,7 @@ pub fn checked(app: &DesignApp, id: &str, params: &Value) -> Option<bool> {
         // Pressed, as the Bulleted and Numbered List buttons: every paragraph the command applies
         // to (selected text, cells or text frames) has it.
         "list.bullets" | "list.numbers" => {
-            app.session.selection_has_list(if id == "list.bullets" { designcraft_doc::ListType::Bullets } else { designcraft_doc::ListType::Numbers })
+            app.session.selection_has_list(if id == "list.bullets" { designwaraq_doc::ListType::Bullets } else { designwaraq_doc::ListType::Numbers })
         }
         "window.controlBar" => app.ui.control_bar && app.ui.hidden_panels == 0,
         "window.split" => app.split,

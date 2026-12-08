@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use designcraft_doc::{AnchoredObject, Document, Item, ItemId, LayerId, Story, Table};
-use designcraft_engine::Session;
-use designcraft_render::Renderer;
+use designwaraq_doc::{AnchoredObject, Document, Item, ItemId, LayerId, Story, Table};
+use designwaraq_engine::Session;
+use designwaraq_render::Renderer;
 use serde_json::json;
 
 fn new_session() -> Session {
@@ -91,7 +91,7 @@ fn merging_grouped_artwork_survives_ungroup_undo_redo_and_native_reopen() {
     assert_eq!(s.doc().unwrap().doc, after_ungroup);
 
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("merged-artwork.designcraft");
+    let path = dir.path().join("merged-artwork.designwaraq");
     s.execute("file.saveAs", &json!({"path": path})).unwrap();
     let mut reopened = Session::new();
     reopened.execute("file.open", &json!({"path": path})).unwrap();
@@ -153,17 +153,17 @@ fn merging_copies_only_containers_that_reference_a_merged_layer() {
     let destination = s.doc().unwrap().active_layer;
     rectangle(&mut s, [10, 10, 30, 30]);
     let text = s.execute("frame.create", &json!({"rect": [10, 50, 200, 300], "content": "text", "text": "Untouched"})).unwrap();
-    let (frame, story) = (ItemId(text["id"].as_u64().unwrap()), designcraft_doc::StoryId(text["story"].as_u64().unwrap()));
+    let (frame, story) = (ItemId(text["id"].as_u64().unwrap()), designwaraq_doc::StoryId(text["story"].as_u64().unwrap()));
     // An auto-size frame left at a size that doesn't fit its text, as a file can open: an edit that
     // needlessly copies its story makes Auto-Size refit it and move artwork on an untouched layer.
     s.edit(|d, _| {
-        if let Some(designcraft_doc::Content::Text(tf)) = d.item_mut(frame).map(|i| &mut i.content) {
-            tf.options.auto_size = designcraft_doc::AutoSize::HeightOnly;
+        if let Some(designwaraq_doc::Content::Text(tf)) = d.item_mut(frame).map(|i| &mut i.content) {
+            tf.options.auto_size = designwaraq_doc::AutoSize::HeightOnly;
         }
         Ok(())
     })
     .unwrap();
-    assert!(designcraft_engine::autosize::fitted(&s.doc().unwrap().doc, frame, story).is_some(), "the fixture frame must be stale");
+    assert!(designwaraq_engine::autosize::fitted(&s.doc().unwrap().doc, frame, story).is_some(), "the fixture frame must be stale");
     let source = LayerId(s.execute("layer.new", &json!({"name": "Merge away"})).unwrap()["id"].as_u64().unwrap());
     s.execute("frame.create", &json!({"spread": 1, "rect": [10, 10, 30, 30]})).unwrap();
     let before = s.doc().unwrap().doc.clone();
@@ -184,7 +184,7 @@ fn merging_remaps_anchored_descendants_in_cells_footnotes_and_endnotes() {
     let mut s = new_session();
     let destination = s.doc().unwrap().active_layer;
     let host = s.execute("frame.create", &json!({"rect": [10, 100, 200, 220], "content": "text", "text": "Host"})).unwrap();
-    let sid = designcraft_doc::StoryId(host["story"].as_u64().unwrap());
+    let sid = designwaraq_doc::StoryId(host["story"].as_u64().unwrap());
     let survivor = LayerId(s.execute("layer.new", &json!({"name": "Keep anchored"})).unwrap()["id"].as_u64().unwrap());
     let a = rectangle(&mut s, [10, 10, 20, 20]);
     let source = LayerId(s.execute("layer.new", &json!({"name": "Merge anchored"})).unwrap()["id"].as_u64().unwrap());
@@ -230,6 +230,6 @@ fn merging_remaps_anchored_descendants_in_cells_footnotes_and_endnotes() {
     assert_eq!(s.doc().unwrap().doc, before);
     s.execute("edit.redo", &json!({})).unwrap();
     assert_eq!(s.doc().unwrap().doc, merged);
-    let reopened = designcraft_format::load(&designcraft_format::save(&merged).unwrap()).unwrap();
+    let reopened = designwaraq_format::load(&designwaraq_format::save(&merged).unwrap()).unwrap();
     assert_remapped(&before, &reopened, source, destination);
 }

@@ -23,15 +23,15 @@ pub struct ImportedFile {
 /// Files from before this shape hold an object keyed by panel; it still loads.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(transparent)]
-pub struct HiddenPanels(pub Vec<(String, craft_behavior::dock::Location<String>)>);
+pub struct HiddenPanels(pub Vec<(String, waraq_behavior::dock::Location<String>)>);
 
 impl<'de> Deserialize<'de> for HiddenPanels {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         #[serde(untagged)]
         enum Shape {
-            List(Vec<(String, craft_behavior::dock::Location<String>)>),
-            Keyed(std::collections::BTreeMap<String, craft_behavior::dock::Location<String>>),
+            List(Vec<(String, waraq_behavior::dock::Location<String>)>),
+            Keyed(std::collections::BTreeMap<String, waraq_behavior::dock::Location<String>>),
         }
         let entries = match Shape::deserialize(deserializer)? {
             Shape::List(entries) => entries,
@@ -52,11 +52,11 @@ impl HiddenPanels {
     pub fn contains_key(&self, panel: &str) -> bool {
         self.0.iter().any(|(p, _)| p == panel)
     }
-    pub fn get(&self, panel: &str) -> Option<&craft_behavior::dock::Location<String>> {
+    pub fn get(&self, panel: &str) -> Option<&waraq_behavior::dock::Location<String>> {
         self.0.iter().find(|(p, _)| p == panel).map(|(_, location)| location)
     }
     /// Record where `panel` goes back, replacing an earlier entry.
-    pub fn insert(&mut self, panel: String, location: craft_behavior::dock::Location<String>) {
+    pub fn insert(&mut self, panel: String, location: waraq_behavior::dock::Location<String>) {
         self.remove(&panel);
         self.0.push((panel, location));
     }
@@ -97,7 +97,7 @@ pub struct SavedWorkspace {
     pub floating: Vec<(String, [f32; 2])>,
     /// Custom panel membership and placement; absent in older workspace files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub docking: Option<craft_behavior::dock::Layout<String>>,
+    pub docking: Option<waraq_behavior::dock::Layout<String>>,
     #[serde(default, skip_serializing_if = "HiddenPanels::is_empty")]
     pub docking_hidden: HiddenPanels,
     /// The workspace's own iconic column (see [`UiState::icon_groups`]).
@@ -189,7 +189,7 @@ impl PdfExportSettings {
 
 /// The viewport of New Window's OS window, which shows pane 1.
 pub(crate) fn second_window_viewport() -> egui::ViewportId {
-    egui::ViewportId::from_hash_of("designcraft_second_window")
+    egui::ViewportId::from_hash_of("designwaraq_second_window")
 }
 
 /// Persisted UI state.
@@ -205,7 +205,7 @@ pub struct UiState {
     pub presentation_view: Option<(u64, View)>,
     /// The page in that view and the place on it, for Go Back after leaving Presentation.
     #[serde(skip)]
-    pub presentation_page: Option<(designcraft_doc::ids::PageId, designcraft_geom::Vec2)>,
+    pub presentation_page: Option<(designwaraq_doc::ids::PageId, designwaraq_geom::Vec2)>,
     /// That view's Go Back / Go Forward history; leaving puts it back with one jump added.
     #[serde(skip)]
     pub(crate) presentation_history: Option<page_history::PageHistory>,
@@ -243,17 +243,17 @@ pub struct UiState {
     /// Duplicate Parent Spread, Parent Options and Delete Parent act on, with the uid of the
     /// document it belongs to (a selection never carries over to another document or session).
     #[serde(skip)]
-    pub pages_selected_parent: Option<(u64, designcraft_doc::SpreadId)>,
+    pub pages_selected_parent: Option<(u64, designwaraq_doc::SpreadId)>,
     /// The Pages panel's Panel Options.
     pub pages_panel: panels::pages::PanelOptions,
     /// Edit › Color Settings (re-applied at start).
-    pub color_settings: Option<designcraft_color::cms::ColorSettings>,
+    pub color_settings: Option<designwaraq_color::cms::ColorSettings>,
     /// ICC files loaded with Edit › Color Settings › Load Profile… (loaded again at start, before
     /// `color_settings`, so a loaded working space stays chosen).
     pub color_profiles: Vec<String>,
     /// View › Proof Colors and View › Proof Setup.
     pub proof_colors: bool,
-    pub proof_setup: designcraft_color::cms::ProofSetup,
+    pub proof_setup: designwaraq_color::cms::ProofSetup,
     /// Edit › Spelling › Dynamic Spelling: misspelled words underlined on the canvas.
     pub dynamic_spelling: bool,
     /// Preferences › Story Editor Display: text size (points).
@@ -277,14 +277,14 @@ pub struct UiState {
     /// File › Export PDF… options (persisted; see `PdfExportSettings`).
     pub pdf_export: PdfExportSettings,
     /// File › Export Layouts and Versions…: the last job exported (persisted).
-    pub export_batch: Option<designcraft_engine::cmd::export_batch::ExportJob>,
+    pub export_batch: Option<designwaraq_engine::cmd::export_batch::ExportJob>,
     /// The Preview checkbox of Paragraph/Character Style Options, remembered between openings.
     pub style_preview: bool,
     /// View › Separations Preview: the plate shown and the ink limit; `None` is off.
     #[serde(skip)]
     pub separations: Option<separations::Separations>,
     /// View › Display Performance.
-    pub display_quality: designcraft_render::DisplayQuality,
+    pub display_quality: designwaraq_render::DisplayQuality,
     /// Preferences › Interface › UI scaling (1 = 100%).
     pub ui_scale: f32,
     /// Preferences › Appearance of Black: 100% K on screen as rich black (InDesign's default,
@@ -296,10 +296,10 @@ pub struct UiState {
     /// the keymap uses. Saved as `shortcuts` and `shortcutsMore` (see `prefs::saved_shortcuts`),
     /// which earlier versions read.
     #[serde(flatten, with = "prefs::saved_shortcuts")]
-    pub shortcuts: craft_keymap::Overrides,
+    pub shortcuts: waraq_keymap::Overrides,
     /// The user's named shortcut sets and which one is active (see `shortcuts_dialog`).
     #[serde(deserialize_with = "prefs::lenient_sets")]
-    pub shortcut_sets: craft_keymap::Profiles,
+    pub shortcut_sets: waraq_keymap::Profiles,
     pub control_bar: bool,
     pub tools_double_column: bool,
     /// The front tab of the default layout's Properties · Pages · Layers group. `dock_tab`,
@@ -314,7 +314,7 @@ pub struct UiState {
     /// The panel layout once the user customizes it; `None` is the workspace's default layout
     /// (`panel_docking::default_layout`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub docking: Option<craft_behavior::dock::Layout<String>>,
+    pub docking: Option<waraq_behavior::dock::Layout<String>>,
     #[serde(default, skip_serializing_if = "HiddenPanels::is_empty")]
     pub docking_hidden: HiddenPanels,
     /// The panel (or the canvas) last clicked or selected in the docking layout, while the panel
@@ -350,7 +350,7 @@ pub struct UiState {
     /// Window › Workspace › New Workspace: saved panel arrangements.
     pub custom_workspaces: Vec<SavedWorkspace>,
     /// File › New › Document › Recent: the settings of the last documents made, newest first.
-    pub recent_new_documents: Vec<designcraft_doc::build::NewDocument>,
+    pub recent_new_documents: Vec<designwaraq_doc::build::NewDocument>,
     /// The folder of the last file saved or exported: where the save dialog starts for a
     /// document never saved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -394,7 +394,7 @@ pub struct UiState {
     /// Where the Contextual Task Bar was last shown, like [`Self::task_bar_pin`].
     #[serde(skip)]
     pub task_bar_at: Option<[f32; 2]>,
-    /// Help › About DesignCraft is open.
+    /// Help › About DesignWaraq is open.
     pub about: bool,
     /// The About window's tab: 0 About, 1 Contributors, 2 Models (`about::ABOUT_TABS`).
     #[serde(skip)]
@@ -472,7 +472,7 @@ impl Default for UiState {
             export_batch: None,
             style_preview: false,
             separations: None,
-            display_quality: designcraft_render::DisplayQuality::High,
+            display_quality: designwaraq_render::DisplayQuality::High,
             ui_scale: 1.0,
             rich_black: true,
             overprint_preview: false,
@@ -578,15 +578,15 @@ pub struct Shown {
     pub origin: Point,
     pub zoom: f64,
     pub size: (f32, f32),
-    /// [`designcraft_render::images::generation`] when rendered: images decoded since are
+    /// [`designwaraq_render::images::generation`] when rendered: images decoded since are
     /// drawn by rendering again.
     pub images: u64,
 }
 
 impl CanvasCache {
     pub fn new() -> Self {
-        let mut renderer = designcraft_render::Renderer::new();
-        renderer.threads = designcraft_render::default_threads();
+        let mut renderer = designwaraq_render::Renderer::new();
+        renderer.threads = designwaraq_render::default_threads();
         CanvasCache {
             renderer,
             texture: None,
@@ -600,7 +600,7 @@ impl CanvasCache {
             shown_doc: None,
             pending_doc: None,
             display_key: None,
-            patcher: designcraft_render::Renderer::new(),
+            patcher: designwaraq_render::Renderer::new(),
             patches: 0,
             separations: separations::Preview::default(),
             images: (0, f64::NEG_INFINITY),
@@ -617,7 +617,7 @@ impl Default for CanvasCache {
 }
 
 pub struct CanvasCache {
-    pub renderer: designcraft_render::Renderer,
+    pub renderer: designwaraq_render::Renderer,
     pub texture: Option<egui::TextureHandle>,
     pub shown: Option<Shown>,
     /// The request in flight on the worker.
@@ -628,23 +628,23 @@ pub struct CanvasCache {
     pub worker_started: bool,
     pub last_ms: f64,
     /// The document the texture shows (to repaint only what an edit changed).
-    pub shown_doc: Option<std::sync::Arc<designcraft_doc::Document>>,
+    pub shown_doc: Option<std::sync::Arc<designwaraq_doc::Document>>,
     /// Document of the request in flight.
-    pub pending_doc: Option<std::sync::Arc<designcraft_doc::Document>>,
+    pub pending_doc: Option<std::sync::Arc<designwaraq_doc::Document>>,
     /// Display options the texture and the request in flight were rendered with.
     pub display_key: Option<canvas::DisplayKey>,
     /// Renders damaged regions (its own context: region sizes vary).
-    pub patcher: designcraft_render::Renderer,
+    pub patcher: designwaraq_render::Renderer,
     /// Partial repaints / full renders since start (perf readout).
     pub patches: u64,
     /// View › Separations Preview: the visible spreads' plates.
     pub separations: separations::Preview,
-    /// The [`designcraft_render::images::generation`] the canvas renders with, and when it took
+    /// The [`designwaraq_render::images::generation`] the canvas renders with, and when it took
     /// it (ms): finished background decodes are taken up in batches, one render for many.
     pub images: (u64, f64),
     /// The pixels the canvas texture shows (full resolution, as uploaded), and a counter that
     /// changes with them: a text highlight inverts what it covers from these, without rendering.
-    pub pixels: Option<std::sync::Arc<designcraft_render::Rendered>>,
+    pub pixels: Option<std::sync::Arc<designwaraq_render::Rendered>>,
     pub pixels_generation: u64,
 }
 

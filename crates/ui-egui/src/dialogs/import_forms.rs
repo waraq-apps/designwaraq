@@ -7,12 +7,12 @@ use super::find_forms::picker;
 use super::frame_forms::{check, field, text, text_chars};
 use super::framework::Form;
 use crate::DesignApp;
-use craft_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
-use craft_ui_widgets::contract::{Bind, Gap, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
-use craft_ui_widgets::display::Text;
-use craft_ui_widgets::form::FieldGroup;
-use craft_ui_widgets::layout_components::{Row, Stack};
-use craft_ui_widgets::style::TypeRole;
+use waraq_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
+use waraq_ui_widgets::contract::{Bind, Gap, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
+use waraq_ui_widgets::display::Text;
+use waraq_ui_widgets::form::FieldGroup;
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::style::TypeRole;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -172,8 +172,8 @@ fn contact_sheet(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<boo
 fn pdf_import(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
     let lang = app.ui.language.as_str();
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
-    let crops: Vec<(String, String)> = designcraft_doc::PdfCrop::ALL
-        .map(designcraft_doc::PdfCrop::name)
+    let crops: Vec<(String, String)> = designwaraq_doc::PdfCrop::ALL
+        .map(designwaraq_doc::PdfCrop::name)
         .into_iter()
         .map(|name| {
             let caption = match name {
@@ -257,8 +257,8 @@ mod tests {
         let _ = h.get_by_label("1 conflict(s): Body");
         kit::click(&mut h, RADIO, "Redefine Document Style", 0);
         assert_eq!(kit::draft(&h).s("styleConflicts"), "redefine");
-        kit::pick(&mut h, "Heading 1", designcraft_doc::BASIC_PARAGRAPH);
-        assert_eq!(kit::draft(&h).fields["map"]["Heading 1"], designcraft_doc::BASIC_PARAGRAPH);
+        kit::pick(&mut h, "Heading 1", designwaraq_doc::BASIC_PARAGRAPH);
+        assert_eq!(kit::draft(&h).fields["map"]["Heading 1"], designwaraq_doc::BASIC_PARAGRAPH);
         kit::pick(&mut h, "Heading 1", "(import)");
         assert!(kit::draft(&h).fields["map"].get("Heading 1").is_none(), "(import) takes the mapping away");
         kit::click(&mut h, CHECK, "Remove Styles and Formatting from Text and Tables", 0);

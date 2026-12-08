@@ -1,4 +1,4 @@
-//! The CJK sections of Paragraph Style Options and Character Style Options, and the Ruby dialog, on the craft
+//! The CJK sections of Paragraph Style Options and Character Style Options, and the Ruby dialog, on the waraq
 //! framework: Auto Tate-chu-yoko, Tate-chu-yoko, the four ruby sections, Kenten, Kenten Color, Shatai, Japanese
 //! Composition, Grid and Warichu settings. They edit `c.<attr>` and `p.<attr>` draft fields like the other sections;
 //! the section list and the commands stay `style_cjk`'s and the controller's.
@@ -7,12 +7,12 @@ use crate::DesignApp;
 use crate::dialogs::style_cjk::{RUBY_SECTIONS, kinsoku_sets, mojikumi_sets, pick_kenten};
 use crate::dialogs::text_forms::{self, Spec, Swatches, field, heading, line, message, number_edit, pick, swatch_value, toggle};
 use crate::dialogs::{CharFields, Dialog};
-use craft_ui_panels::sections::GroupBox;
-use craft_ui_widgets::contract::{Gap, Props as _, Show as _, ShowContainer as _};
-use craft_ui_widgets::display::Divider;
-use craft_ui_widgets::form::FieldGroup;
-use craft_ui_widgets::layout_components::{Row, Stack};
-use designcraft_doc::cjk_settings::KentenKind;
+use waraq_ui_panels::sections::GroupBox;
+use waraq_ui_widgets::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use waraq_ui_widgets::display::Divider;
+use waraq_ui_widgets::form::FieldGroup;
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use designwaraq_doc::cjk_settings::KentenKind;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -87,7 +87,7 @@ fn ccheck(ui: &mut Ui, d: &mut Dialog, cf: &CharFields, key: &str, label: &str, 
 }
 
 /// A swatch attribute; "" is the text's own colour.
-fn cswatch(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &designcraft_doc::Document, key: &str, label: &str) {
+fn cswatch(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &designwaraq_doc::Document, key: &str, label: &str) {
     let current = cf.get(d, key);
     let mut first = Vec::new();
     if cf.sparse {
@@ -155,7 +155,7 @@ fn font_fields(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, ke
 
 /// The CJK section `id`. `para` holds the paragraph style's resolved paragraph attributes; it is `None` in Character
 /// Style Options and the Ruby dialog, which have no paragraph-only sections.
-pub(crate) fn page(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, id: &str, cf: &CharFields, para: Option<&Value>, doc: &designcraft_doc::Document) {
+pub(crate) fn page(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, id: &str, cf: &CharFields, para: Option<&Value>, doc: &designwaraq_doc::Document) {
     Stack::new().id_salt(("cjk_page", id.to_owned())).fill_width().show(ui, |ui, _| match (id, para) {
         ("cjk.tcy", _) => tate_chu_yoko(app, ui, d, cf),
         ("cjk.rubyPlacement", _) => ruby_placement(app, ui, d, cf),
@@ -293,9 +293,9 @@ fn ruby_longer(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields) {
 
 /// Ruby Color / Kenten Color (`prefix` "ruby" or "kenten"): the fill or stroke swatch (Text Color: the text's own),
 /// its tint and the stroke weight (empty: the text's), and overprint.
-fn adornment_color(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &designcraft_doc::Document, prefix: &str) {
-    use craft_ui_widgets::choice::{Radio, RadioGroup};
-    use craft_ui_widgets::contract::Bind;
+fn adornment_color(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &designwaraq_doc::Document, prefix: &str) {
+    use waraq_ui_widgets::choice::{Radio, RadioGroup};
+    use waraq_ui_widgets::contract::Bind;
     let target = format!("cjk.{prefix}ColorTarget");
     let stroke = d.s(&target) == "stroke";
     let part = if stroke { "Stroke" } else { "Fill" };
@@ -353,7 +353,7 @@ fn shown_kenten_kind(kind: Option<KentenKind>, character: &str) -> KentenKind {
 /// Kenten Settings: distance, position, size, alignment, scales, the kind, and for a custom mark its font and
 /// characters.
 fn kenten(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields) {
-    use designcraft_doc::cjk_settings::KENTEN_MARK_MAX_CHARS;
+    use designwaraq_doc::cjk_settings::KENTEN_MARK_MAX_CHARS;
     let on = cf.get(d, "kenten").as_bool();
     let stored: Option<KentenKind> = serde_json::from_value(cf.get(d, "kentenKind")).ok();
     let character = cf.get(d, "kentenCharacter").as_str().unwrap_or("").to_owned();
@@ -395,7 +395,7 @@ fn kenten(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields) {
         field(ui, &mark_label, "kentenCharacter", |ui| {
             // Typed directly; a mark stored with another input mode (IDML) is kept as it is.
             let current = if custom { character.clone() } else { String::new() };
-            let out = craft_ui_widgets::text::TextField::new(mark_label.clone(), craft_ui_widgets::contract::Bind::given(current.clone()))
+            let out = waraq_ui_widgets::text::TextField::new(mark_label.clone(), waraq_ui_widgets::contract::Bind::given(current.clone()))
                 .id_salt("cjk_kenten_character")
                 .limit(None::<usize>)
                 .enabled(custom)
@@ -442,7 +442,7 @@ fn auto_tate_chu_yoko(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value) 
     let label = tr(app, "Tate-chu-yoko Digits:");
     FieldGroup::new(tr(app, "Auto Tate-chu-yoko Settings")).id_salt("cjk_auto_tcy").show(ui, |ui, _| {
         field(ui, &label, "autoTcy", |ui| {
-            let max = f64::from(designcraft_compose::shape::AUTO_TCY_MAX);
+            let max = f64::from(designwaraq_compose::shape::AUTO_TCY_MAX);
             if let Some(Some(n)) = number_edit(ui, "p.autoTcy", &label, pval(d, pv, "autoTcy").as_f64(), &Spec::whole(0.0, max), true) {
                 d.fields.insert("p.autoTcy".into(), json!(n.round().clamp(0.0, max) as u64));
             }
@@ -502,7 +502,7 @@ fn kinsoku_label(app: &DesignApp, name: &str) -> String {
 
 /// Japanese Composition Settings: kinsoku, hanging, bunri-kinshi, mojikumi, the leading model, rensuuji, rotated roman in
 /// vertical text, line-end ideographic spaces and roman word breaks.
-fn japanese_composition(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, pv: &Value, doc: &designcraft_doc::Document) {
+fn japanese_composition(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, pv: &Value, doc: &designwaraq_doc::Document) {
     const DEFAULT_RULES: &str = "\u{2}default";
     let sets = kinsoku_sets(doc);
     // `null`: no set given, so the composer's default rules apply.
@@ -586,8 +586,8 @@ fn japanese_composition(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharF
 /// Grid Settings: the point of each line that sits on the baseline grid (or none), only the first line, gyoudori and
 /// paragraph gyoudori.
 fn grid_settings(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value) {
-    use designcraft_doc::GridAlign;
-    use designcraft_doc::cjk::CharacterAlignment as R;
+    use designwaraq_doc::GridAlign;
+    use designwaraq_doc::cjk::CharacterAlignment as R;
     let cur: GridAlign = serde_json::from_value(pval(d, pv, "gridAlign")).unwrap_or_default();
     let reference: R = serde_json::from_value(pval(d, pv, "gridReference")).unwrap_or_default();
     let set = |d: &mut Dialog, g: GridAlign| {

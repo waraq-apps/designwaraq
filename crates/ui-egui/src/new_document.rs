@@ -3,10 +3,10 @@
 //! other. Every value lives in the dialog's fields, so the control channel sets them
 //! (`ui.dialog.set`) like a user would; `confirm` turns them into `file.new`.
 
-use designcraft_doc::Intent;
-use designcraft_doc::build::{NewDocument, PRESETS};
-use designcraft_geom::units::parse_measure;
-use designcraft_geom::{Unit, format_measure};
+use designwaraq_doc::Intent;
+use designwaraq_doc::build::{NewDocument, PRESETS};
+use designwaraq_geom::units::parse_measure;
+use designwaraq_geom::{Unit, format_measure};
 use egui::{Color32, Rect, Stroke, pos2, vec2};
 use serde_json::{Map, Value, json};
 

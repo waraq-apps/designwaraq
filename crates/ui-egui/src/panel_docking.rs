@@ -1,21 +1,21 @@
-//! Application-owned panel ids, workspace defaults and JSON commands around the craft framework's docking.
+//! Application-owned panel ids, workspace defaults and JSON commands around the waraq framework's docking.
 //!
-//! The window's panels and the canvas are one dock layout (`craft_behavior::dock`): a horizontal split of the
+//! The window's panels and the canvas are one dock layout (`waraq_behavior::dock`): a horizontal split of the
 //! protected `canvas` panel and a dock at the logical end edge (the right in left-to-right languages, the left in
-//! right-to-left ones). The framework's `DockArea` draws it. DesignCraft owns the panel registry, the workspace
+//! right-to-left ones). The framework's `DockArea` draws it. DesignWaraq owns the panel registry, the workspace
 //! defaults, its JSON docking commands ([`command`]) and what it saves: the layout in `UiState::docking` and the closed
 //! and floated panels' places in `UiState::docking_hidden`, in the shapes earlier versions saved.
 
 mod command;
 
-use craft_behavior::Axis;
-use craft_behavior::dock::{
+use waraq_behavior::Axis;
+use waraq_behavior::dock::{
     Action, Column, DockEdge, DockPlacement, Floating, Group, Layout, Location, MAX_DEPTH, MAX_PANELS, Node, PanelState, Permissions, SplitSize,
     Target, Workspace,
 };
-use craft_ui::contract::{Bind, BodyCx, PlainData, Tracked};
-use craft_ui::docking::{DockConfig, DockEvent, DockHeights, DockPanels, DockSizes, FloatSpace, FlyoutHeight, GroupAt, PanelSpec, PanelSpecs};
-use craft_ui::patterns::dock::DockArea;
+use waraq_ui::contract::{Bind, BodyCx, PlainData, Tracked};
+use waraq_ui::docking::{DockConfig, DockEvent, DockHeights, DockPanels, DockSizes, FloatSpace, FlyoutHeight, GroupAt, PanelSpec, PanelSpecs};
+use waraq_ui::patterns::dock::DockArea;
 use egui::{Rect, pos2, vec2};
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -30,24 +30,24 @@ const AREA: &str = "Panels";
 /// The dock area a headless app floats into, before it ever drew a frame.
 const HEADLESS_AREA: Rect = Rect::from_min_max(egui::Pos2::ZERO, pos2(1400.0, 900.0));
 
-/// Where the context records that the craft UI runtime is installed on it.
+/// Where the context records that the waraq UI runtime is installed on it.
 fn runtime_key() -> egui::Id {
-    egui::Id::unique("designcraft-craft-ui-runtime")
+    egui::Id::unique("designwaraq-waraq-ui-runtime")
 }
 
-/// Records that the craft UI runtime is installed on `ctx`, which the dock needs to draw.
+/// Records that the waraq UI runtime is installed on `ctx`, which the dock needs to draw.
 pub(crate) fn note_runtime(ctx: &egui::Context) {
     ctx.data_mut(|data| data.insert_temp(runtime_key(), true));
 }
 
-/// Whether the craft UI runtime is installed on `ctx`.
+/// Whether the waraq UI runtime is installed on `ctx`.
 pub(crate) fn runtime_on(ctx: &egui::Context) -> bool {
     ctx.data(|data| data.get_temp::<bool>(runtime_key())).unwrap_or(false)
 }
 
 /// Where the last pass recorded what the area drew: its float space and the OS windows of its floating windows.
 fn drawn_key() -> egui::Id {
-    egui::Id::unique("designcraft-dock-drawn")
+    egui::Id::unique("designwaraq-dock-drawn")
 }
 
 /// What the dock drew in the last pass.
@@ -68,18 +68,18 @@ pub(crate) fn native_viewports(_app: &DesignApp, ctx: &egui::Context) -> Vec<egu
 
 /// Ends a docking drag that is under way, without a drop.
 pub(crate) fn cancel_gesture(ctx: &egui::Context) {
-    craft_ui::runtime::drag::cancel(ctx, craft_behavior::CancelReason::Dismissed);
+    waraq_ui::runtime::drag::cancel(ctx, waraq_behavior::CancelReason::Dismissed);
 }
 
 /// Where the context records the workspace generation the dock last showed.
 fn shown_generation_key() -> egui::Id {
-    egui::Id::unique("designcraft-dock-workspace-generation")
+    egui::Id::unique("designwaraq-dock-workspace-generation")
 }
 
 /// Ends a docking drag that started on the workspace before the one in use: another workspace replaced the arrangement,
 /// so the panel or group the drag names may be gone or somewhere else, and its release would move it in the workspace
 /// that replaced the one the person aimed at. The framework ends such a drag itself when the generation of the
-/// workspace it shows moves, and DesignCraft builds the workspace it shows from the layout in use
+/// workspace it shows moves, and DesignWaraq builds the workspace it shows from the layout in use
 /// (`Workspace::from_parts`), whose generation never moves: a workspace switch moves `UiState::docking_generation`,
 /// and the pass that draws the replaced workspace ends the drag here, before the dock reads the pointer.
 fn end_switched_gesture(app: &DesignApp, ctx: &egui::Context) {
@@ -274,7 +274,7 @@ pub(crate) fn default_layout(ui: &crate::UiState) -> Layout<String> {
 fn default_window_id(panel: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    ("designcraft-default-float", panel).hash(&mut h);
+    ("designwaraq-default-float", panel).hash(&mut h);
     h.finish() | 1 << 63
 }
 
@@ -516,9 +516,9 @@ fn number(params: &Value, key: &str, default: f32) -> Result<f32, String> {
     }
 }
 
-/// The shared docking command a DesignCraft command id names. `window.floatPanel` and
-/// `window.dockPanel` are DesignCraft's names for Float Panel and Dock Panel. `window.workspace`
-/// stays DesignCraft's own command (same id and params), with the other workspace commands.
+/// The shared docking command a DesignWaraq command id names. `window.floatPanel` and
+/// `window.dockPanel` are DesignWaraq's names for Float Panel and Dock Panel. `window.workspace`
+/// stays DesignWaraq's own command (same id and params), with the other workspace commands.
 fn shared_id(id: &str) -> Option<&'static str> {
     match id {
         "window.floatPanel" => Some("window.panel.float"),
@@ -571,7 +571,7 @@ fn close_flyout(app: &mut DesignApp) -> Value {
     json!({"layout": layout_of(app), "closed": [], "floating": floating_panels(app)})
 }
 
-/// Command params with DesignCraft's panel names resolved (a panel id or English name, in any
+/// Command params with DesignWaraq's panel names resolved (a panel id or English name, in any
 /// case) and `onto` read as `anchor`.
 fn resolve_panels(params: &Value) -> Result<Value, String> {
     let mut params = if params.is_null() { json!({}) } else { params.clone() };
@@ -592,7 +592,7 @@ fn resolve_panels(params: &Value) -> Result<Value, String> {
 
 /// A shared docking command (`window.panel.*`, `window.workspace.*`, `ui.dock`) on the layout in
 /// use, all or nothing. [`command::DockCommand`] parses it and makes the layout actions;
-/// DesignCraft resolves panel names, shows a hidden panel before moving, floating or docking
+/// DesignWaraq resolves panel names, shows a hidden panel before moving, floating or docking
 /// it.
 fn shared_command(app: &mut DesignApp, id: &str, params: &Value) -> Result<Value, String> {
     let mut params = resolve_panels(params)?;
@@ -614,7 +614,7 @@ fn shared_command(app: &mut DesignApp, id: &str, params: &Value) -> Result<Value
         }
         _ => {}
     }
-    // A zone is a side of `anchor`. DesignCraft's docks are columns beside the canvas, so a dock at
+    // A zone is a side of `anchor`. DesignWaraq's docks are columns beside the canvas, so a dock at
     // a window edge is a `side`, not a frame on the outer edge (`DockPlacement::Edge`).
     if let DockCommand::Dock { anchor: None, side: None, zone: Some(_), .. } = &command {
         return Err("zone needs an anchor: dock beside a panel with anchor, or in a new dock column with side (Start or End)".into());
@@ -676,7 +676,7 @@ fn shared_command(app: &mut DesignApp, id: &str, params: &Value) -> Result<Value
     Ok(txn.commit(app, closed, reveal))
 }
 
-/// Where floating windows may go: the window, below the title-bar strip when DesignCraft draws
+/// Where floating windows may go: the window, below the title-bar strip when DesignWaraq draws
 /// its own title bar under macOS's transparent one. A floating window in that strip would take
 /// presses that move the whole app window.
 fn float_bounds(app: &DesignApp, ctx: &egui::Context) -> Rect {
@@ -895,7 +895,7 @@ fn known(action: &Action<String>) -> bool {
         | Action::ResizeFlyoutWidth { panel, .. }
         | Action::MoveFlyoutTop { panel, .. }
         | Action::SetNative { panel, .. } => registered(panel),
-        // Actions newer than this list are rejected until DesignCraft checks them.
+        // Actions newer than this list are rejected until DesignWaraq checks them.
         _ => false,
     }
 }
@@ -1033,7 +1033,7 @@ fn open_floating_group(app: &mut DesignApp, params: &Value) -> Option<Result<Val
     Some(open(app))
 }
 
-/// Forget what DesignCraft keeps about panels that just closed: the focus, the panel last
+/// Forget what DesignWaraq keeps about panels that just closed: the focus, the panel last
 /// opened (for `ui.set closePanel`) and a pending raise.
 fn release_closed(app: &mut DesignApp, closed: &[String]) {
     for slot in [&mut app.ui.docking_focused, &mut app.ui.docking_opened, &mut app.ui.docking_raise, &mut app.ui.docking_flyout] {
@@ -1101,7 +1101,7 @@ impl PanelSpecs<String> for Specs {
         };
         let spec = PanelSpec::new(title);
         if panel == CANVAS {
-            return spec.canvas().limits(craft_ui::contract::SizeLimits::at_least(vec2(200.0, 120.0)));
+            return spec.canvas().limits(waraq_ui::contract::SizeLimits::at_least(vec2(200.0, 120.0)));
         }
         // As the native dock had them: Properties · Pages · Layers keeps most of its column, and a panel below it (the one
         // a workspace opens) fills the rest at `OPEN_PANEL_HEIGHT`, giving way down to its minimum when stacked.
@@ -1112,12 +1112,12 @@ impl PanelSpecs<String> for Specs {
         };
         // A flyout is as tall as its panel's body, as the old dock's: the heights above size the docked groups only.
         let spec = spec
-            .limits(craft_ui::contract::SizeLimits::at_least(vec2(220.0, 80.0)))
+            .limits(waraq_ui::contract::SizeLimits::at_least(vec2(220.0, 80.0)))
             .float_size(floating_size(panel))
             .heights(heights)
             .flyout_height(FlyoutHeight::Content);
         match panel_artwork(panel) {
-            Some(artwork) => spec.icon(craft_ui::primitives::IconSpec::glyph(artwork)),
+            Some(artwork) => spec.icon(waraq_ui::primitives::IconSpec::glyph(artwork)),
             None => spec,
         }
     }
@@ -1128,11 +1128,11 @@ impl PanelSpecs<String> for Specs {
 }
 
 /// A panel's icon from [`crate::icons`], as a framework glyph: the dock's icon strips keep the app's drawings.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct PanelArtwork(&'static str);
 
-impl craft_ui::primitives::Glyph for PanelArtwork {
-    fn paint(&self, painter: &egui::Painter, _: &craft_ui::style::UiTokens, rect: Rect, color: egui::Color32, _: bool) {
+impl waraq_ui::primitives::Glyph for PanelArtwork {
+    fn paint(&self, painter: &egui::Painter, _: &waraq_ui::style::UiTokens, rect: Rect, color: egui::Color32, _: bool) {
         crate::icons::paint(painter, rect, self.0, color);
     }
 }
@@ -1180,7 +1180,7 @@ fn specs(language: &str, titles: Vec<(String, String)>) -> Arc<Tracked<Specs>> {
     })
 }
 
-/// How DesignCraft's dock behaves, as InDesign's: new docks at the docked area's free sides but no full-height column
+/// How DesignWaraq's dock behaves, as InDesign's: new docks at the docked area's free sides but no full-height column
 /// from the window's edges, a drop on no target (the canvas) floats, a floating window's title bar docks the whole
 /// window, a panel menu button on every group (as InDesign's panel menus, with their three-line mark) with Minimize and
 /// the group order in it, flyouts that stay open on canvas work unless Auto-Collapse Iconic Panels is on (the framework's
@@ -1199,7 +1199,7 @@ fn dock_config() -> DockConfig {
         .group_order_items(true)
         .panel_menu_always(true)
         // The panel menu's three-line mark, so it reads apart from the tab strip's "⋯" overflow beside it.
-        .panel_menu_icon(craft_behavior::IconId::new("menu"))
+        .panel_menu_icon(waraq_behavior::IconId::new("menu"))
         .native_windows(!cfg!(target_arch = "wasm32"))
 }
 
@@ -1210,8 +1210,8 @@ fn dock_config() -> DockConfig {
 /// its first frame is refused too. A whole floating window dragged by its title row only moves, and may pass over it.
 /// A window in an OS window of its own gets no release from this one.
 fn released_over_float_only(app: &DesignApp, ctx: &egui::Context) -> bool {
-    use craft_ui::docking::{DragUnit, GroupDrag, PanelDrag};
-    use craft_ui::runtime::drag::active;
+    use waraq_ui::docking::{DragUnit, GroupDrag, PanelDrag};
+    use waraq_ui::runtime::drag::active;
     let docking =
         active::<PanelDrag>(ctx).is_some() || active::<GroupDrag<String>>(ctx).is_some_and(|drag| !matches!(drag.unit, DragUnit::Window(_)));
     let Some(at) = ctx.input(|i| i.pointer.any_released().then(|| i.pointer.interact_pos()).flatten()) else { return false };
@@ -1229,9 +1229,9 @@ pub(crate) fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
     keep_float_only(app);
     place_float_only(app);
     if !runtime_on(ui.ctx()) {
-        // The dock needs the craft UI runtime on the context; without it the window shows the canvas alone.
+        // The dock needs the waraq UI runtime on the context; without it the window shows the canvas alone.
         static WARNED: std::sync::Once = std::sync::Once::new();
-        WARNED.call_once(|| log::warn!("the craft UI runtime is not installed on this context: the panels are not shown"));
+        WARNED.call_once(|| log::warn!("the waraq UI runtime is not installed on this context: the panels are not shown"));
         let fill = crate::theme::Tokens::get(ui.ctx()).pasteboard;
         ui.painter().rect_filled(ui.max_rect(), 0.0, fill);
         app.canvas_area(ui, false);
@@ -1268,11 +1268,11 @@ pub(crate) fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
     // languages), with its words in that language.
     let rtl = crate::i18n::is_rtl(&app.ui.language);
     let words = crate::framework_host::words(&app.ui.language);
-    let output = craft_ui::runtime::env::with_env(
+    let output = waraq_ui::runtime::env::with_env(
         ui,
         |env| {
-            env.direction = Some(if rtl { craft_ui::runtime::env::Direction::Rtl } else { craft_ui::runtime::env::Direction::Ltr });
-            env.words = Some(craft_ui::runtime::env::WordsOverride::Replace(words));
+            env.direction = Some(if rtl { waraq_ui::runtime::env::Direction::Rtl } else { waraq_ui::runtime::env::Direction::Ltr });
+            env.words = Some(waraq_ui::runtime::env::WordsOverride::Replace(words));
         },
         |ui| {
             let mut content = PanelContent { app: &mut *app };
@@ -1347,7 +1347,7 @@ pub(crate) fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 /// Files dropped on a floating panel's own OS window open or place as drops on the main window
 /// do. The pointer there is in that window's coordinates, so a placed file gets no canvas point.
 #[cfg(not(target_arch = "wasm32"))]
-fn open_window_drops(app: &mut DesignApp, files: &[craft_ui::runtime::drag::OsFile]) {
+fn open_window_drops(app: &mut DesignApp, files: &[waraq_ui::runtime::drag::OsFile]) {
     let drops: Vec<(String, Option<egui::Pos2>)> = files
         .iter()
         .filter_map(|file| file.path.as_ref())
@@ -1381,7 +1381,7 @@ pub(crate) fn inspect(app: &DesignApp, _ctx: &egui::Context) -> Value {
     })
 }
 
-/// The wording legacy craft-ui's docking labels had in DesignCraft, translated through `i18n::tr`. The framework's
+/// The wording legacy waraq-ui's docking labels had in DesignWaraq, translated through `i18n::tr`. The framework's
 /// dock shows its own words now; the translation tables keep these, which the i18n tests check.
 #[cfg(test)]
 pub(crate) const DOCK_LABELS: &[(&str, &str)] = &[
@@ -1437,16 +1437,16 @@ impl DockPanels<String> for PanelContent<'_> {
     /// stack is as tall as its content and at most the group's room, so a flyout still sizes to its panel. The Pages
     /// panel and the Story Editor scroll their own parts.
     fn body(&mut self, panel: &String, ui: &mut egui::Ui, _: &mut BodyCx<'_>) {
-        use craft_ui::contract::{Props as _, ShowContainer as _};
+        use waraq_ui::contract::{Props as _, ShowContainer as _};
         if crate::dock::scrolls_itself(panel) {
             crate::dock::panel_body(self.app, ui, panel);
             return;
         }
         let app = &mut *self.app;
-        craft_ui::layout_components::Stack::new()
+        waraq_ui::layout_components::Stack::new()
             .id_salt(("shared-panel-body", panel.as_str()))
             .fill_width()
-            .scroll(craft_ui::contract::Scroll::vertical())
+            .scroll(waraq_ui::contract::Scroll::vertical())
             .show(ui, |ui, _| crate::dock::panel_body(app, ui, panel));
     }
 
@@ -1467,7 +1467,7 @@ impl DockPanels<String> for PanelContent<'_> {
     /// small control the group's menu button is: the header's room past it is the tab strip's, and at the standard
     /// size the strip was short of the least of Properties · Pages · Layers, so Layers went to the overflow menu.
     fn group_header(&mut self, panels: &[String], active: usize, ui: &mut egui::Ui, _: &mut BodyCx<'_>) {
-        use craft_ui::contract::{Props as _, Remember as _, Show as _, ShowContainer as _};
+        use waraq_ui::contract::{Props as _, Remember as _, Show as _, ShowContainer as _};
         if panels.get(active).map(String::as_str) != Some("pages") {
             return;
         }
@@ -1488,11 +1488,11 @@ impl DockPanels<String> for PanelContent<'_> {
             let pages = app.session.active().map(|d| d.doc.page_count());
             (app.session.journal.len(), pages, app.ui.dialog.as_ref().map(|d| d.id.clone()))
         };
-        craft_ui::layout_components::Row::new().show(ui, |ui, cx| {
+        waraq_ui::layout_components::Row::new().show(ui, |ui, cx| {
             let state = cx.memory::<Open>();
-            let opener = craft_ui::buttons::IconButton::new(craft_ui::primitives::IconSpec::glyph(&MENU))
-                .id(egui::Id::unique("designcraft-pages-panel-menu"))
-                .size(craft_theme::ControlSize::Sm)
+            let opener = waraq_ui::buttons::IconButton::new(waraq_ui::primitives::IconSpec::glyph(&MENU))
+                .id(egui::Id::unique("designwaraq-pages-panel-menu"))
+                .size(waraq_theme::ControlSize::Sm)
                 .label(label.clone())
                 .tooltip(label.clone())
                 .show(ui);
@@ -1510,9 +1510,9 @@ impl DockPanels<String> for PanelContent<'_> {
             }
             let mut open = state.open;
             // The page commands' rows are the Pages panel's own; they come to the framework with that panel.
-            let _ = craft_ui::menu::Menu::new(label.clone())
+            let _ = waraq_ui::menu::Menu::new(label.clone())
                 .open(Bind::bound(&mut open))
-                .opened_by(&opener, craft_ui::contract::Trigger::Click)
+                .opened_by(&opener, waraq_ui::contract::Trigger::Click)
                 .show(ui, |ui, _| crate::panels::pages::panel_menu(app, ui));
             // Escape or a press outside closes it through the bound value.
             let state = cx.memory::<Open>();

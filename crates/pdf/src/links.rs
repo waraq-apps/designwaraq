@@ -1,9 +1,9 @@
 //! Interactive PDF: hyperlink annotations (frames and text ranges → URLs, e-mail, pages) and the
 //! bookmark outline.
 
-use craft_pdf::write::backend as krilla;
-use designcraft_doc::{Bookmark, Document, HyperlinkDest, HyperlinkSource, ItemLoc, SpreadRef};
-use designcraft_geom::{Affine, Rect};
+use waraq_pdf::write::backend as krilla;
+use designwaraq_doc::{Bookmark, Document, HyperlinkDest, HyperlinkSource, ItemLoc, SpreadRef};
+use designwaraq_geom::{Affine, Rect};
 use krilla::action::{Action, LinkAction};
 use krilla::annotation::{Annotation, LinkAnnotation, Target};
 use krilla::destination::XyzDestination;
@@ -12,13 +12,13 @@ use krilla::outline::{Outline, OutlineNode};
 use crate::export::Sheet;
 
 /// A link annotation on text with the story and paragraph it starts in, which tag it.
-pub(crate) type StoryLink = (Annotation, (designcraft_doc::StoryId, usize));
+pub(crate) type StoryLink = (Annotation, (designwaraq_doc::StoryId, usize));
 
 /// A URL a PDF link annotation may carry. Only ordinary web and mail schemes are written; a
 /// `javascript:`, `data:`, `file:` or custom scheme is left out rather than embedded in the PDF
-/// (audit: DesignCraft #4).
+/// (audit: DesignWaraq #4).
 fn allowed_link(url: &str) -> Option<&str> {
-    designcraft_doc::is_safe_link_url(url).then_some(url)
+    designwaraq_doc::is_safe_link_url(url).then_some(url)
 }
 
 /// Index of the output sheet showing absolute page `abs`.
@@ -55,7 +55,7 @@ fn placed_on(doc: &Document, loc: &ItemLoc, si: usize, pi: Option<usize>) -> Opt
 /// one the PDF does not draw, and it has no link.
 fn shown(doc: &Document, loc: &ItemLoc) -> bool {
     let Some(sp) = doc.spread(loc.spread) else { return false };
-    let mut children: Option<&[std::sync::Arc<designcraft_doc::Item>]> = None;
+    let mut children: Option<&[std::sync::Arc<designwaraq_doc::Item>]> = None;
     let mut only: Option<usize> = None;
     for (depth, &i) in loc.path.iter().enumerate() {
         let item = match children {
@@ -83,7 +83,7 @@ fn page_slots(doc: &Document, si: usize) -> impl Iterator<Item = Option<usize>> 
 }
 
 /// Spread-space rectangles covered by a hyperlink source on spread `si`.
-fn source_rects(doc: &Document, cache: &designcraft_compose::Cache, src: &HyperlinkSource, si: usize) -> Vec<Rect> {
+fn source_rects(doc: &Document, cache: &designwaraq_compose::Cache, src: &HyperlinkSource, si: usize) -> Vec<Rect> {
     match src {
         HyperlinkSource::Item { id } => {
             let (Some(loc), Some(it)) = (doc.find(*id), doc.item(*id)) else { return vec![] };
@@ -113,7 +113,7 @@ fn source_rects(doc: &Document, cache: &designcraft_compose::Cache, src: &Hyperl
                                 continue;
                             }
                             let Some(placement) =
-                                designcraft_compose::frame_placement_with(doc, *story, ft.frame, &mut |host| cache.get(doc, host, None))
+                                designwaraq_compose::frame_placement_with(doc, *story, ft.frame, &mut |host| cache.get(doc, host, None))
                             else {
                                 continue;
                             };
@@ -237,7 +237,7 @@ mod visual_link_tests {
 }
 
 /// Link annotations for the sheet at `idx`; those on text come apart, with their paragraph.
-pub(crate) fn annotations(doc: &Document, cache: &designcraft_compose::Cache, sheets: &[Sheet], idx: usize) -> (Vec<Annotation>, Vec<StoryLink>) {
+pub(crate) fn annotations(doc: &Document, cache: &designwaraq_compose::Cache, sheets: &[Sheet], idx: usize) -> (Vec<Annotation>, Vec<StoryLink>) {
     let sh = &sheets[idx];
     let mut out = Vec::new();
     let mut tagged = Vec::new();
@@ -296,7 +296,7 @@ pub(crate) fn annotations(doc: &Document, cache: &designcraft_compose::Cache, sh
             (r.y1 - sh.media.y0) as f32,
         );
         let Some(rect) = rect.filter(|_| r.width() > 0.0 && r.height() > 0.0) else { continue };
-        use designcraft_doc::ButtonAction as B;
+        use designwaraq_doc::ButtonAction as B;
         let total = doc.page_count();
         let page = match action {
             B::GoToUrl { url } => {
@@ -321,9 +321,9 @@ pub(crate) fn annotations(doc: &Document, cache: &designcraft_compose::Cache, sh
     if doc.stories.values().any(|st| !st.xrefs.is_empty()) {
         let index = cache.xref_index(doc);
         for st in doc.stories.values().filter(|st| !st.xrefs.is_empty()) {
-            for ((pos, _), x) in st.text.match_indices(designcraft_doc::XREF_MARK).zip(&st.xrefs) {
+            for ((pos, _), x) in st.text.match_indices(designwaraq_doc::XREF_MARK).zip(&st.xrefs) {
                 let Some(i) = index.page_index(x.target).and_then(|p| sheet_of_page(doc, sheets, p)) else { continue };
-                let src = HyperlinkSource::Text { story: st.id, start: pos, end: pos + designcraft_doc::XREF_MARK.len_utf8() };
+                let src = HyperlinkSource::Text { story: st.id, start: pos, end: pos + designwaraq_doc::XREF_MARK.len_utf8() };
                 for r in source_rects(doc, cache, &src, sh.spread) {
                     let r = r.intersect(sh.bleed);
                     let rect = krilla::geom::Rect::from_ltrb(

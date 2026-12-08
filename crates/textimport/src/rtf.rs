@@ -1,10 +1,10 @@
-//! Adapter from craft-rtf's neutral document model to a DesignCraft story.
+//! Adapter from waraq-rtf's neutral document model to a DesignWaraq story.
 
-use designcraft_doc::{CharAttrs, CharFormat, Story, StoryId};
+use designwaraq_doc::{CharAttrs, CharFormat, Story, StoryId};
 
 use crate::{ImportError, Imported};
 
-fn char_format(fmt: &craft_rtf::CharFmt) -> CharFormat {
+fn char_format(fmt: &waraq_rtf::CharFmt) -> CharFormat {
     let font_style = match (fmt.bold, fmt.italic) {
         (true, true) => "Bold Italic",
         (true, false) => "Bold",
@@ -15,16 +15,16 @@ fn char_format(fmt: &craft_rtf::CharFmt) -> CharFormat {
         font_style: (font_style != "Regular").then(|| font_style.to_string()),
         underline: fmt.underline.then_some(true),
         strikethrough: fmt.strike.then_some(true),
-        size: fmt.half_points.and_then(|size| designcraft_doc::attrs::imported_type_size(f64::from(size) / 2.0)),
+        size: fmt.half_points.and_then(|size| designwaraq_doc::attrs::imported_type_size(f64::from(size) / 2.0)),
         ..Default::default()
     };
     if let Some(font) = &fmt.font {
         over.font_family = Some(font.clone());
     }
-    CharFormat { style: designcraft_doc::story::NO_CHAR_STYLE.into(), over }
+    CharFormat { style: designwaraq_doc::story::NO_CHAR_STYLE.into(), over }
 }
 
-fn append_para(story: &mut Story, para: &craft_rtf::Para, separate: bool) {
+fn append_para(story: &mut Story, para: &waraq_rtf::Para, separate: bool) {
     if separate {
         let at = story.len();
         story.insert_with(at, "\n", CharFormat::default());
@@ -36,10 +36,10 @@ fn append_para(story: &mut Story, para: &craft_rtf::Para, separate: bool) {
         attrs.space_before = Some(f64::from(para.space_before) / 20.0);
         attrs.space_after = Some(f64::from(para.space_after) / 20.0);
         attrs.align = Some(match para.align {
-            Some(craft_rtf::Align::Left) | None => designcraft_doc::attrs::Align::Left,
-            Some(craft_rtf::Align::Center) => designcraft_doc::attrs::Align::Center,
-            Some(craft_rtf::Align::Right) => designcraft_doc::attrs::Align::Right,
-            Some(craft_rtf::Align::Justified) => designcraft_doc::attrs::Align::FullyJustified,
+            Some(waraq_rtf::Align::Left) | None => designwaraq_doc::attrs::Align::Left,
+            Some(waraq_rtf::Align::Center) => designwaraq_doc::attrs::Align::Center,
+            Some(waraq_rtf::Align::Right) => designwaraq_doc::attrs::Align::Right,
+            Some(waraq_rtf::Align::Justified) => designwaraq_doc::attrs::Align::FullyJustified,
         });
     }
     for run in &para.runs {
@@ -49,9 +49,9 @@ fn append_para(story: &mut Story, para: &craft_rtf::Para, separate: bool) {
                 continue;
             }
             text.push(match c {
-                craft_rtf::LINE_BREAK => designcraft_doc::FORCED_LINE_BREAK,
-                craft_rtf::PAGE_BREAK => designcraft_doc::PAGE_BREAK,
-                craft_rtf::COLUMN_BREAK => designcraft_doc::COLUMN_BREAK,
+                waraq_rtf::LINE_BREAK => designwaraq_doc::FORCED_LINE_BREAK,
+                waraq_rtf::PAGE_BREAK => designwaraq_doc::PAGE_BREAK,
+                waraq_rtf::COLUMN_BREAK => designwaraq_doc::COLUMN_BREAK,
                 other => other,
             });
         }
@@ -63,13 +63,13 @@ fn append_para(story: &mut Story, para: &craft_rtf::Para, separate: bool) {
 }
 
 pub fn import(bytes: &[u8]) -> Result<Imported, ImportError> {
-    let doc = craft_rtf::read(bytes).map_err(|_| ImportError::Corrupt("not an RTF file".into()))?;
+    let doc = waraq_rtf::read(bytes).map_err(|_| ImportError::Corrupt("not an RTF file".into()))?;
     let mut story = Story::new(StoryId(0));
     let mut paragraph_count = 0;
     for block in &doc.blocks {
-        let paras: Vec<&craft_rtf::Para> = match block {
-            craft_rtf::Block::Para(para) => vec![para],
-            craft_rtf::Block::Table(table) => table.rows.iter().flatten().flat_map(|cell| &cell.paras).collect(),
+        let paras: Vec<&waraq_rtf::Para> = match block {
+            waraq_rtf::Block::Para(para) => vec![para],
+            waraq_rtf::Block::Table(table) => table.rows.iter().flatten().flat_map(|cell| &cell.paras).collect(),
         };
         for para in paras {
             append_para(&mut story, para, paragraph_count > 0);
@@ -168,7 +168,7 @@ Caf\'e9 \u8364? price\tab tab\line next\par
         // What the exporter writes comes back.
         let mut st = Story::new(StoryId(1));
         st.insert(0, "x \u{1F600} \u{20BB7}\u{7530} y");
-        let doc = designcraft_doc::Document::new(&designcraft_doc::build::NewDocument::default());
+        let doc = designwaraq_doc::Document::new(&designwaraq_doc::build::NewDocument::default());
         assert_eq!(import(crate::export::rtf(&doc, &st).as_bytes()).unwrap().story.text, st.text);
         // Half a pair is not a character: it is still left out.
         assert_eq!(import(br"{\rtf1 A\u-10179?B\u-8704?C}").unwrap().story.text, "ABC");

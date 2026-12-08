@@ -4,8 +4,8 @@
 //! PDF read back into plates), so the check sees what the PDF prints. That exports every spread,
 //! so it runs only when asked for and not in the live Preflight panel.
 
-use designcraft_compose::Cache;
-use designcraft_doc::Document;
+use designwaraq_compose::Cache;
+use designwaraq_doc::Document;
 
 use super::Issue;
 use crate::Result;

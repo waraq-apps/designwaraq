@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use designcraft_doc::ItemId;
-use designcraft_engine::{Session, cmd::base64_encode};
+use designwaraq_doc::ItemId;
+use designwaraq_engine::{Session, cmd::base64_encode};
 use serde_json::{Value, json};
 
 fn document_with_text() -> (Session, Value) {
@@ -29,10 +29,10 @@ fn nest_groups(session: &mut Session, mut group: Value) {
 #[test]
 fn a_document_with_a_placed_image_saves_and_reopens_with_its_image_bytes() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("placed.designcraft");
+    let path = dir.path().join("placed.designwaraq");
     let mut session = Session::new();
     session.execute("file.new", &json!({})).unwrap();
-    let png = designcraft_render::Rendered { width: 4, height: 3, pixels: vec![200; 4 * 3 * 4] }.to_png();
+    let png = designwaraq_render::Rendered { width: 4, height: 3, pixels: vec![200; 4 * 3 * 4] }.to_png();
     let placed = session.execute("file.place", &json!({"base64": base64_encode(&png), "name": "photo.png", "x": 0, "y": 0, "width": 72})).unwrap();
     let id = ItemId(placed["id"].as_u64().unwrap());
 
@@ -49,7 +49,7 @@ fn a_document_with_a_placed_image_saves_and_reopens_with_its_image_bytes() {
 #[test]
 fn nested_group_save_is_readable_or_preserves_the_good_file_and_dirty_edits() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("nested.designcraft");
+    let path = dir.path().join("nested.designwaraq");
     let (mut session, root) = document_with_text();
     session.execute("file.saveAs", &json!({"path": path})).unwrap();
     let good_bytes = std::fs::read(&path).unwrap();
@@ -88,11 +88,11 @@ fn nested_group_recovery_is_readable_or_preserves_the_previous_recoverable_check
     let (mut session, root) = document_with_text();
     session.execute("file.recovery.save", &json!({"dir": recovery})).unwrap();
     let uid = session.doc().unwrap().uid;
-    let checkpoint = recovery.join(format!("{uid}.designcraft"));
+    let checkpoint = recovery.join(format!("{uid}.designwaraq"));
     let metadata = recovery.join(format!("{uid}.json"));
     let good_bytes = std::fs::read(&checkpoint).unwrap();
     let good_metadata = std::fs::read(&metadata).unwrap();
-    let baseline = designcraft_format::load(&good_bytes).expect("the previous checkpoint must be readable");
+    let baseline = designwaraq_format::load(&good_bytes).expect("the previous checkpoint must be readable");
     nest_groups(&mut session, root);
     let before = session.doc().unwrap().clone();
 
@@ -101,7 +101,7 @@ fn nested_group_recovery_is_readable_or_preserves_the_previous_recoverable_check
     assert!(Arc::ptr_eq(&session.doc().unwrap().doc, &before.doc), "checkpointing must not change dirty edits");
     let expected = match saved {
         Ok(_) => {
-            let decoded = designcraft_format::load(&std::fs::read(&checkpoint).unwrap()).expect("accepted checkpoint must be readable");
+            let decoded = designwaraq_format::load(&std::fs::read(&checkpoint).unwrap()).expect("accepted checkpoint must be readable");
             assert_eq!(decoded, *before.doc, "accepted recovery preserves the complete edited document");
             decoded
         }

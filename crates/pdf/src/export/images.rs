@@ -45,7 +45,7 @@ pub(super) struct RasterMode {
 
 /// The ICC profile embedded in an image file, if it has one.
 pub(super) fn embedded_icc(data: &[u8]) -> Option<Vec<u8>> {
-    craft_image_codecs::embedded_icc(data).ok().flatten()
+    waraq_image_codecs::embedded_icc(data).ok().flatten()
 }
 
 /// Whether an ICC profile describes RGB (its colour space signature, header bytes 16 to 20).
@@ -81,17 +81,17 @@ fn pdf16_accepts_rgb_icc(icc: &[u8]) -> bool {
 /// Adobe RGB), so tagging raw pixels with `SRGB_ICC` without converting them would shift colour.
 fn needs_srgb_conversion(icc: &[u8]) -> bool {
     is_rgb_icc(icc)
-        && icc.len() <= designcraft_images::colour::MAX_ICC_BYTES
-        && craft_cms::Profile::parse(icc)
-            .is_ok_and(|p| p.color_space == craft_cms::ColorSpace::Rgb && !p.same_colors(craft_cms::Builtin::Srgb.profile()))
+        && icc.len() <= designwaraq_images::colour::MAX_ICC_BYTES
+        && waraq_cms::Profile::parse(icc)
+            .is_ok_and(|p| p.color_space == waraq_cms::ColorSpace::Rgb && !p.same_colors(waraq_cms::Builtin::Srgb.profile()))
 }
 
 /// Whether `data` decodes to grey (with or without alpha), read from its header.
 pub(super) fn is_grey(data: &[u8]) -> bool {
-    craft_image_codecs::inspect_raster(data).ok().flatten().is_some_and(|info| {
+    waraq_image_codecs::inspect_raster(data).ok().flatten().is_some_and(|info| {
         matches!(
             info.color_type,
-            craft_image_codecs::RasterColorType::Bitmap | craft_image_codecs::RasterColorType::Gray | craft_image_codecs::RasterColorType::GrayAlpha
+            waraq_image_codecs::RasterColorType::Bitmap | waraq_image_codecs::RasterColorType::Gray | waraq_image_codecs::RasterColorType::GrayAlpha
         )
     })
 }
@@ -105,13 +105,13 @@ pub(super) fn jpeg(data: krilla::Data, icc: impl FnOnce() -> Option<Vec<u8>>, mo
     if !mode.tag_rgb {
         return Image::from_jpeg(data, mode.interpolate).ok();
     }
-    let color = craft_image_codecs::inspect_raster(data.as_ref()).ok().flatten().map(|info| info.color_type);
+    let color = waraq_image_codecs::inspect_raster(data.as_ref()).ok().flatten().map(|info| info.color_type);
     let own = icc();
     let keep_own = own.as_deref().is_some_and(|p| {
         pdf16_accepts_icc(p)
             && match color {
-                Some(craft_image_codecs::RasterColorType::Gray | craft_image_codecs::RasterColorType::Bitmap) => is_grey_icc(p),
-                Some(craft_image_codecs::RasterColorType::Cmyk) => is_cmyk_icc(p),
+                Some(waraq_image_codecs::RasterColorType::Gray | waraq_image_codecs::RasterColorType::Bitmap) => is_grey_icc(p),
+                Some(waraq_image_codecs::RasterColorType::Cmyk) => is_cmyk_icc(p),
                 _ => is_rgb_icc(p),
             }
     });
@@ -120,36 +120,36 @@ pub(super) fn jpeg(data: krilla::Data, icc: impl FnOnce() -> Option<Vec<u8>>, mo
     }
     let is_rgb = !matches!(
         color,
-        Some(craft_image_codecs::RasterColorType::Gray | craft_image_codecs::RasterColorType::Bitmap | craft_image_codecs::RasterColorType::Cmyk)
+        Some(waraq_image_codecs::RasterColorType::Gray | waraq_image_codecs::RasterColorType::Bitmap | waraq_image_codecs::RasterColorType::Cmyk)
     );
     if is_rgb && let Some(p) = own.as_deref().filter(|p| needs_srgb_conversion(p)) {
-        let rgba = designcraft_images::decode_rgb_to_srgb(data.as_ref(), p)?;
+        let rgba = designwaraq_images::decode_rgb_to_srgb(data.as_ref(), p)?;
         return SrgbImage::new(rgba).and_then(|img| Image::from_custom(img, mode.interpolate).ok());
     }
     Image::from_jpeg_with_icc(data, Some(SRGB_ICC.into()), mode.interpolate).ok()
 }
 
-pub(super) fn lossless(data: &Arc<Vec<u8>>, fmt: Option<craft_image_codecs::Format>, mode: RasterMode) -> Option<Image> {
-    if designcraft_images::too_large_to_decode(data) {
+pub(super) fn lossless(data: &Arc<Vec<u8>>, fmt: Option<waraq_image_codecs::Format>, mode: RasterMode) -> Option<Image> {
+    if designwaraq_images::too_large_to_decode(data) {
         return None;
     }
     let i = mode.interpolate;
-    let direct_format = matches!(fmt, Some(craft_image_codecs::Format::Png | craft_image_codecs::Format::Gif | craft_image_codecs::Format::WebP));
+    let direct_format = matches!(fmt, Some(waraq_image_codecs::Format::Png | waraq_image_codecs::Format::Gif | waraq_image_codecs::Format::WebP));
     let own_icc = if mode.tag_rgb { embedded_icc(data) } else { None };
     let will_tag_srgb = mode.tag_rgb && !is_grey(data) && !(direct_format && own_icc.as_deref().is_some_and(pdf16_accepts_rgb_icc));
     // krilla reads PNG, GIF and WebP lazily: a damaged file is accepted here and fails the whole
     // export when the PDF is written. Decoding it first means it is skipped, like any other
     // image that can't be decoded.
     let rgba = if will_tag_srgb && let Some(icc) = own_icc.as_deref().filter(|p| needs_srgb_conversion(p)) {
-        designcraft_images::decode_rgb_to_srgb(data, icc)?
+        designwaraq_images::decode_rgb_to_srgb(data, icc)?
     } else {
-        designcraft_images::decode_rgba(data)?
+        designwaraq_images::decode_rgba(data)?
     };
     let direct = match fmt {
-        Some(craft_image_codecs::Format::Png | craft_image_codecs::Format::Gif | craft_image_codecs::Format::WebP) if will_tag_srgb => None,
-        Some(craft_image_codecs::Format::Png) => Image::from_png(data.clone().into(), i).ok(),
-        Some(craft_image_codecs::Format::Gif) => Image::from_gif(data.clone().into(), i).ok(),
-        Some(craft_image_codecs::Format::WebP) => Image::from_webp(data.clone().into(), i).ok(),
+        Some(waraq_image_codecs::Format::Png | waraq_image_codecs::Format::Gif | waraq_image_codecs::Format::WebP) if will_tag_srgb => None,
+        Some(waraq_image_codecs::Format::Png) => Image::from_png(data.clone().into(), i).ok(),
+        Some(waraq_image_codecs::Format::Gif) => Image::from_gif(data.clone().into(), i).ok(),
+        Some(waraq_image_codecs::Format::WebP) => Image::from_webp(data.clone().into(), i).ok(),
         _ => None,
     };
     direct.or_else(|| {
@@ -160,7 +160,7 @@ pub(super) fn lossless(data: &Arc<Vec<u8>>, fmt: Option<craft_image_codecs::Form
         // TIFF, BMP, PSD composites… and, with `tag_rgb`, untagged RGB.
         if mode.tag_rgb {
             let rgba = if !will_tag_srgb && let Some(icc) = own_icc.as_deref().filter(|p| needs_srgb_conversion(p)) {
-                designcraft_images::decode_rgb_to_srgb(data, icc)?
+                designwaraq_images::decode_rgb_to_srgb(data, icc)?
             } else {
                 rgba
             };
@@ -196,11 +196,11 @@ pub(super) struct GreyImage {
 /// the output intent's press, and tagging them with another CMYK profile would let a RIP
 /// convert 100% K to four-colour black.
 #[derive(Clone, Hash)]
-pub(super) struct CmykImage(pub(super) Arc<designcraft_images::CmykRaster>);
+pub(super) struct CmykImage(pub(super) Arc<designwaraq_images::CmykRaster>);
 
 /// A CMYK TIFF as a DeviceCMYK image. `None` when it can't be read as CMYK.
 pub(super) fn cmyk_tiff(data: &[u8], mode: RasterMode) -> Option<Image> {
-    let r = designcraft_images::decode_cmyk_tiff(data)?;
+    let r = designwaraq_images::decode_cmyk_tiff(data)?;
     // krilla panics when the channel lengths don't match the size.
     let pixels = usize::try_from(r.width).ok()?.checked_mul(usize::try_from(r.height).ok()?)?;
     if r.cmyk.len() != pixels.checked_mul(4)? || r.alpha.as_ref().is_some_and(|a| a.len() != pixels) {
@@ -219,14 +219,14 @@ thread_local! {
 /// can't be decoded. With `tag_rgb`, the JPEG keeps the source's profile when PDF 1.6 accepts it,
 /// or converts/tags to sRGB.
 pub(super) fn recompress(data: &[u8], mode: RasterMode) -> Option<Image> {
-    if designcraft_images::too_large_to_decode(data) {
+    if designwaraq_images::too_large_to_decode(data) {
         return None;
     }
     #[cfg(test)]
     {
         RECOMPRESS_DECODES.with(|n| n.set(n.get() + 1));
     }
-    let img = craft_image_codecs::decode(data).ok()?;
+    let img = waraq_image_codecs::decode(data).ok()?;
     let rgba = img.to_rgba8();
     if img.layout().has_alpha() && rgba.as_chunks::<4>().0.iter().any(|p| p[3] < 255) {
         return None;
@@ -236,43 +236,43 @@ pub(super) fn recompress(data: &[u8], mode: RasterMode) -> Option<Image> {
     let icc = img.icc.as_deref();
     let (jpeg_image, out_icc) = if grey {
         (
-            img.convert(craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8),
+            img.convert(waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8),
             mode.tag_rgb.then(|| icc.filter(|p| is_grey_icc(p) && pdf16_accepts_icc(p)).map(<[u8]>::to_vec)).flatten(),
         )
     } else if mode.tag_rgb
         && let Some(icc) = icc.filter(|p| !pdf16_accepts_rgb_icc(p) && needs_srgb_conversion(p))
     {
         let rgba_img = image::RgbaImage::from_raw(img.width(), img.height(), rgba)?;
-        let converted = designcraft_images::colour::convert_rgb_to_srgb(rgba_img, icc, &designcraft_images::colour::DisplayColour::active())?;
+        let converted = designwaraq_images::colour::convert_rgb_to_srgb(rgba_img, icc, &designwaraq_images::colour::DisplayColour::active())?;
         let pixels = usize::try_from(converted.width()).ok()?.checked_mul(usize::try_from(converted.height()).ok()?)?;
         let mut rgb = Vec::with_capacity(pixels.checked_mul(3)?);
         for p in converted.pixels() {
             rgb.extend_from_slice(&p.0[..3]);
         }
-        let converted_img = craft_image_codecs::Image::from_raw(
+        let converted_img = waraq_image_codecs::Image::from_raw(
             converted.width(),
             converted.height(),
-            craft_image_codecs::ChannelLayout::Rgb,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgb,
+            waraq_image_codecs::SampleType::U8,
             rgb,
         )
         .ok()?;
         (converted_img, None)
     } else {
         (
-            img.convert(craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8),
+            img.convert(waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8),
             mode.tag_rgb.then(|| icc.filter(|p| is_rgb_icc(p) && pdf16_accepts_icc(p)).map(<[u8]>::to_vec)).flatten(),
         )
     };
-    let options = craft_image_codecs::EncodeOptions { jpeg_quality: 90, ..Default::default() };
-    let buf = craft_image_codecs::encode(&jpeg_image, craft_image_codecs::Format::Jpeg, &options).ok()?;
+    let options = waraq_image_codecs::EncodeOptions { jpeg_quality: 90, ..Default::default() };
+    let buf = waraq_image_codecs::encode(&jpeg_image, waraq_image_codecs::Format::Jpeg, &options).ok()?;
     jpeg(buf.into(), || out_icc, mode)
 }
 
 #[cfg(test)]
 mod image_content_cache_tests {
     use super::*;
-    use designcraft_doc::Asset;
+    use designwaraq_doc::Asset;
 
     fn png(w: u32, h: u32, color: [u8; 4]) -> Vec<u8> {
         let image = image::RgbaImage::from_pixel(w, h, image::Rgba(color));
@@ -288,7 +288,7 @@ mod image_content_cache_tests {
                 id,
                 name: name.into(),
                 mime: "image/png".into(),
-                data: designcraft_doc::AssetData::embedded(bytes),
+                data: designwaraq_doc::AssetData::embedded(bytes),
                 ..Default::default()
             }),
         );
@@ -351,7 +351,7 @@ mod image_content_cache_tests {
         let mut page = writer.document_mut().start_page_with(PageSettings::new(Size::from_wh(100.0, 100.0).unwrap()));
         let mut surface = page.surface();
         for (id, hidden, count) in [(a, None, 1), (a, None, 1), (a, Some(vec!["Hidden".into()]), 2), (b, None, 3), (a, None, 3)] {
-            let graphic = designcraft_doc::Graphic {
+            let graphic = designwaraq_doc::Graphic {
                 asset: id,
                 size: (100.0, 100.0),
                 xf: Affine::IDENTITY,
@@ -446,9 +446,9 @@ mod image_content_cache_tests {
     #[test]
     fn successful_cmyk_fallback_replays_each_asset_name_once_and_converts_once() {
         let bytes = crate::image_fixtures::cmyk_tiff(None, true);
-        assert!(designcraft_images::is_cmyk_tiff(&bytes));
-        assert!(designcraft_images::decode_cmyk_tiff(&bytes).is_none());
-        assert!(designcraft_images::decode_rgba(&bytes).is_some());
+        assert!(designwaraq_images::is_cmyk_tiff(&bytes));
+        assert!(designwaraq_images::decode_cmyk_tiff(&bytes).is_none());
+        assert!(designwaraq_images::decode_rgba(&bytes).is_some());
         let mut d = Document::new(&Default::default());
         let a = asset(&mut d, bytes.clone(), "ink-a.tif");
         let b = asset(&mut d, bytes, "ink-b.tif");
@@ -473,7 +473,7 @@ mod image_content_cache_tests {
             let bytes = crate::image_fixtures::cmyk_tiff(alpha, false);
             // RGB-only exports get the RGB the screen shows.
             let screen_rgb: Vec<u8> =
-                designcraft_images::decode_rgba(&bytes).map_or_else(Vec::new, |img| img.pixels().flat_map(|p| [p[0], p[1], p[2]]).collect());
+                designwaraq_images::decode_rgba(&bytes).map_or_else(Vec::new, |img| img.pixels().flat_map(|p| [p[0], p[1], p[2]]).collect());
             let a = asset(&mut d, bytes.clone(), "a.tif");
             let b = asset(&mut d, bytes, "b.tif");
             for standard in [Standard::None, Standard::PdfA2b, Standard::PdfX4, Standard::PdfA2b, Standard::None] {
@@ -499,7 +499,7 @@ mod image_content_cache_tests {
     // Serialize the converted raster without an archival validator so the RGB-only pixel
     // contract stays independent of main's existing PDF/A interpolation validation failure.
     fn image_color_samples(image: Image) -> (String, Vec<u8>) {
-        use craft_pdf::syntax::object::{Name, Stream};
+        use waraq_pdf::syntax::object::{Name, Stream};
         let mut pdf = krilla::Document::new();
         let size = Size::from_wh(20.0, 20.0).unwrap();
         let mut page = pdf.start_page_with(PageSettings::new(size));
@@ -508,7 +508,7 @@ mod image_content_cache_tests {
         surface.finish();
         page.finish();
         let bytes = pdf.finish().unwrap();
-        let pdf = craft_pdf::syntax::Pdf::new(bytes).unwrap();
+        let pdf = waraq_pdf::syntax::Pdf::new(bytes).unwrap();
         let stream = pdf
             .objects()
             .into_iter()
@@ -546,7 +546,7 @@ mod image_content_cache_tests {
 #[cfg(test)]
 mod eps_tests {
     use super::*;
-    use craft_pdf::syntax::object::Name;
+    use waraq_pdf::syntax::object::Name;
 
     #[test]
     fn eps_tiff_preview_keeps_cmyk_inks_in_pdf() {
@@ -564,29 +564,29 @@ mod eps_tests {
         eps.extend([0xFF, 0xFF]);
         eps.extend_from_slice(ps);
         eps.extend_from_slice(&tiff);
-        assert_eq!(designcraft_images::eps_proxy(&eps).unwrap().0, tiff);
-        let mut doc = Document::new(&designcraft_doc::build::NewDocument::default());
+        assert_eq!(designwaraq_images::eps_proxy(&eps).unwrap().0, tiff);
+        let mut doc = Document::new(&designwaraq_doc::build::NewDocument::default());
         let aid = AssetId(doc.alloc());
         doc.assets.insert(
             aid,
-            Arc::new(designcraft_doc::Asset {
+            Arc::new(designwaraq_doc::Asset {
                 id: aid,
                 name: "cmyk.eps".into(),
                 mime: "application/postscript".into(),
                 link: None,
-                data: designcraft_doc::AssetData::embedded(eps),
+                data: designwaraq_doc::AssetData::embedded(eps),
                 pixels: Some((2, 1)),
                 page: 0,
                 ..Default::default()
             }),
         );
         let mut item = Item::new(
-            designcraft_doc::ItemId(doc.alloc()),
+            designwaraq_doc::ItemId(doc.alloc()),
             doc.default_layer(),
-            designcraft_doc::Shape::Rectangle,
-            designcraft_geom::shapes::rectangle(Rect::new(72.0, 72.0, 272.0, 172.0)),
+            designwaraq_doc::Shape::Rectangle,
+            designwaraq_geom::shapes::rectangle(Rect::new(72.0, 72.0, 272.0, 172.0)),
         );
-        item.content = Content::Graphic(designcraft_doc::Graphic {
+        item.content = Content::Graphic(designwaraq_doc::Graphic {
             layer_options: None,
             asset: aid,
             size: (2.0, 1.0),
@@ -598,11 +598,11 @@ mod eps_tests {
             wrap: Default::default(),
             fill: Default::default(),
         });
-        doc.insert_item(designcraft_doc::SpreadRef::Doc(0), item, None).unwrap();
+        doc.insert_item(designwaraq_doc::SpreadRef::Doc(0), item, None).unwrap();
         for standard in [Standard::None, Standard::PdfX4] {
             let report = export_pdf_with_report(&doc, &Cache::new(), &PdfOptions { standard, ..Default::default() }).unwrap();
             assert!(report.warnings.is_empty(), "{:?}", report.warnings);
-            let pdf = craft_pdf::syntax::Pdf::new(report.bytes).unwrap();
+            let pdf = waraq_pdf::syntax::Pdf::new(report.bytes).unwrap();
             let images: Vec<_> = pdf
                 .objects()
                 .into_iter()
@@ -650,26 +650,26 @@ mod recompress_tests {
     /// sRGB when `decode_rgba` fails; an sRGB-equivalent JPEG still passes through without decoding.
     #[test]
     fn wide_gamut_jpeg_conversion_failure_does_not_fall_back_to_srgb_passthrough() {
-        let img = craft_image_codecs::Image::from_raw(
+        let img = waraq_image_codecs::Image::from_raw(
             4,
             2,
-            craft_image_codecs::ChannelLayout::Rgb,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgb,
+            waraq_image_codecs::SampleType::U8,
             [60, 200, 60].repeat(8),
         )
         .unwrap();
-        let mut bad_scan = craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &Default::default()).unwrap();
+        let mut bad_scan = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &Default::default()).unwrap();
         // Truncate right after the SOS header so header-only parsers succeed while full decode fails.
         let sos = bad_scan.windows(2).position(|w| w == [0xFF, 0xDA]).unwrap();
         let sos_len = usize::from(u16::from_be_bytes([bad_scan[sos + 2], bad_scan[sos + 3]]));
         bad_scan.truncate(sos + 2 + sos_len);
-        assert!(designcraft_images::decode_rgba(&bad_scan).is_none());
+        assert!(designwaraq_images::decode_rgba(&bad_scan).is_none());
 
         let mode = RasterMode { interpolate: false, tag_rgb: true };
-        let p3 = craft_cms::Builtin::DisplayP3.profile().clone().with_encoded_bytes().to_bytes().to_vec();
+        let p3 = waraq_cms::Builtin::DisplayP3.profile().clone().with_encoded_bytes().to_bytes().to_vec();
         assert!(jpeg(bad_scan.clone().into(), || Some(p3), mode).is_none());
 
-        let mut srgb_v44 = craft_cms::Builtin::Srgb.profile().clone().with_encoded_bytes().to_bytes().to_vec();
+        let mut srgb_v44 = waraq_cms::Builtin::Srgb.profile().clone().with_encoded_bytes().to_bytes().to_vec();
         srgb_v44[8] = 4;
         srgb_v44[9] = 0x40;
         assert!(jpeg(bad_scan.into(), || Some(srgb_v44), mode).is_some());

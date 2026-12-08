@@ -1,5 +1,5 @@
 //! Opening a document file without stopping the UI: the file is read and parsed on a worker
-//! thread ([`designcraft_engine::cmd::read_document`]), and `file.open` opens what it read on a
+//! thread ([`designwaraq_engine::cmd::read_document`]), and `file.open` opens what it read on a
 //! later frame. A large file with embedded images takes seconds to read; the status line says
 //! which file is opening, and Esc stops waiting for it.
 
@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use designcraft_engine::cmd::ReadDocument;
+use designwaraq_engine::cmd::ReadDocument;
 
 use super::{DesignApp, Value, json};
 
@@ -40,12 +40,12 @@ impl DesignApp {
         let cancel = Arc::new(AtomicBool::new(false));
         let (send, read) = std::sync::mpsc::channel();
         // The file roots in force here apply on the worker too.
-        let roots = designcraft_engine::file_access::current();
+        let roots = designwaraq_engine::file_access::current();
         let wake = self.egui_ctx.clone();
         let (worker_path, worker_cancel) = (path.clone(), Arc::clone(&cancel));
-        let spawned = std::thread::Builder::new().name("designcraft-open".into()).spawn(move || {
-            let read = designcraft_engine::file_access::confine(roots.as_ref(), || {
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| designcraft_engine::cmd::read_document(&worker_path, &worker_cancel)))
+        let spawned = std::thread::Builder::new().name("designwaraq-open".into()).spawn(move || {
+            let read = designwaraq_engine::file_access::confine(roots.as_ref(), || {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| designwaraq_engine::cmd::read_document(&worker_path, &worker_cancel)))
             });
             let read = match read {
                 Ok(read) => read.map_err(|e| e.to_string()),
@@ -134,15 +134,15 @@ mod tests {
     #[test]
     fn background_opens_keep_request_order_when_later_reads_finish_first() {
         let dir = tempfile::tempdir().unwrap();
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let mut sends = Vec::new();
         for title in ["First", "Second"] {
-            let path = dir.path().join(format!("{title}.designcraft")).to_string_lossy().into_owned();
-            let mut writer = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let path = dir.path().join(format!("{title}.designwaraq")).to_string_lossy().into_owned();
+            let mut writer = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
             writer.run("file.new", json!({"title": title})).unwrap();
             writer.run("file.saveAs", json!({"path": path})).unwrap();
             let cancel = Arc::new(AtomicBool::new(false));
-            let read_document = designcraft_engine::cmd::read_document(&path, &cancel).unwrap();
+            let read_document = designwaraq_engine::cmd::read_document(&path, &cancel).unwrap();
             let (send, read) = std::sync::mpsc::channel();
             app.opening.push(Opening { path, name: title.into(), cancel, read });
             sends.push((send, read_document));

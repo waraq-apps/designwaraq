@@ -41,10 +41,10 @@
 use std::fmt::Debug;
 use std::hash::Hash;
 
-use craft_behavior::DockSide;
-use craft_behavior::dock::{Action, DockEdge, DockError, DockPlacement, Layout, PanelPlace, Permissions, SplitSize, Target, Workspace};
-use craft_behavior::placement::Placement;
-use craft_ui_panels::docking::{DockCommands, DockScene, DockTo, DragUnit, FloatSpace, actions as dock_actions, move_actions};
+use waraq_behavior::DockSide;
+use waraq_behavior::dock::{Action, DockEdge, DockError, DockPlacement, Layout, PanelPlace, Permissions, SplitSize, Target, Workspace};
+use waraq_behavior::placement::Placement;
+use waraq_ui_panels::docking::{DockCommands, DockScene, DockTo, DragUnit, FloatSpace, actions as dock_actions, move_actions};
 use egui::{Rect, pos2, vec2};
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -172,7 +172,7 @@ pub(crate) enum DockCommand<P> {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         locked: Option<bool>,
     },
-    /// The `ui.dock` shape of LightCraft, PDFCraft, CADCraft and SoundCraft.
+    /// The `ui.dock` shape of LightWaraq, PDFWaraq, CADWaraq and SoundWaraq.
     #[serde(rename = "ui.dock")]
     UiDock(UiDock<P>),
 }
@@ -567,9 +567,9 @@ impl<P: Clone + Eq + Hash + Debug> DockCommand<P> {
 mod tests {
     use std::collections::BTreeSet;
 
-    use craft_behavior::Axis;
-    use craft_behavior::dock::{Column, Floating, Group, Node, PanelState, StackEntry, node_at};
-    use craft_ui_panels::docking::DockSizes;
+    use waraq_behavior::Axis;
+    use waraq_behavior::dock::{Column, Floating, Group, Node, PanelState, StackEntry, node_at};
+    use waraq_ui_panels::docking::DockSizes;
     use egui::{Pos2, Vec2};
     use serde_json::{Value, json};
 

@@ -10,7 +10,7 @@
 //! The panel is one framework `List` (see `framework`): the rows, drops, rename in place and menu run the engine commands
 //! below.
 
-use designcraft_doc::{Content, Document, Item, ItemId, LayerId, SpreadRef};
+use designwaraq_doc::{Content, Document, Item, ItemId, LayerId, SpreadRef};
 use egui::{Color32, Ui};
 use serde_json::json;
 
@@ -125,7 +125,7 @@ pub fn show(app: &mut DesignApp, ui: &mut Ui) {
     framework::show(app, ui);
 }
 
-/// The panel on the craft UI framework: one tree `List` of layer rows and the object rows under them, the footer bar and
+/// The panel on the waraq UI framework: one tree `List` of layer rows and the object rows under them, the footer bar and
 /// the layer menu, all framework components. It runs the engine commands in `drop_command` and below.
 mod framework {
     use std::borrow::Cow;
@@ -133,20 +133,20 @@ mod framework {
     use std::collections::HashMap;
     use std::sync::Arc;
 
-    use craft_behavior::{
+    use waraq_behavior::{
         ColumnKey, ColumnWidth, DisplayOrder, EditEvent, IconId, ItemSource, Metrics, PressPhase, Selection, SelectionChange, Sense,
     };
-    use craft_ui_panels::sections::{FooterAction, FooterBar};
-    use craft_ui_widgets::contract::{
+    use waraq_ui_panels::sections::{FooterAction, FooterBar};
+    use waraq_ui_widgets::contract::{
         Bind, CollectionEvent, ColumnSpec, Common, Component, Cx, DragPreview, DropAt as PlaceAt, DropKind, DropPlace, ListDrag, MeasureCx, PaintUi,
         Pointer as _, Props as _, ReorderRule, Role, Show as _, ShowCollection as _, ShowContainer as _, Sizing, ToggleColumn,
     };
-    use craft_ui_widgets::display::{Divider, Shade, Text};
-    use craft_ui_widgets::list::{List, ListRow, RowEvent, RowInk, ToggleCell};
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::primitives::{ContentPainterCx, IconSpec, PaintShape, StrokeWidth};
-    use craft_ui_widgets::runtime::env::Label;
-    use craft_ui_widgets::style::{ComponentStyle, DataColor, FocusLook, StyleCx, TypeRole};
+    use waraq_ui_widgets::display::{Divider, Shade, Text};
+    use waraq_ui_widgets::list::{List, ListRow, RowEvent, RowInk, ToggleCell};
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::primitives::{ContentPainterCx, IconSpec, PaintShape, StrokeWidth};
+    use waraq_ui_widgets::runtime::env::Label;
+    use waraq_ui_widgets::style::{ComponentStyle, DataColor, FocusLook, StyleCx, TypeRole};
     use egui::{Color32, CornerRadius, Rect, Response, Ui, Vec2, vec2};
     use serde_json::{Value, json};
 
@@ -229,7 +229,7 @@ mod framework {
     }
 
     impl Lines {
-        fn build(doc: &Document, spread: &designcraft_doc::ItemList, memory: &Memory, active: LayerId) -> Lines {
+        fn build(doc: &Document, spread: &designwaraq_doc::ItemList, memory: &Memory, active: LayerId) -> Lines {
             let mut rows = Vec::new();
             for l in &doc.layers {
                 let key = LayerKey::Layer(l.id);
@@ -363,7 +363,7 @@ mod framework {
         selected: Vec<ItemId>,
         language: String,
         location: String,
-        spread: designcraft_doc::ItemList,
+        spread: designwaraq_doc::ItemList,
     }
 
     impl Panel {
@@ -463,7 +463,7 @@ mod framework {
     /// The square at the end of a row, in the layer's colour: filled while the layer's objects (or the object) are
     /// selected, outlined under the pointer otherwise. A click selects; a filled one on a layer row also drags the
     /// selection to another layer.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     struct SelectionSquare {
         #[common]
         common: Common,
@@ -569,7 +569,7 @@ mod framework {
             SelectionSquare::new(hint.clone(), line.color, facts.square_on, drags.then(|| Label::from(words.badge.clone()))).tooltip(hint.clone());
         let key = line.key;
         row = row.trailing_field(square, move |response: Response| {
-            if craft_ui_widgets::contract::clicked(&response) {
+            if waraq_ui_widgets::contract::clicked(&response) {
                 squares.borrow_mut().push(key);
             }
         });
@@ -840,7 +840,7 @@ mod framework {
     }
 
     /// Opens or closes the group of `change`, every group with Alt held.
-    fn open_rows(lines: &Lines, memory: &mut Memory, change: &craft_ui_widgets::contract::OpenChange<LayerKey>) {
+    fn open_rows(lines: &Lines, memory: &mut Memory, change: &waraq_ui_widgets::contract::OpenChange<LayerKey>) {
         if change.all {
             for line in lines.rows.iter().filter(|line| line.has_children) {
                 memory.open.insert(line.key, change.open);
@@ -899,14 +899,14 @@ mod framework {
             .accepts(|drag: &ListDrag<LayerKey>, _over: Option<&LayerKey>, insert: usize| {
                 let before = lines.rows[..insert.min(lines.rows.len())].iter().filter(|r| drag.keys.contains(&r.key)).count();
                 let mv = Reorder { grabbed: drag.grabbed, keys: &drag.keys, to: insert.saturating_sub(before), parent: None };
-                landing(panel, lines, &mv, craft_ui_widgets::runtime::pointer::mods(&ctx).cmd).is_some()
+                landing(panel, lines, &mv, waraq_ui_widgets::runtime::pointer::mods(&ctx).cmd).is_some()
             })
             .drag_payload(|drag: &ListDrag<LayerKey>| match drag.grabbed {
                 LayerKey::Layer(id) => Some(DragLayer(id)),
                 LayerKey::Object(_) => None,
             })
             .takes_drop(DropKind::new(DropPlace::Onto, |_: &DragSelection, at: &PlaceAt<LayerKey>| {
-                selection_target(panel, lines, at, craft_ui_widgets::runtime::pointer::mods(&ctx).cmd).is_some()
+                selection_target(panel, lines, at, waraq_ui_widgets::runtime::pointer::mods(&ctx).cmd).is_some()
             }));
         if let Some(key) = reveal {
             widget = widget.reveal(key);
@@ -935,7 +935,7 @@ mod framework {
     }
 
     /// The menu of `layer`.
-    fn menu_entries(panel: &Panel, layer: &designcraft_doc::Layer) -> Vec<MenuEntry> {
+    fn menu_entries(panel: &Panel, layer: &designwaraq_doc::Layer) -> Vec<MenuEntry> {
         let tr = |text: &str| crate::i18n::tr(&panel.language, text).to_owned();
         let id = layer.id.0;
         let named = |text: &str| tr(text).replace("{name}", &layer.name);
@@ -1029,7 +1029,7 @@ mod framework {
         if let Some(rect) = listed.revealed {
             ui.scroll_to_rect(rect, Some(egui::Align::Center));
         }
-        let mods = craft_ui_widgets::runtime::pointer::mods(ui.ctx());
+        let mods = waraq_ui_widgets::runtime::pointer::mods(ui.ctx());
         let mut commands: Vec<Command> = listed.squares.iter().map(|key| square_command(&panel, *key, mods.shift || mods.cmd)).collect();
         let reported = apply(&panel, &lines, &mut memory, listed.events, mods.cmd);
         commands.extend(reported.commands);
@@ -1061,7 +1061,7 @@ mod framework {
         }
 
         fn scene() -> Scene {
-            let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({})).unwrap();
             let frame = |app: &mut DesignApp| ItemId(app.run("frame.create", json!({"rect": [0, 0, 10, 10]})).unwrap()["id"].as_u64().unwrap());
             let (a, b, m1, m2) = (frame(&mut app), frame(&mut app), frame(&mut app), frame(&mut app));
@@ -1199,7 +1199,7 @@ mod tests {
 
     #[test]
     fn text_frames_are_labelled_with_their_first_words() {
-        let mut s = designcraft_engine::Session::new();
+        let mut s = designwaraq_engine::Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [36, 36, 300, 200], "content": "text"})).unwrap();
         s.execute("text.insert", &json!({"text": "Every page begins as an empty field of possibility"})).unwrap();
@@ -1225,7 +1225,7 @@ mod framework_tests {
     type Window = Harness<'static, DesignApp>;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({})).unwrap();
         app
@@ -1521,7 +1521,7 @@ mod framework_tests {
         }
         steps(&mut h, 2);
         assert!(
-            craft_ui_widgets::runtime::drag::active::<framework::DragLayer>(&h.ctx).is_some(),
+            waraq_ui_widgets::runtime::drag::active::<framework::DragLayer>(&h.ctx).is_some(),
             "a layer row drag carries the layer for Create New Layer"
         );
         event(&mut h, button(to, PointerButton::Primary, false, Modifiers::NONE));
@@ -1568,7 +1568,7 @@ mod framework_tests {
         );
         let image = frame(&mut app);
         let image_file = tempfile::Builder::new().suffix(".png").tempfile().unwrap();
-        let png = designcraft_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
+        let png = designwaraq_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
         std::fs::write(image_file.path(), png).unwrap();
         app.run("file.place", json!({"path": image_file.path(), "frame": image.0, "embed": true})).unwrap();
         assert!(app.session.active().unwrap().doc.item(image).unwrap().graphic().is_some());

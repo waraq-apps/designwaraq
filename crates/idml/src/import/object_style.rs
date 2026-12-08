@@ -1,4 +1,4 @@
-use designcraft_geom::corners::Corner;
+use designwaraq_geom::corners::Corner;
 
 use super::values::{finite, tint};
 use super::{DirectionalFeather, DropShadow, Effects, El, GradientFeather, Importer, Stroke, names};
@@ -28,7 +28,7 @@ pub(super) fn corners_in(levels: &[&El], prefix: &str) -> Option<[Corner; 4]> {
     }
     let mut out = [Corner::default(); 4];
     for (c, (shape, size)) in out.iter_mut().zip(shapes.iter().zip(sizes)) {
-        c.shape = shape.as_deref().map_or(designcraft_geom::corners::CornerShape::None, |s| names::corner_in(s.trim()));
+        c.shape = shape.as_deref().map_or(designwaraq_geom::corners::CornerShape::None, |s| names::corner_in(s.trim()));
         c.size = size.filter(|v| v.is_finite()).map_or(12.0, |v| v.max(0.0));
     }
     Some(out)
@@ -38,11 +38,11 @@ impl<'r> Importer<'r> {
     /// An item's object style chain: its applied style, the styles that one is based on, then
     /// `[None]` (cycle-safe).
     pub(super) fn object_style_chain(&self, e: &El) -> Vec<El> {
-        let model = crate::xml::to_craft(e);
-        let styles: Vec<_> = self.object_els.values().map(crate::xml::to_craft).collect();
-        let values = craft_idml::model::Values::of(&model);
+        let model = crate::xml::to_waraq(e);
+        let styles: Vec<_> = self.object_els.values().map(crate::xml::to_waraq).collect();
+        let values = waraq_idml::model::Values::of(&model);
         let reference = values.get("AppliedObjectStyle");
-        craft_idml::model::ObjectStyleStack::from_styles(&styles, reference, true).styles().iter().cloned().map(crate::xml::from_craft).collect()
+        waraq_idml::model::ObjectStyleStack::from_styles(&styles, reference, true).styles().iter().cloned().map(crate::xml::from_waraq).collect()
     }
 
     /// Object style `id` and the styles it is based on, nearest first (cycle-safe, at most 16).
@@ -51,21 +51,21 @@ impl<'r> Importer<'r> {
     /// item only the values that differ from its style. Effects whose category the applied style turns
     /// off (`ObjectStyle*EffectsCategorySettings`) come from the item alone.
     pub(super) fn with_style(&self, e: &El, name: &str) -> Option<El> {
-        let model = crate::xml::to_craft(e);
-        let styles: Vec<_> = self.object_els.values().map(crate::xml::to_craft).collect();
-        let values = craft_idml::model::Values::of(&model);
+        let model = crate::xml::to_waraq(e);
+        let styles: Vec<_> = self.object_els.values().map(crate::xml::to_waraq).collect();
+        let values = waraq_idml::model::Values::of(&model);
         let reference = values.get("AppliedObjectStyle");
-        craft_idml::model::ObjectStyleStack::from_styles(&styles, reference, true).merged_child(&model, name).map(crate::xml::from_craft)
+        waraq_idml::model::ObjectStyleStack::from_styles(&styles, reference, true).merged_child(&model, name).map(crate::xml::from_waraq)
     }
 
     /// Reads the drop shadow, feather, gradient feather and directional feather of a
     /// `TransparencySetting` into `fx`.
     pub(super) fn effects_in(&mut self, t: &El, fx: &mut Effects) {
-        let settings = craft_idml::model::TransparencySetting::from_el(&crate::xml::to_craft(t));
+        let settings = waraq_idml::model::TransparencySetting::from_el(&crate::xml::to_waraq(t));
         self.effects_from_model(&settings, fx);
     }
 
-    pub(super) fn effects_from_model(&mut self, settings: &craft_idml::model::TransparencySetting, fx: &mut Effects) {
+    pub(super) fn effects_from_model(&mut self, settings: &waraq_idml::model::TransparencySetting, fx: &mut Effects) {
         if let Some(ds) = settings.drop_shadow.as_ref().filter(|ds| ds.mode.as_deref() == Some("Drop")) {
             let x = ds.x_offset.unwrap_or(4.95);
             let y = ds.y_offset.unwrap_or(4.95);
@@ -79,18 +79,18 @@ impl<'r> Importer<'r> {
                 size: ds.size.unwrap_or(def.size),
                 spread: ds.spread.unwrap_or(def.spread),
                 global_light: false,
-                // Without the attribute (earlier DesignCraft exports) the shadow stays Normal, as it
+                // Without the attribute (earlier DesignWaraq exports) the shadow stays Normal, as it
                 // rendered then; a new shadow's default is Multiply.
-                mode: ds.blend_mode.as_deref().map_or(designcraft_color::BlendMode::Normal, names::blend_in),
+                mode: ds.blend_mode.as_deref().map_or(designwaraq_color::BlendMode::Normal, names::blend_in),
             };
         }
         if let Some(f) = settings.feather.as_ref().filter(|f| f.mode.as_deref().is_some_and(|m| m != "None")) {
             fx.feather = f.width.unwrap_or(9.0);
             fx.feather_options.choke = finite(f.choke_amount).unwrap_or(0.0).clamp(0.0, 100.0);
             fx.feather_options.corners = match f.corner_type.as_deref() {
-                Some("Sharp") => designcraft_doc::FeatherCorners::Sharp,
-                Some("Rounded") => designcraft_doc::FeatherCorners::Rounded,
-                _ => designcraft_doc::FeatherCorners::Diffused,
+                Some("Sharp") => designwaraq_doc::FeatherCorners::Sharp,
+                Some("Rounded") => designwaraq_doc::FeatherCorners::Rounded,
+                _ => designwaraq_doc::FeatherCorners::Diffused,
             };
         }
         if let Some(g) = settings.gradient_feather.as_ref().filter(|g| g.applied) {
@@ -106,14 +106,14 @@ impl<'r> Importer<'r> {
     /// on (without category settings: when its setting is on), from the nearest style in the
     /// BasedOn chain that has the setting. `None` when the style sets neither.
     pub(super) fn style_effects(&mut self, e: &El) -> Option<Effects> {
-        let model = crate::xml::to_craft(e);
-        let mut styles: Vec<_> = self.object_els.values().map(crate::xml::to_craft).collect();
-        let reference = craft_idml::model::Values::of(&model).self_id().map(str::to_owned);
-        if !styles.iter().any(|style| craft_idml::model::Values::of(style).self_id() == reference.as_deref()) {
+        let model = crate::xml::to_waraq(e);
+        let mut styles: Vec<_> = self.object_els.values().map(crate::xml::to_waraq).collect();
+        let reference = waraq_idml::model::Values::of(&model).self_id().map(str::to_owned);
+        if !styles.iter().any(|style| waraq_idml::model::Values::of(style).self_id() == reference.as_deref()) {
             styles.push(model.clone());
         }
-        let t = craft_idml::model::ObjectStyleStack::from_styles(&styles, reference.as_deref(), false).enabled_shadow_feather()?;
-        let t = crate::xml::from_craft(t);
+        let t = waraq_idml::model::ObjectStyleStack::from_styles(&styles, reference.as_deref(), false).enabled_shadow_feather()?;
+        let t = crate::xml::from_waraq(t);
         let mut fx = Effects::default();
         self.effects_in(&t, &mut fx);
         Some(fx)
@@ -131,9 +131,9 @@ impl<'r> Importer<'r> {
 
     /// The stroke that `levels` give, nearest first: each setting from the first level that has it.
     pub(super) fn stroke_in(&mut self, levels: &[&El]) -> Stroke {
-        let model_elements: Vec<_> = levels.iter().map(|l| crate::xml::to_craft(l)).collect();
+        let model_elements: Vec<_> = levels.iter().map(|l| crate::xml::to_waraq(l)).collect();
         let model_refs: Vec<_> = model_elements.iter().collect();
-        let model = craft_idml::model::StrokeValues::from_elements(&model_refs);
+        let model = waraq_idml::model::StrokeValues::from_elements(&model_refs);
         let mut s = Stroke::none();
         if let Some(c) = model.color.as_deref() {
             s.swatch = self.swatch_ref(c);
@@ -180,7 +180,7 @@ impl<'r> Importer<'r> {
 /// A `GradientFeatherSetting`. The model holds two opacity stops at the ends of the gradient: the
 /// first and last `OpacityGradientStop` give them; with a linear vector, their `Location`s move its
 /// ends.
-fn gradient_feather_in(g: &craft_idml::model::GradientFeatherValues) -> GradientFeather {
+fn gradient_feather_in(g: &waraq_idml::model::GradientFeatherValues) -> GradientFeather {
     let def = GradientFeather::default();
     let angle = finite(g.angle).unwrap_or(0.0);
     let mut stops: Vec<(f64, f64)> =

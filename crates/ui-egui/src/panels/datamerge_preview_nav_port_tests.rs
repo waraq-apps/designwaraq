@@ -4,7 +4,7 @@
 //! fixtures revision deltas witness successful applications, not failed/raw attempts.
 
 use super::*;
-use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
+use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
 use egui::{Event, Key, Modifiers, PointerButton, UiBuilder, vec2};
 use egui_kittest::Harness;
 use std::collections::HashSet;
@@ -22,9 +22,9 @@ struct Effects {
     undo: usize,
     redo: usize,
     journal: Vec<(String, Value)>,
-    document: Arc<designcraft_doc::Document>,
-    saved: Arc<designcraft_doc::Document>,
-    template: Option<Arc<designcraft_doc::Document>>,
+    document: Arc<designwaraq_doc::Document>,
+    saved: Arc<designwaraq_doc::Document>,
+    template: Option<Arc<designwaraq_doc::Document>>,
 }
 
 fn step(h: &mut Harness<'_, Window>) {
@@ -130,14 +130,14 @@ fn assert_effects(h: &Harness<'_, Window>, before: &Effects, record: Option<u32>
 }
 
 fn fixture(preview: bool) -> Harness<'static, Window> {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     // Install a refusing/canceling fake BEFORE any frames; never open native UI.
     app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(None));
     app.run("file.new", json!({})).unwrap();
     app.run(
         "data.source.select",
         json!({
-            "bytes": designcraft_engine::cmd::base64_encode(b"Name\nAda\nGrace\nKatherine\n"),
+            "bytes": designwaraq_engine::cmd::base64_encode(b"Name\nAda\nGrace\nKatherine\n"),
             "name": "people.csv"
         }),
     )

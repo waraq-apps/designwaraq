@@ -1,11 +1,11 @@
 //! Placed graphics: format-agnostic pixel operations and shared file-format delegation.
-//! Raster formats are decoded by `craft-image-codecs`; SVG parsing and bounded screen rendering
-//! are provided by `craft-svg`.
+//! Raster formats are decoded by `waraq-image-codecs`; SVG parsing and bounded screen rendering
+//! are provided by `waraq-svg`.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use std::sync::{Arc, OnceLock};
 
-pub use craft_svg::tree::usvg;
+pub use waraq_svg::tree::usvg;
 
 pub mod colour;
 mod eps;
@@ -14,7 +14,7 @@ mod psd;
 mod resolution;
 mod tiff_reduced;
 mod tone;
-pub use craft_ps::read::is_eps;
+pub use waraq_ps::read::is_eps;
 pub use eps::{bounding_box as eps_bounding_box, eps_pixel_size, eps_png, eps_proxy, eps_size};
 pub use tone::{Tone, is_bitmap, tone};
 
@@ -26,37 +26,37 @@ const MAX_SVG_EVENTS: usize = 100_000;
 const MAX_SVG_DEPTH: usize = 64;
 
 pub fn is_pdf(bytes: &[u8]) -> bool {
-    file_format(bytes) == Some(craft_file_formats::Format::Pdf)
+    file_format(bytes) == Some(waraq_file_formats::Format::Pdf)
 }
 
 pub fn is_psd(bytes: &[u8]) -> bool {
-    file_format(bytes) == Some(craft_file_formats::Format::Psd)
+    file_format(bytes) == Some(waraq_file_formats::Format::Psd)
 }
 
 /// An SVG document (optionally after an XML declaration, comments or a doctype).
 pub fn is_svg(bytes: &[u8]) -> bool {
-    file_format(bytes) == Some(craft_file_formats::Format::Svg)
+    file_format(bytes) == Some(waraq_file_formats::Format::Svg)
 }
 
-pub fn file_format(bytes: &[u8]) -> Option<craft_file_formats::Format> {
-    craft_file_formats::detect("", bytes)
+pub fn file_format(bytes: &[u8]) -> Option<waraq_file_formats::Format> {
+    waraq_file_formats::detect("", bytes)
 }
 
 /// MIME type of a placed graphic.
 pub fn mime(bytes: &[u8]) -> &'static str {
     match file_format(bytes) {
-        Some(craft_file_formats::Format::Eps | craft_file_formats::Format::PostScript | craft_file_formats::Format::Illustrator) => {
+        Some(waraq_file_formats::Format::Eps | waraq_file_formats::Format::PostScript | waraq_file_formats::Format::Illustrator) => {
             "application/postscript"
         }
-        Some(craft_file_formats::Format::Pdf) => "application/pdf",
-        Some(craft_file_formats::Format::Psd) => "image/vnd.adobe.photoshop",
-        Some(craft_file_formats::Format::Svg) => "image/svg+xml",
-        Some(craft_file_formats::Format::Png) => "image/png",
-        Some(craft_file_formats::Format::Jpeg) => "image/jpeg",
-        Some(craft_file_formats::Format::Gif) => "image/gif",
-        Some(craft_file_formats::Format::WebP) => "image/webp",
-        Some(craft_file_formats::Format::Tiff) => "image/tiff",
-        Some(craft_file_formats::Format::Bmp) => "image/bmp",
+        Some(waraq_file_formats::Format::Pdf) => "application/pdf",
+        Some(waraq_file_formats::Format::Psd) => "image/vnd.adobe.photoshop",
+        Some(waraq_file_formats::Format::Svg) => "image/svg+xml",
+        Some(waraq_file_formats::Format::Png) => "image/png",
+        Some(waraq_file_formats::Format::Jpeg) => "image/jpeg",
+        Some(waraq_file_formats::Format::Gif) => "image/gif",
+        Some(waraq_file_formats::Format::WebP) => "image/webp",
+        Some(waraq_file_formats::Format::Tiff) => "image/tiff",
+        Some(waraq_file_formats::Format::Bmp) => "image/bmp",
         _ => "application/octet-stream",
     }
 }
@@ -65,11 +65,11 @@ fn svg_fontdb() -> Arc<usvg::fontdb::Database> {
     static DB: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
     DB.get_or_init(|| {
         let mut db = usvg::fontdb::Database::new();
-        for f in designcraft_fonts::bundled() {
+        for f in designwaraq_fonts::bundled() {
             db.load_font_data(f.to_vec());
         }
-        // Japanese text in SVGs: the craft-fonts faces (none without CRAFT_FONTS_DIR).
-        for f in designcraft_fonts::japanese_document_fonts() {
+        // Japanese text in SVGs: the waraq-fonts faces (none without WARAQ_FONTS_DIR).
+        for f in designwaraq_fonts::japanese_document_fonts() {
             db.load_font_data(f.bytes.to_vec());
         }
         db.set_serif_family("Source Serif 4");
@@ -80,7 +80,7 @@ fn svg_fontdb() -> Arc<usvg::fontdb::Database> {
     .clone()
 }
 
-/// usvg options with DesignCraft's font database and family/PostScript fallback policy.
+/// usvg options with DesignWaraq's font database and family/PostScript fallback policy.
 fn svg_options() -> usvg::Options<'static> {
     usvg::Options {
         fontdb: svg_fontdb(),
@@ -102,7 +102,7 @@ fn svg_options() -> usvg::Options<'static> {
 fn select_font() -> usvg::FontSelectionFn<'static> {
     use usvg::fontdb::{Family, Query, Stretch, Style, Weight};
     Box::new(move |font, db| {
-        let fonts = designcraft_fonts::FontDb::global();
+        let fonts = designwaraq_fonts::FontDb::global();
         let spelled = |db: &usvg::fontdb::Database, name: &str| {
             db.faces().flat_map(|f| &f.families).find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(n, _)| n.clone())
         };
@@ -212,7 +212,7 @@ fn select_font() -> usvg::FontSelectionFn<'static> {
 }
 
 /// Is `name` (ignoring case) a legacy family name (name ID 1) or full name (ID 4) of `face`?
-fn has_legacy_name(face: &designcraft_fonts::FontFace, name: &str) -> bool {
+fn has_legacy_name(face: &designwaraq_fonts::FontFace, name: &str) -> bool {
     use skrifa::MetadataProvider;
     use skrifa::string::StringId;
     let Some(f) = face.skrifa() else { return false };
@@ -233,7 +233,7 @@ fn select_fallback() -> usvg::FallbackSelectionFn<'static> {
     let loaded = usvg::FontResolver::default_fallback_selector();
     Box::new(move |c, exclude, db| {
         loaded(c, exclude, db).or_else(|| {
-            let id = add_face(db, designcraft_fonts::FontDb::global().fallback_for(c, 0, None)?)?;
+            let id = add_face(db, designwaraq_fonts::FontDb::global().fallback_for(c, 0, None)?)?;
             // usvg asks again until we run out: a face it already tried ends the search.
             (!exclude.contains(&id)).then_some(id)
         })
@@ -241,7 +241,7 @@ fn select_fallback() -> usvg::FallbackSelectionFn<'static> {
 }
 
 /// A shared face's bytes, handed to usvg without a copy.
-struct FaceBytes(Arc<designcraft_fonts::FontFace>);
+struct FaceBytes(Arc<designwaraq_fonts::FontFace>);
 
 impl AsRef<[u8]> for FaceBytes {
     fn as_ref(&self) -> &[u8] {
@@ -250,7 +250,7 @@ impl AsRef<[u8]> for FaceBytes {
 }
 
 /// Add `face` to the SVG's font database (once) and return its id there.
-fn add_face(db: &mut Arc<usvg::fontdb::Database>, face: Arc<designcraft_fonts::FontFace>) -> Option<usvg::fontdb::ID> {
+fn add_face(db: &mut Arc<usvg::fontdb::Database>, face: Arc<designwaraq_fonts::FontFace>) -> Option<usvg::fontdb::ID> {
     let same = |f: &usvg::fontdb::FaceInfo| {
         f.index == face.index()
             && matches!(&f.source, usvg::fontdb::Source::Binary(b) if std::ptr::eq(b.as_ref().as_ref().as_ptr(), face.data().as_ptr()))
@@ -300,11 +300,11 @@ fn svg_preflight(bytes: &[u8]) -> Option<()> {
     None
 }
 
-/// Parse SVG/SVGZ through craft-svg's bounded parser and data-only nested-image resolver.
+/// Parse SVG/SVGZ through waraq-svg's bounded parser and data-only nested-image resolver.
 pub fn svg_tree(bytes: &[u8]) -> Option<usvg::Tree> {
-    let xml = craft_svg::svgz::inflate(bytes, MAX_SVG_BYTES).ok()?;
+    let xml = waraq_svg::svgz::inflate(bytes, MAX_SVG_BYTES).ok()?;
     svg_preflight(&xml)?;
-    let limits = craft_svg::tree::Limits {
+    let limits = waraq_svg::tree::Limits {
         bytes: MAX_SVG_BYTES,
         depth: MAX_SVG_DEPTH,
         tree_depth: MAX_SVG_DEPTH,
@@ -315,8 +315,8 @@ pub fn svg_tree(bytes: &[u8]) -> Option<usvg::Tree> {
         ..Default::default()
     };
     let mut options = svg_options();
-    options.image_href_resolver = craft_svg::tree::image_resolver(limits);
-    craft_svg::tree::parse(&xml, &limits, &options).ok()
+    options.image_href_resolver = waraq_svg::tree::image_resolver(limits);
+    waraq_svg::tree::parse(&xml, &limits, &options).ok()
 }
 
 pub use resolution::raster_resolution;
@@ -348,8 +348,8 @@ pub fn png_from_rgba(width: u32, height: u32, rgba: Vec<u8>) -> Option<Vec<u8>> 
     if width == 0 || height == 0 {
         return None;
     }
-    let image = craft_image_codecs::Image::from_u8(width, height, craft_image_codecs::ChannelLayout::Rgba, rgba).ok()?;
-    craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &Default::default()).ok()
+    let image = waraq_image_codecs::Image::from_u8(width, height, waraq_image_codecs::ChannelLayout::Rgba, rgba).ok()?;
+    waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &Default::default()).ok()
 }
 
 /// Pixel dimensions of a raster.
@@ -360,14 +360,14 @@ pub fn pixel_size(bytes: &[u8]) -> Option<(u32, u32)> {
         return Some((w, h));
     }
     if is_psd(bytes) {
-        let header = craft_psd::header::Header::from_bytes(bytes).ok()?;
+        let header = waraq_psd::header::Header::from_bytes(bytes).ok()?;
         return Some((header.width, header.height));
     }
-    craft_image_codecs::probe_size(bytes)
+    waraq_image_codecs::probe_size(bytes)
         .ok()
-        .or_else(|| craft_image_codecs::inspect_raster(bytes).ok().flatten().map(|image| (image.width, image.height)))
+        .or_else(|| waraq_image_codecs::inspect_raster(bytes).ok().flatten().map(|image| (image.width, image.height)))
         .or_else(|| {
-            let image = craft_image_codecs::decode_with(bytes, &decode_options()).ok()?;
+            let image = waraq_image_codecs::decode_with(bytes, &decode_options()).ok()?;
             Some(image.dimensions())
         })
 }
@@ -378,7 +378,7 @@ const MAX_RGBA_BYTES: u64 = 1 << 30;
 /// Whether a raster's header gives it more pixels than [`decode_rgba`] decodes.
 pub fn too_large_to_decode(bytes: &[u8]) -> bool {
     // `image` limits only its own output, which can be a quarter of the RGBA copy or less.
-    let dims = if is_psd(bytes) { pixel_size(bytes) } else { craft_image_codecs::probe_allocation_size(bytes).ok().or_else(|| pixel_size(bytes)) };
+    let dims = if is_psd(bytes) { pixel_size(bytes) } else { waraq_image_codecs::probe_allocation_size(bytes).ok().or_else(|| pixel_size(bytes)) };
     dims.is_some_and(|(w, h)| over_rgba_budget(w, h))
 }
 
@@ -402,7 +402,7 @@ pub fn decode_rgba(bytes: &[u8]) -> Option<image::RgbaImage> {
     if is_eps(bytes) {
         return decode_rgba(&eps_proxy(bytes)?.0);
     }
-    let decoded = craft_image_codecs::decode_with(bytes, &decode_options()).ok()?;
+    let decoded = waraq_image_codecs::decode_with(bytes, &decode_options()).ok()?;
     if decoded.layout().is_cmyk() {
         let raster = cmyk_raster(&decoded)?;
         return to_display_rgba(Pixels::Cmyk(raster), decoded.icc.as_deref(), &DisplayColour::active());
@@ -421,7 +421,7 @@ pub fn decode_rgb_to_srgb(bytes: &[u8], icc: &[u8]) -> Option<image::RgbaImage> 
     if too_large_to_decode(bytes) {
         return None;
     }
-    let decoded = craft_image_codecs::decode_with(bytes, &decode_options()).ok()?;
+    let decoded = waraq_image_codecs::decode_with(bytes, &decode_options()).ok()?;
     let rgba = image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8())?;
     colour::convert_rgb_to_srgb(rgba, icc, &colour::DisplayColour::active())
 }
@@ -431,15 +431,15 @@ pub fn decode_rgb_to_srgb(bytes: &[u8], icc: &[u8]) -> Option<image::RgbaImage> 
 /// CMYK, the 8-bit CMYKA copy and its ink and alpha planes) they are converted to, or two copies
 /// of the decoded samples while they are turned upright; float and Lab samples convert through
 /// 32-bit float copies. A JPEG adds its worst-case held DCT coefficients
-/// (`craft_image_codecs::jpeg_worst_case_coefficients`, budgeting progressive, arithmetic, lossless,
+/// (`waraq_image_codecs::jpeg_worst_case_coefficients`, budgeting progressive, arithmetic, lossless,
 /// and 12-bit frames). At least 8: the RGBA result and its premultiplied copy. An EPS counts as its
 /// TIFF preview, or 8 for its placeholder or drawn PostScript.
 pub fn decode_bytes_per_pixel(bytes: &[u8]) -> usize {
-    use craft_image_codecs::{Format, RasterColorType as C};
+    use waraq_image_codecs::{Format, RasterColorType as C};
     if is_eps(bytes) {
         return eps::preview(bytes).map_or(8, |(tiff, _)| if is_eps(tiff) { 8 } else { decode_bytes_per_pixel(tiff) });
     }
-    let info = craft_image_codecs::inspect_raster(bytes).ok().flatten();
+    let info = waraq_image_codecs::inspect_raster(bytes).ok().flatten();
     let sample_bytes = |bits: u8| match bits {
         0..=8 => 1,
         9..=16 => 2,
@@ -455,7 +455,7 @@ pub fn decode_bytes_per_pixel(bytes: &[u8]) -> usize {
         let peak = if info.color_type == C::Cmyk { stored + 5 } else { stored + narrowed + 4 };
         return peak.max(9);
     }
-    let format = craft_image_codecs::detect(bytes);
+    let format = waraq_image_codecs::detect(bytes);
     let Some(info) = info else {
         return match format {
             None | Some(Format::WebP) => 8,
@@ -465,7 +465,7 @@ pub fn decode_bytes_per_pixel(bytes: &[u8]) -> usize {
     };
     let float = info.bits_per_sample > 16
         || (format == Some(Format::Tiff)
-            && craft_image_codecs::tiff_info(bytes)
+            && waraq_image_codecs::tiff_info(bytes)
                 .ok()
                 .is_some_and(|t| t.default_page().and_then(|i| t.pages.get(i)).is_some_and(|page| page.sample_format == 3)));
     let (model_channels, direct) = match info.color_type {
@@ -489,22 +489,22 @@ pub fn decode_bytes_per_pixel(bytes: &[u8]) -> usize {
     let split = if cmyk { 5 } else { 0 };
     let pixels = u64::from(info.width).saturating_mul(u64::from(info.height));
     let coefficients = if format == Some(Format::Jpeg) && pixels > 0 {
-        usize::try_from(craft_image_codecs::jpeg_worst_case_coefficients(bytes).div_ceil(pixels)).unwrap_or(usize::MAX)
+        usize::try_from(waraq_image_codecs::jpeg_worst_case_coefficients(bytes).div_ceil(pixels)).unwrap_or(usize::MAX)
     } else {
         0
     };
     (stored + converted + split).max(2 * stored).max(coefficients + stored).max(8)
 }
 
-fn decode_options() -> craft_image_codecs::DecodeOptions {
-    craft_image_codecs::DecodeOptions { limits: craft_image_codecs::Limits { max_alloc: MAX_RGBA_BYTES, ..Default::default() }, ..Default::default() }
+fn decode_options() -> waraq_image_codecs::DecodeOptions {
+    waraq_image_codecs::DecodeOptions { limits: waraq_image_codecs::Limits { max_alloc: MAX_RGBA_BYTES, ..Default::default() }, ..Default::default() }
 }
 
 /// Convert the shared decoder's CMYK values to the app's ink raster without changing their
-/// polarity. `craft-image-codecs` already interprets Adobe-marked and unmarked JPEG CMYK and
+/// polarity. `waraq-image-codecs` already interprets Adobe-marked and unmarked JPEG CMYK and
 /// YCCK samples; inverting unmarked JPEGs here reverses their documented device-ink values.
-fn cmyk_raster(image: &craft_image_codecs::Image) -> Option<CmykRaster> {
-    let converted = image.convert(craft_image_codecs::ChannelLayout::CmykA, craft_image_codecs::SampleType::U8);
+fn cmyk_raster(image: &waraq_image_codecs::Image) -> Option<CmykRaster> {
+    let converted = image.convert(waraq_image_codecs::ChannelLayout::CmykA, waraq_image_codecs::SampleType::U8);
     let pixels = usize::try_from(converted.width()).ok()?.checked_mul(usize::try_from(converted.height()).ok()?)?;
     let data = converted.as_u8()?;
     if data.len() != pixels.checked_mul(5)? {
@@ -560,7 +560,7 @@ pub fn webp_icc_is_sane(bytes: &[u8]) -> bool {
 
 /// The ICC profile embedded in a PNG, JPEG, TIFF or WebP.
 pub(crate) fn embedded_icc(bytes: &[u8]) -> Option<Vec<u8>> {
-    craft_image_codecs::embedded_icc(bytes).ok().flatten()
+    waraq_image_codecs::embedded_icc(bytes).ok().flatten()
 }
 
 /// The largest `shrink` [`decode_rgba_reduced`] takes: 3, an eighth of each side.
@@ -601,8 +601,8 @@ pub struct CmykRaster {
 }
 
 /// The TIFF page that decoding opens; `None` for other formats.
-pub(crate) fn default_tiff_page(bytes: &[u8]) -> Option<craft_image_codecs::TiffPage> {
-    let mut info = craft_image_codecs::tiff_info(bytes).ok()?;
+pub(crate) fn default_tiff_page(bytes: &[u8]) -> Option<waraq_image_codecs::TiffPage> {
+    let mut info = waraq_image_codecs::tiff_info(bytes).ok()?;
     let page = info.default_page()?;
     (page < info.pages.len()).then(|| info.pages.swap_remove(page))
 }
@@ -622,10 +622,10 @@ pub fn decode_cmyk_tiff(bytes: &[u8]) -> Option<CmykRaster> {
     }
     // InkSet (tag 332): absent or 1 = CMYK; 2 = the inks named in InkNames; other values are
     // undefined. Only CMYK samples are C, M, Y and K; reading others as such prints wrong colours.
-    if default_tiff_page(bytes).is_some_and(|page| page.ink_set.is_some_and(|set| set != craft_image_codecs::InkSet::Cmyk)) {
+    if default_tiff_page(bytes).is_some_and(|page| page.ink_set.is_some_and(|set| set != waraq_image_codecs::InkSet::Cmyk)) {
         return None;
     }
-    let image = craft_image_codecs::decode_with(bytes, &decode_options()).ok()?;
+    let image = waraq_image_codecs::decode_with(bytes, &decode_options()).ok()?;
     image.layout().is_cmyk().then(|| cmyk_raster(&image)).flatten()
 }
 
@@ -635,7 +635,7 @@ pub fn render_svg(bytes: &[u8], max_side: u32) -> Option<(Vec<u8>, u32, u32)> {
     let s = tree.size();
     let k = max_side as f32 / s.width().max(s.height()).max(1e-3);
     let (w, h) = ((s.width() * k).round().max(1.0) as u32, (s.height() * k).round().max(1.0) as u32);
-    let pm = craft_svg::tree::draw::render(&tree, craft_svg::tree::draw::tiny_skia::Transform::from_scale(k, k), w, h, 0, MAX_RGBA_BYTES).ok()?;
+    let pm = waraq_svg::tree::draw::render(&tree, waraq_svg::tree::draw::tiny_skia::Transform::from_scale(k, k), w, h, 0, MAX_RGBA_BYTES).ok()?;
     Some((pm.take(), w, h))
 }
 

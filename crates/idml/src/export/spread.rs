@@ -128,12 +128,12 @@ impl<'a> Ex<'a> {
     }
 }
 
-pub(super) fn margin_el(pg: &designcraft_doc::Page) -> El {
+pub(super) fn margin_el(pg: &designwaraq_doc::Page) -> El {
     let m = pg.margin_rect();
     // Dragged column guides that still fit the margin box are written as they stand, so they
     // survive the round trip; otherwise the even split, which InDesign writes for unmoved columns.
     let pos = pg.columns.edges(m.width());
-    crate::xml::from_craft(craft_idml::model::MarginPreference::to_el(
+    crate::xml::from_waraq(waraq_idml::model::MarginPreference::to_el(
         pg.columns.count.max(1) as usize,
         pg.columns.gutter,
         pg.margins.top,
@@ -145,7 +145,7 @@ pub(super) fn margin_el(pg: &designcraft_doc::Page) -> El {
 }
 
 /// The page's ruler guides, measured from the ruler origin written in the preferences.
-fn push_page_guides(d: &Document, sp: &Spread, pg: &designcraft_doc::Page, pe: &mut El, page_index: usize) {
+fn push_page_guides(d: &Document, sp: &Spread, pg: &designwaraq_doc::Page, pe: &mut El, page_index: usize) {
     let facing = d.settings.facing_pages;
     // Ruler guides, measured from the ruler origin written in the preferences: the
     // spread's top left, the page's, or the spine (the import reads them the same way).
@@ -154,13 +154,13 @@ fn push_page_guides(d: &Document, sp: &Spread, pg: &designcraft_doc::Page, pe: &
     let spine = sp.pages.iter().map(|p| p.x - left).filter(|x| *x > 1e-6).fold(f64::INFINITY, f64::min);
     let spine = if spine.is_finite() && facing { spine } else { 0.0 };
     let origin_x = match d.settings.ruler_origin {
-        designcraft_doc::RulerOrigin::Spread => left,
-        designcraft_doc::RulerOrigin::Page => pg.x,
-        designcraft_doc::RulerOrigin::Spine => left + spine,
+        designwaraq_doc::RulerOrigin::Spread => left,
+        designwaraq_doc::RulerOrigin::Page => pg.x,
+        designwaraq_doc::RulerOrigin::Spine => left + spine,
     };
     for g in &pg.guides {
-        let vertical = g.orientation == designcraft_doc::Orientation::Vertical;
-        let ge = craft_idml::model::GuideValues {
+        let vertical = g.orientation == designwaraq_doc::Orientation::Vertical;
+        let ge = waraq_idml::model::GuideValues {
             self_id: format!("{}g{}", uid(pg.id.0), pe.elements().count()),
             horizontal: !vertical,
             location: if vertical { g.position - origin_x } else { g.position },
@@ -171,7 +171,7 @@ fn push_page_guides(d: &Document, sp: &Spread, pg: &designcraft_doc::Page, pe: &
             item_layer: g.layer.map(|l| uid(l.0)),
         }
         .to_el();
-        pe.push(crate::xml::from_craft(ge));
+        pe.push(crate::xml::from_waraq(ge));
     }
 }
 
@@ -179,11 +179,11 @@ fn push_page_guides(d: &Document, sp: &Spread, pg: &designcraft_doc::Page, pe: &
 /// item, item, page). A copy's page is the one under its own centre, a nested copy's through the
 /// groups it sits in. The walk keeps its own stack, so it reaches every copy the writer writes,
 /// however deep, and asks for the bounds of copies only.
-fn collect_copies(sp: &Spread, out: &mut Vec<(designcraft_doc::ItemId, designcraft_doc::ItemId, Option<usize>)>) {
-    let mut stack: Vec<(&designcraft_doc::Item, Affine)> = sp.items.iter().rev().map(|it| (&**it, Affine::IDENTITY)).collect();
+fn collect_copies(sp: &Spread, out: &mut Vec<(designwaraq_doc::ItemId, designwaraq_doc::ItemId, Option<usize>)>) {
+    let mut stack: Vec<(&designwaraq_doc::Item, Affine)> = sp.items.iter().rev().map(|it| (&**it, Affine::IDENTITY)).collect();
     while let Some((it, outer)) = stack.pop() {
         if let Some(parent) = it.overrides {
-            let centre = bounds_under(it, outer).map_or_else(|| outer * designcraft_geom::Point::ZERO, |r| r.center());
+            let centre = bounds_under(it, outer).map_or_else(|| outer * designwaraq_geom::Point::ZERO, |r| r.center());
             out.push((parent, it.id, sp.page_at_x(centre.x)));
         }
         let inner = outer * it.xf;
@@ -195,13 +195,13 @@ fn collect_copies(sp: &Spread, out: &mut Vec<(designcraft_doc::ItemId, designcra
 /// outlines under the full transform), with a stack of its own: a copy that is a group can hold
 /// groups nested deeper than a recursive walk should go (#2940 review). `None` for a group with
 /// nothing in it.
-fn bounds_under(it: &designcraft_doc::Item, outer: Affine) -> Option<designcraft_geom::Rect> {
+fn bounds_under(it: &designwaraq_doc::Item, outer: Affine) -> Option<designwaraq_geom::Rect> {
     let mut stack = vec![(it, outer)];
-    let mut out: Option<designcraft_geom::Rect> = None;
+    let mut out: Option<designwaraq_geom::Rect> = None;
     while let Some((it, outer)) = stack.pop() {
         let xf = outer * it.xf;
-        if it.shape == designcraft_doc::Shape::Group
-            && let designcraft_doc::Content::Group { items } = &it.content
+        if it.shape == designwaraq_doc::Shape::Group
+            && let designwaraq_doc::Content::Group { items } = &it.content
         {
             stack.extend(items.iter().map(|c| (&**c, xf)));
             continue;
@@ -215,8 +215,8 @@ fn bounds_under(it: &designcraft_doc::Item, outer: Affine) -> Option<designcraft
 
 #[cfg(test)]
 mod bounds_tests {
-    use designcraft_doc::{Content, Item, ItemId, LayerId, Shape};
-    use designcraft_geom::{Affine, Rect, shapes};
+    use designwaraq_doc::{Content, Item, ItemId, LayerId, Shape};
+    use designwaraq_geom::{Affine, Rect, shapes};
     use std::sync::Arc;
 
     fn rect(id: u64, r: Rect) -> Item {

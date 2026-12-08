@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use designcraft_engine::{Session, cmd::base64_decode};
+use designwaraq_engine::{Session, cmd::base64_decode};
 use serde_json::json;
 
 fn artwork(parent: bool) -> Session {
@@ -45,7 +45,7 @@ fn exported(s: &mut Session, flatten: bool) -> Vec<[u8; 3]> {
     assert_eq!(before.history.redo.len(), after.history.redo.len());
     assert_eq!(before.is_dirty(), after.is_dirty());
     let bytes = base64_decode(out["base64"].as_str().unwrap());
-    let image = designcraft_render::render_pdf_page(&bytes, 0, 240).expect("read back the actual exported PDF");
+    let image = designwaraq_render::render_pdf_page(&bytes, 0, 240).expect("read back the actual exported PDF");
     image
         .data()
         .iter()

@@ -2,7 +2,7 @@
 //! as an incremental update: each page with a transition is re-stated with a `/Trans` entry, with
 //! a new cross-reference section pointing back at the original.
 
-use designcraft_doc::{PageTransition, TransitionKind};
+use designwaraq_doc::{PageTransition, TransitionKind};
 use std::collections::HashMap;
 
 /// The `/Trans` dictionary for a transition.
@@ -209,7 +209,7 @@ pub fn add_catalog_entries(pdf: &[u8], entries: &str) -> Option<Vec<u8>> {
 
 /// Ask viewers to show the metadata title, preserving every other viewer preference.
 pub(crate) fn display_document_title(bytes: &[u8]) -> Option<Vec<u8>> {
-    use craft_pdf::syntax::{
+    use waraq_pdf::syntax::{
         Pdf,
         object::{Dict, Object},
     };

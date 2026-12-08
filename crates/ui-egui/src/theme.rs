@@ -275,9 +275,9 @@ impl Tokens {
 /// installed without waiting, and the caller installs again once they are (see
 /// [`system_fonts_ready`]) to add the installed faces for the scripts they lack.
 pub fn install_fonts(ctx: &egui::Context, lang: &str) -> bool {
-    let craft = designcraft_fonts::CRAFT_FONTS;
-    let mut defs = font_definitions(craft, lang);
-    let system = system_ui_fonts(craft);
+    let waraq = designwaraq_fonts::WARAQ_FONTS;
+    let mut defs = font_definitions(waraq, lang);
+    let system = system_ui_fonts(waraq);
     let found = system.is_some();
     if let Some(system) = &system {
         add_system_fallbacks(&mut defs, system, lang);
@@ -293,7 +293,7 @@ pub fn install_fonts(ctx: &egui::Context, lang: &str) -> bool {
 /// So a framework stack of the app's three faces is installed first, and the app's full definitions (its CJK, Arabic
 /// and system fallbacks, under the same family names) replace it before the next pass.
 fn note_framework_faces(ctx: &egui::Context) {
-    use craft_ui_widgets::fonts::{Family, FontRef, I18nScripts, SEMIBOLD, SystemFonts, UiFonts};
+    use waraq_ui_widgets::fonts::{Family, FontRef, I18nScripts, SEMIBOLD, SystemFonts, UiFonts};
     let scripts = I18nScripts;
     UiFonts::new(&scripts)
         .app_face("ui", inter(include_bytes!("../../../assets/fonts/Inter-Regular.ttf")), &[FontRef::proportional()])
@@ -306,7 +306,7 @@ fn note_framework_faces(ctx: &egui::Context) {
 
 /// Whether [`install_fonts`] would find the installed fonts cataloged.
 pub fn system_fonts_ready() -> bool {
-    designcraft_fonts::FontDb::global().system_fonts_cataloged()
+    designwaraq_fonts::FontDb::global().system_fonts_cataloged()
 }
 
 /// An installed font the UI falls back to for a script the built-in faces lack.
@@ -370,7 +370,7 @@ const SYSTEM_UI_FONTS: &[(&str, char, &[&str])] = &[
     ("Khmr", 'ក', &["Khmer Sangam MN", "Leelawadee UI", "Khmer UI", "Noto Sans Khmer", "Khmer OS"]),
     ("Laoo", 'ກ', &["Lao Sangam MN", "Leelawadee UI", "Lao UI", "Noto Sans Lao", "Phetsarath OT"]),
     ("Mymr", 'က', &["Myanmar Sangam MN", "Myanmar Text", "Noto Sans Myanmar", "Padauk"]),
-    // Arabic UI runs need a real face even when the optional craft-fonts input is absent.
+    // Arabic UI runs need a real face even when the optional waraq-fonts input is absent.
     ("Arab", '\u{0645}', &["Geeza Pro", "Al Bayan", "Segoe UI", "Tahoma", "Noto Sans Arabic", "Noto Naskh Arabic", "DejaVu Sans"]),
     ("Hebr", 'א', &["Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", "DejaVu Sans"]),
     ("Armn", 'Ա', &["Mshtakan", "Segoe UI", "Sylfaen", "Noto Sans Armenian", "DejaVu Sans"]),
@@ -378,14 +378,14 @@ const SYSTEM_UI_FONTS: &[(&str, char, &[&str])] = &[
     ("Ethi", 'አ', &["Kefa", "Ebrima", "Nyala", "Noto Sans Ethiopic", "Abyssinica SIL"]),
 ];
 
-/// The installed faces for the scripts `craft` (the built-in craft-fonts) doesn't cover, so the
-/// interface shows Japanese and Chinese without the craft-fonts build input, and Korean,
+/// The installed faces for the scripts `waraq` (the built-in waraq-fonts) doesn't cover, so the
+/// interface shows Japanese and Chinese without the waraq-fonts build input, and Korean,
 /// Traditional Chinese (font names in the font menus), Indic, Southeast Asian and other scripts
 /// in any build. egui can't find system fonts itself; the document font scan (not on the web)
 /// does.
-fn system_ui_fonts(craft: &[designcraft_fonts::CraftFont]) -> Option<Vec<SystemFont>> {
+fn system_ui_fonts(waraq: &[designwaraq_fonts::WaraqFont]) -> Option<Vec<SystemFont>> {
     static FACES: std::sync::OnceLock<Vec<SystemFont>> = std::sync::OnceLock::new();
-    let db = designcraft_fonts::FontDb::global();
+    let db = designwaraq_fonts::FontDb::global();
     // Never wait for the font scan here (the first frame): it runs in the background, and the
     // faces are read once, when it is done.
     if !db.system_fonts_cataloged() && !cfg!(test) {
@@ -399,16 +399,16 @@ fn system_ui_fonts(craft: &[designcraft_fonts::CraftFont]) -> Option<Vec<SystemF
         // web has no system fonts).
         #[cfg(not(target_arch = "wasm32"))]
         let _ = db.load_system_fonts();
-        return Some(installed_ui_fonts(db, craft));
+        return Some(installed_ui_fonts(db, waraq));
     }
-    Some(FACES.get_or_init(|| installed_ui_fonts(db, craft)).to_vec())
+    Some(FACES.get_or_init(|| installed_ui_fonts(db, waraq)).to_vec())
 }
 
-/// The faces of [`SYSTEM_UI_FONTS`] that `db` has, for the scripts `craft` doesn't cover.
-fn installed_ui_fonts(db: &designcraft_fonts::FontDb, craft: &[designcraft_fonts::CraftFont]) -> Vec<SystemFont> {
+/// The faces of [`SYSTEM_UI_FONTS`] that `db` has, for the scripts `waraq` doesn't cover.
+fn installed_ui_fonts(db: &designwaraq_fonts::FontDb, waraq: &[designwaraq_fonts::WaraqFont]) -> Vec<SystemFont> {
     let mut faces: Vec<SystemFont> = Vec::new();
     for (script, sample, families) in SYSTEM_UI_FONTS {
-        if craft.iter().any(|f| f.scripts.contains(script)) {
+        if waraq.iter().any(|f| f.scripts.contains(script)) {
             continue;
         }
         let found = families.iter().find_map(|family| {
@@ -416,9 +416,9 @@ fn installed_ui_fonts(db: &designcraft_fonts::FontDb, craft: &[designcraft_fonts
                 return None;
             }
             let face = db.face(family, "Regular");
-            // Keep the requested family, and leave bundled document faces to the craft UI stack.
+            // Keep the requested family, and leave bundled document faces to the waraq UI stack.
             (face.family.eq_ignore_ascii_case(family)
-                && !matches!(&face.source, designcraft_fonts::FontSource::Bundled)
+                && !matches!(&face.source, designwaraq_fonts::FontSource::Bundled)
                 && !face.data().is_empty()
                 && face.covers(*sample))
             .then_some((family, face))
@@ -449,7 +449,7 @@ fn inter(data: &'static [u8]) -> FontData {
 /// text beside it. Shifts are in ems of the font size.
 pub(crate) fn baseline_tweak(face: &[u8], index: u32) -> egui::FontTweak {
     let metrics = |data: &[u8], i: u32| {
-        designcraft_fonts::line_metrics(data, i).map(|(upem, ascent, descent, gap)| (ascent / upem, (ascent - descent + gap) / upem))
+        designwaraq_fonts::line_metrics(data, i).map(|(upem, ascent, descent, gap)| (ascent / upem, (ascent - descent + gap) / upem))
     };
     let shift = match (metrics(UI_FONT, 0), metrics(face, index)) {
         (Some((ap, hp)), Some((af, hf))) => ap - (af + 0.5 * (hp - hf)),
@@ -493,13 +493,13 @@ pub(crate) fn add_system_fallbacks(fonts: &mut FontDefinitions, system: &[System
         // The Arabic families keep their own order (see `font_definitions`).
         let arabic = matches!(family, FontFamily::Name(n) if n.starts_with("arabic"));
         let mono_fallback = |stack: &[String]| stack.iter().position(|n| n == "mono").filter(|&i| i > 0).unwrap_or(stack.len());
-        let at = if arabic { mono_fallback(stack) } else { stack.iter().position(|n| n.starts_with("craft-")).unwrap_or(mono_fallback(stack)) };
+        let at = if arabic { mono_fallback(stack) } else { stack.iter().position(|n| n.starts_with("waraq-")).unwrap_or(mono_fallback(stack)) };
         stack.splice(at..at, preferred.iter().cloned());
         let at = mono_fallback(stack);
         stack.splice(at..at, rest.iter().cloned());
         if arabic {
-            // Keep Arabic letters and spaces in one face for shaping, as the craft stack does.
-            // Discovery omits scripts supplied by craft-fonts, so their precedence is unchanged.
+            // Keep Arabic letters and spaces in one face for shaping, as the waraq stack does.
+            // Discovery omits scripts supplied by waraq-fonts, so their precedence is unchanged.
             let arabic_faces: Vec<_> = system.iter().filter(|f| f.arabic).map(name).collect();
             stack.retain(|n| !arabic_faces.contains(n));
             // After the bundled Waraq Arabic face, which leads these families.
@@ -509,12 +509,12 @@ pub(crate) fn add_system_fallbacks(fonts: &mut FontDefinitions, system: &[System
     }
 }
 
-/// The UI fonts: the app's own, then the craft-fonts faces from `craft` (empty without
-/// `CRAFT_FONTS_DIR`) as fallbacks at the end of every family: Japanese (BIZ UDPGothic first) and
+/// The UI fonts: the app's own, then the waraq-fonts faces from `waraq` (empty without
+/// `WARAQ_FONTS_DIR`) as fallbacks at the end of every family: Japanese (BIZ UDPGothic first) and
 /// Simplified Chinese, in the interface language's order, then Arabic and Georgian. The `arabic` families
 /// put the Arabic face first for right-to-left runs. egui has no system-font discovery, so
-/// without craft-fonts CJK, Arabic and Georgian UI text has no glyphs.
-pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], lang: &str) -> FontDefinitions {
+/// without waraq-fonts CJK, Arabic and Georgian UI text has no glyphs.
+pub(crate) fn font_definitions(waraq: &'static [designwaraq_fonts::WaraqFont], lang: &str) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let add = |fonts: &mut FontDefinitions, name: &str, data: &'static [u8]| {
         fonts.font_data.insert(name.into(), Arc::new(FontData::from_static(data)));
@@ -532,7 +532,7 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
     fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "ui".into());
     fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "mono".into());
     fonts.families.insert(FontFamily::Name("semibold".into()), vec!["ui-semibold".into(), "ui".into()]);
-    let pick = |script: &str| -> Vec<&designcraft_fonts::CraftFont> { craft.iter().filter(|f| f.scripts.contains(&script)).collect() };
+    let pick = |script: &str| -> Vec<&designwaraq_fonts::WaraqFont> { waraq.iter().filter(|f| f.scripts.contains(&script)).collect() };
     let mut japanese = pick("Jpan");
     // BIZ UDPGothic (the UI face) first, Regular before Bold; the semibold family prefers Bold.
     japanese.sort_by_key(|f| (f.family != "BIZ UDPGothic", f.style != "Regular"));
@@ -541,8 +541,8 @@ pub(crate) fn font_definitions(craft: &'static [designcraft_fonts::CraftFont], l
     let georgian = pick("Geor");
     // The manifest can add scripts without a special UI preference order (Hebrew, Devanagari,
     // ...). They still need installing: system fallback discovery skips scripts supplied here.
-    let other: Vec<_> = craft.iter().filter(|f| !["Jpan", "Hans", "Arab", "Geor"].iter().any(|s| f.scripts.contains(s))).collect();
-    let name = |f: &designcraft_fonts::CraftFont| format!("craft-{}-{}", f.family, f.style);
+    let other: Vec<_> = waraq.iter().filter(|f| !["Jpan", "Hans", "Arab", "Geor"].iter().any(|s| f.scripts.contains(s))).collect();
+    let name = |f: &designwaraq_fonts::WaraqFont| format!("waraq-{}-{}", f.family, f.style);
     for f in japanese.iter().chain(&chinese) {
         // CJK faces sit on the Latin baseline (see `baseline_tweak`).
         fonts.font_data.insert(name(f), Arc::new(FontData { tweak: baseline_tweak(f.bytes, 0), ..FontData::from_static(f.bytes) }));
@@ -693,9 +693,9 @@ mod japanese_font_tests {
         [egui::FontFamily::Proportional, egui::FontFamily::Monospace, egui::FontFamily::Name("semibold".into())]
     }
 
-    fn ctx_with(craft: &'static [designcraft_fonts::CraftFont]) -> egui::Context {
+    fn ctx_with(waraq: &'static [designwaraq_fonts::WaraqFont]) -> egui::Context {
         let ctx = egui::Context::default();
-        ctx.set_fonts(super::font_definitions(craft, "ja"));
+        ctx.set_fonts(super::font_definitions(waraq, "ja"));
         let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
         output.textures_delta.clear();
         ctx
@@ -718,9 +718,9 @@ mod japanese_font_tests {
     }
 
     #[test]
-    fn installed_script_fonts_precede_the_mono_fallback_without_craft_fonts() {
+    fn installed_script_fonts_precede_the_mono_fallback_without_waraq_fonts() {
         let face = |family: &str, script| {
-            super::SystemFont::new(script, family.into(), designcraft_fonts::testing::font_with(family, &['日', '｝']).unwrap(), 0)
+            super::SystemFont::new(script, family.into(), designwaraq_fonts::testing::font_with(family, &['日', '｝']).unwrap(), 0)
         };
         let system = [face("DC Ja", "Jpan"), face("DC Hans", "Hans"), face("DC Arabic", "Arab"), face("DC Tamil", "Taml")];
         for (lang, preferred, other) in [("ja", "system-DC Ja", "system-DC Hans"), ("zh", "system-DC Hans", "system-DC Ja")] {
@@ -744,15 +744,15 @@ mod japanese_font_tests {
     }
 
     /// A newly supplied script must remain usable without any matching installed system font.
-    /// Previously craft's script coverage suppressed system discovery while these faces were
+    /// Previously waraq's script coverage suppressed system discovery while these faces were
     /// omitted from the actual UI font definitions, so a Hebrew tab panicked on its first glyph.
     #[test]
-    fn additional_craft_scripts_render_in_every_ui_family() {
-        let bytes = Box::leak(designcraft_fonts::testing::font_with("DC extra scripts", &['ד', 'क']).unwrap().into_boxed_slice());
-        let craft = Box::leak(
-            vec![designcraft_fonts::CraftFont { family: "DC extra scripts", style: "Regular", scripts: &["Hebr", "Deva"], bytes }].into_boxed_slice(),
+    fn additional_waraq_scripts_render_in_every_ui_family() {
+        let bytes = Box::leak(designwaraq_fonts::testing::font_with("DC extra scripts", &['ד', 'क']).unwrap().into_boxed_slice());
+        let waraq = Box::leak(
+            vec![designwaraq_fonts::WaraqFont { family: "DC extra scripts", style: "Regular", scripts: &["Hebr", "Deva"], bytes }].into_boxed_slice(),
         );
-        let ctx = ctx_with(craft);
+        let ctx = ctx_with(waraq);
         ctx.fonts_mut(|fonts| {
             for family in families().into_iter().chain([egui::FontFamily::Name("arabic".into()), egui::FontFamily::Name("arabic-semibold".into())]) {
                 let font = egui::FontId::new(13.0, family);
@@ -765,11 +765,11 @@ mod japanese_font_tests {
 
     #[test]
     fn japanese_ui_glyphs_are_available_in_every_family() {
-        if designcraft_fonts::CRAFT_FONTS.is_empty() {
-            eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a checkout)");
+        if designwaraq_fonts::WARAQ_FONTS.is_empty() {
+            eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a checkout)");
             return;
         }
-        let ctx = ctx_with(designcraft_fonts::CRAFT_FONTS);
+        let ctx = ctx_with(designwaraq_fonts::WARAQ_FONTS);
         ctx.fonts_mut(|fonts| {
             for family in families() {
                 let font = egui::FontId::new(13.0, family);
@@ -780,16 +780,16 @@ mod japanese_font_tests {
             }
         });
         // The UI face is BIZ UDPGothic, ahead of the Mincho faces.
-        let defs = super::font_definitions(designcraft_fonts::CRAFT_FONTS, "ja");
+        let defs = super::font_definitions(designwaraq_fonts::WARAQ_FONTS, "ja");
         let stack = &defs.families[&egui::FontFamily::Proportional];
-        assert_eq!(stack.iter().find(|n| n.starts_with("craft-")).map(String::as_str), Some("craft-BIZ UDPGothic-Regular"));
+        assert_eq!(stack.iter().find(|n| n.starts_with("waraq-")).map(String::as_str), Some("waraq-BIZ UDPGothic-Regular"));
     }
 
-    /// Without craft-fonts, an installed Japanese face gives the interface its glyphs (here a
+    /// Without waraq-fonts, an installed Japanese face gives the interface its glyphs (here a
     /// synthetic stand-in, so the test doesn't depend on the machine's fonts).
     #[test]
-    fn installed_fonts_give_japanese_glyphs_without_craft_fonts() {
-        let bytes = designcraft_fonts::testing::font_with("DC UI Japanese", &['日', '本', '語']).unwrap();
+    fn installed_fonts_give_japanese_glyphs_without_waraq_fonts() {
+        let bytes = designwaraq_fonts::testing::font_with("DC UI Japanese", &['日', '本', '語']).unwrap();
         let system = [super::SystemFont::new("Jpan", "DC UI Japanese".into(), bytes, 0)];
         let mut defs = super::font_definitions(&[], "ja");
         super::add_system_fallbacks(&mut defs, &system, "ja");
@@ -815,12 +815,12 @@ mod japanese_font_tests {
     /// at `ascent + (primary line height − its line height) / 2`, plus the tweak.
     #[test]
     fn fallback_faces_share_the_ui_baseline() {
-        let ui = designcraft_fonts::line_metrics(super::UI_FONT, 0).unwrap();
+        let ui = designwaraq_fonts::line_metrics(super::UI_FONT, 0).unwrap();
         // A synthetic face with a taller ascent and a line gap (Hiragino-like proportions).
-        let base = designcraft_fonts::testing::font_with("DC Tall", &['日']).unwrap();
-        let tall = designcraft_fonts::testing::with_table_u16(base, b"hhea", 4, 1200u16).unwrap();
-        let tall = designcraft_fonts::testing::with_table_u16(tall, b"hhea", 8, 500u16).unwrap();
-        let face = designcraft_fonts::line_metrics(&tall, 0).unwrap();
+        let base = designwaraq_fonts::testing::font_with("DC Tall", &['日']).unwrap();
+        let tall = designwaraq_fonts::testing::with_table_u16(base, b"hhea", 4, 1200u16).unwrap();
+        let tall = designwaraq_fonts::testing::with_table_u16(tall, b"hhea", 8, 500u16).unwrap();
+        let face = designwaraq_fonts::line_metrics(&tall, 0).unwrap();
         let tweak = super::baseline_tweak(&tall, 0);
         let em = |m: (f32, f32, f32, f32)| (m.1 / m.0, (m.1 - m.2 + m.3) / m.0);
         let ((ap, hp), (af, hf)) = (em(ui), em(face));
@@ -836,7 +836,7 @@ mod japanese_font_tests {
     #[test]
     fn installed_korean_faces_give_hangul_glyphs() {
         let face = |family: &str, chars: &[char], script| {
-            super::SystemFont::new(script, family.into(), designcraft_fonts::testing::font_with(family, chars).unwrap(), 0)
+            super::SystemFont::new(script, family.into(), designwaraq_fonts::testing::font_with(family, chars).unwrap(), 0)
         };
         let system = [face("DC UI Korean", &['한', '글'], "Kore"), face("DC UI Japanese", &['日'], "Jpan")];
         let mut defs = super::font_definitions(&[], "ja");
@@ -859,19 +859,19 @@ mod japanese_font_tests {
     #[test]
     fn interface_language_orders_the_cjk_faces() {
         let face =
-            |family: &str, script| super::SystemFont::new(script, family.into(), designcraft_fonts::testing::font_with(family, &['日']).unwrap(), 0);
+            |family: &str, script| super::SystemFont::new(script, family.into(), designwaraq_fonts::testing::font_with(family, &['日']).unwrap(), 0);
         let system = [face("DC Ja", "Jpan"), face("DC Hans", "Hans"), face("DC Hant", "Hant"), face("DC Ko", "Kore")];
         for (lang, first) in [("ja", "DC Ja"), ("zh", "DC Hans"), ("zh-hant", "DC Hant"), ("ko", "DC Ko"), ("", "DC Ja")] {
             let mut defs = super::font_definitions(&[], lang);
-            // Stand-in for a built-in CJK face (craft-fonts may be absent in this build).
+            // Stand-in for a built-in CJK face (waraq-fonts may be absent in this build).
             let stack = defs.families.entry(egui::FontFamily::Proportional).or_default();
             let at = stack.iter().position(|name| name == "mono").unwrap_or(stack.len());
-            stack.insert(at, "craft-Stand-in".into());
+            stack.insert(at, "waraq-Stand-in".into());
             super::add_system_fallbacks(&mut defs, &system, lang);
             let stack = &defs.families[&egui::FontFamily::Proportional];
             let at = |n: &str| stack.iter().position(|x| x == n).unwrap();
             let first_at = at(&format!("system-{first}"));
-            assert!(first_at < at("craft-Stand-in"), "{lang}: {stack:?}");
+            assert!(first_at < at("waraq-Stand-in"), "{lang}: {stack:?}");
             for f in &system {
                 let name = format!("system-{}", f.family);
                 assert!(first_at <= at(&name), "{lang}: {stack:?}");
@@ -897,9 +897,9 @@ mod japanese_font_tests {
             ("Noto Sans Thai", &['ก'][..]),
         ];
         for (i, (family, chars)) in fonts.iter().enumerate() {
-            std::fs::write(dir.join(format!("font{i}.ttf")), designcraft_fonts::testing::font_with(family, chars).unwrap()).unwrap();
+            std::fs::write(dir.join(format!("font{i}.ttf")), designwaraq_fonts::testing::font_with(family, chars).unwrap()).unwrap();
         }
-        let db = designcraft_fonts::FontDb::with_font_dirs(vec![dir.clone()]);
+        let db = designwaraq_fonts::FontDb::with_font_dirs(vec![dir.clone()]);
         let system = super::installed_ui_fonts(&db, &[]);
         let _ = std::fs::remove_dir_all(&dir);
         let picked: Vec<(&str, &str)> = system.iter().map(|f| (f.script, f.family.as_str())).collect();
@@ -908,13 +908,13 @@ mod japanese_font_tests {
         let mut defs = super::font_definitions(&[], "ja");
         let stack = defs.families.entry(egui::FontFamily::Proportional).or_default();
         let at = stack.iter().position(|name| name == "mono").unwrap_or(stack.len());
-        stack.insert(at, "craft-Stand-in".into());
+        stack.insert(at, "waraq-Stand-in".into());
         super::add_system_fallbacks(&mut defs, &system, "ja");
         let stack = &defs.families[&egui::FontFamily::Proportional];
         let at = |n: &str| stack.iter().position(|x| x == n).unwrap();
-        assert!(at("system-Noto Sans CJK JP") < at("craft-Stand-in"), "{stack:?}");
-        assert!(at("craft-Stand-in") < at("system-Nirmala UI") && at("system-Nirmala UI") < at("system-Noto Sans Thai"), "{stack:?}");
-        defs.families.entry(egui::FontFamily::Proportional).or_default().retain(|n| n != "craft-Stand-in");
+        assert!(at("system-Noto Sans CJK JP") < at("waraq-Stand-in"), "{stack:?}");
+        assert!(at("waraq-Stand-in") < at("system-Nirmala UI") && at("system-Nirmala UI") < at("system-Noto Sans Thai"), "{stack:?}");
+        defs.families.entry(egui::FontFamily::Proportional).or_default().retain(|n| n != "waraq-Stand-in");
         let ctx = egui::Context::default();
         ctx.set_fonts(defs);
         let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
@@ -930,14 +930,14 @@ mod japanese_font_tests {
     /// Discover Arabic from a controlled font directory, reject a named face without its
     /// glyphs, and keep letters and spaces together in the Arabic-specific families.
     #[test]
-    fn installed_arabic_fonts_cover_every_ui_family_without_craft_fonts() {
+    fn installed_arabic_fonts_cover_every_ui_family_without_waraq_fonts() {
         let dir = std::env::temp_dir().join(format!("dc-ui-arabic-fonts-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let chars = [' ', '\u{0627}', '\u{062e}', '\u{0645}'];
         for (i, (family, glyphs)) in [("Geeza Pro", &['a'][..]), ("Noto Sans Arabic", &chars[..])].iter().enumerate() {
-            std::fs::write(dir.join(format!("font{i}.ttf")), designcraft_fonts::testing::font_with(family, glyphs).unwrap()).unwrap();
+            std::fs::write(dir.join(format!("font{i}.ttf")), designwaraq_fonts::testing::font_with(family, glyphs).unwrap()).unwrap();
         }
-        let db = designcraft_fonts::FontDb::with_font_dirs(vec![dir.clone()]);
+        let db = designwaraq_fonts::FontDb::with_font_dirs(vec![dir.clone()]);
         let system = super::installed_ui_fonts(&db, &[]);
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(system.len(), 1);
@@ -975,20 +975,20 @@ mod japanese_font_tests {
     fn shared_system_face_keeps_arabic_shaping_priority() {
         let dir = std::env::temp_dir().join(format!("dc-ui-shared-arabic-fonts-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let bytes = designcraft_fonts::testing::font_with("Tahoma", &[' ', '\u{0e01}', '\u{0645}']).unwrap();
+        let bytes = designwaraq_fonts::testing::font_with("Tahoma", &[' ', '\u{0e01}', '\u{0645}']).unwrap();
         std::fs::write(dir.join("shared.ttf"), bytes).unwrap();
-        let db = designcraft_fonts::FontDb::with_font_dirs(vec![dir.clone()]);
+        let db = designwaraq_fonts::FontDb::with_font_dirs(vec![dir.clone()]);
         let system = super::installed_ui_fonts(&db, &[]);
-        let craft = Box::leak(
-            vec![designcraft_fonts::CraftFont {
-                family: "Craft Arabic",
+        let waraq = Box::leak(
+            vec![designwaraq_fonts::WaraqFont {
+                family: "Waraq Arabic",
                 style: "Regular",
                 scripts: &["Arab"],
-                bytes: Box::leak(designcraft_fonts::testing::font_with("Craft Arabic", &[' ', '\u{0645}']).unwrap().into_boxed_slice()),
+                bytes: Box::leak(designwaraq_fonts::testing::font_with("Waraq Arabic", &[' ', '\u{0645}']).unwrap().into_boxed_slice()),
             }]
             .into_boxed_slice(),
         );
-        let with_craft = super::installed_ui_fonts(&db, craft);
+        let with_waraq = super::installed_ui_fonts(&db, waraq);
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(system.len(), 1, "one font allocation for both scripts");
         assert_eq!(system[0].script, "Thai", "the earlier script keeps its ordering");
@@ -1001,15 +1001,15 @@ mod japanese_font_tests {
         }
         assert!(std::sync::Arc::ptr_eq(&defs.font_data["system-Tahoma"], &system[0].data));
         assert_eq!(defs.families[&egui::FontFamily::Proportional][0], "ui");
-        let mut defs = super::font_definitions(craft, "ar");
-        super::add_system_fallbacks(&mut defs, &with_craft, "ar");
+        let mut defs = super::font_definitions(waraq, "ar");
+        super::add_system_fallbacks(&mut defs, &with_waraq, "ar");
         for family in ["arabic", "arabic-semibold"] {
-            assert_eq!(defs.families[&egui::FontFamily::Name(family.into())][1], "craft-Craft Arabic-Regular");
+            assert_eq!(defs.families[&egui::FontFamily::Name(family.into())][1], "waraq-Waraq Arabic-Regular");
         }
     }
 
     #[test]
-    fn ui_works_without_craft_fonts() {
+    fn ui_works_without_waraq_fonts() {
         let ctx = ctx_with(&[]);
         ctx.fonts_mut(|fonts| {
             // (egui's has_glyph reports false for characters of the face that also supplies the
@@ -1031,10 +1031,10 @@ mod japanese_font_tests {
 mod ukrainian_font_tests {
     #[test]
     fn every_catalog_cyrillic_glyph_exists_in_the_bundled_ui_fonts() {
-        // Check the actual installed face data, without craft-fonts or system fonts.
+        // Check the actual installed face data, without waraq-fonts or system fonts.
         // egui's has_glyph can report false for the face providing its replacement glyph.
         let definitions = super::font_definitions(&[], "uk");
-        let db = designcraft_fonts::FontDb::with_font_dirs(Vec::new());
+        let db = designwaraq_fonts::FontDb::with_font_dirs(Vec::new());
         db.set_system_fallback(false);
         db.add_font(include_bytes!("../../../assets/fonts/Inter-Regular.ttf").to_vec());
         db.add_font(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf").to_vec());
@@ -1061,9 +1061,9 @@ mod ukrainian_font_tests {
 mod russian_font_tests {
     #[test]
     fn every_catalog_cyrillic_glyph_exists_in_the_bundled_ui_fonts() {
-        // Same check as for Ukrainian: the installed face data only, without craft-fonts or system fonts.
+        // Same check as for Ukrainian: the installed face data only, without waraq-fonts or system fonts.
         let definitions = super::font_definitions(&[], "ru");
-        let db = designcraft_fonts::FontDb::with_font_dirs(Vec::new());
+        let db = designwaraq_fonts::FontDb::with_font_dirs(Vec::new());
         db.set_system_fallback(false);
         db.add_font(include_bytes!("../../../assets/fonts/Inter-Regular.ttf").to_vec());
         db.add_font(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf").to_vec());

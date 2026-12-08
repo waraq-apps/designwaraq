@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-//! Keyboard and focus interoperability between a craft framework field and the app's own controls, at the
+//! Keyboard and focus interoperability between a waraq framework field and the app's own controls, at the
 //! `79ded40ba` library checkpoint.
 //!
 //! Everything here runs the app's real window pipeline — `DesignApp::raw_input_hook` (what the host calls each
@@ -76,10 +76,10 @@ fn event_frame(h: &mut Harness<'_, DesignApp>, event: egui::Event) -> Vec<String
 }
 
 /// A frame whose opacity the framework's field edits.
-fn app_with_frame() -> (DesignApp, designcraft_doc::ItemId) {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+fn app_with_frame() -> (DesignApp, designwaraq_doc::ItemId) {
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"title": "Keys"})).expect("a new document");
-    let id = designcraft_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
+    let id = designwaraq_doc::ItemId(app.run("frame.create", json!({"rect": [72, 72, 272, 172]})).expect("a frame")["id"].as_u64().expect("an id"));
     app.run("selection.set", json!({"ids": [id.0]})).expect("the frame is selected");
     (app, id)
 }
@@ -94,11 +94,11 @@ fn rect_of(h: &Harness<'_, DesignApp>, key: &str) -> egui::Rect {
         .unwrap_or_else(|| panic!("the pilot's {key} rect is not on screen: {:?}", h.state().framework_opacity_fields))
 }
 
-fn opacity(h: &Harness<'_, DesignApp>, id: designcraft_doc::ItemId) -> f64 {
+fn opacity(h: &Harness<'_, DesignApp>, id: designwaraq_doc::ItemId) -> f64 {
     f64::from(h.state().session.doc().expect("a document").doc.item(id).expect("the frame").opacity)
 }
 
-fn bounds(h: &Harness<'_, DesignApp>, id: designcraft_doc::ItemId) -> designcraft_geom::Rect {
+fn bounds(h: &Harness<'_, DesignApp>, id: designwaraq_doc::ItemId) -> designwaraq_geom::Rect {
     h.state().session.doc().expect("a document").doc.item(id).expect("the frame").bounds()
 }
 
@@ -166,14 +166,14 @@ fn press_seen(h: &mut Harness<'_, DesignApp>, k: Key, modifiers: Modifiers) -> V
 
 /// The screen rect of an item, through the app's own spread-to-canvas and canvas-to-screen transforms: the
 /// same projection the canvas overlays draw with, never a guessed window position.
-fn item_screen_rect(h: &Harness<'_, DesignApp>, id: designcraft_doc::ItemId) -> egui::Rect {
+fn item_screen_rect(h: &Harness<'_, DesignApp>, id: designwaraq_doc::ItemId) -> egui::Rect {
     let app = h.state();
     let st = app.session.active().expect("a document");
     let layout = app.session.layout();
     let (to_canvas, _) = crate::canvas::item_canvas_xf(&st.doc, &layout, id).expect("the frame is laid out on the canvas");
     let xf = crate::canvas::Xf::new(app.canvas_rect.expect("the canvas has a rect"), app.view().expect("the canvas has a view"));
     let bounds = st.doc.item(id).expect("the frame").bounds();
-    let at = designcraft_geom::Point::new(bounds.center().x, bounds.center().y);
+    let at = designwaraq_geom::Point::new(bounds.center().x, bounds.center().y);
     let c = to_canvas * at;
     let s = xf.to_screen(c);
     egui::Rect::from_center_size(s, vec2(4.0, 4.0))
@@ -312,7 +312,7 @@ fn properties_fields_do_not_commit_a_previous_objects_draft_to_the_new_selection
     {
         let (mut app, a) = app_with_frame();
         app.run("document.preferences", json!({"horizontalUnits": units})).unwrap();
-        let b = designcraft_doc::ItemId(app.run("frame.create", json!({"rect": [72, 272, 272, 372]})).unwrap()["id"].as_u64().unwrap());
+        let b = designwaraq_doc::ItemId(app.run("frame.create", json!({"rect": [72, 272, 272, 372]})).unwrap()["id"].as_u64().unwrap());
         app.run("selection.set", json!({"ids": [a.0]})).unwrap();
         let mut h = window_harness(app);
         let rect = |h: &Harness<'_, DesignApp>| {

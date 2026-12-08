@@ -1,4 +1,4 @@
-//! The Pages panel on the craft framework: the parents as a list or as tiles, the spreads with their page thumbnails, the
+//! The Pages panel on the waraq framework: the parents as a list or as tiles, the spreads with their page thumbnails, the
 //! divider between them, the footer and the menus.
 //!
 //! The framework has no component for a page thumbnail laid out in spreads (pages of their own size centred on the spine,
@@ -8,27 +8,27 @@
 
 use std::ops::Range;
 
-use craft_behavior::{
+use waraq_behavior::{
     CursorIcon, CursorPriority, DisplayOrder, ItemSource, Metrics, PointerButton, PressPhase, Selection, SelectionChange, Sense, SizeHint,
 };
-use craft_ui_panels::sections::DropAction;
-use craft_ui_widgets::buttons::{Button, IconButton};
-use craft_ui_widgets::contract::overlay::Anchor;
-use craft_ui_widgets::contract::{
+use waraq_ui_panels::sections::DropAction;
+use waraq_ui_widgets::buttons::{Button, IconButton};
+use waraq_ui_widgets::contract::overlay::Anchor;
+use waraq_ui_widgets::contract::{
     Access, Bind, CollectionEvent, Common, Component, Cx, DisabledLook, DropMark, DropOperation, DropTarget, Focus as _, LeadSource, ListDrag,
     MeasureCx, NoValue, Outcome, PaintUi, Pointer as _, PopupKind, Props as _, Role, Scroll, SelectMode, Show as _, ShowCollection as _,
     ShowContainer as _, Sizing, Trigger,
 };
-use craft_ui_widgets::display::{Divider, Shade, Text};
-use craft_ui_widgets::layout_components::Stack;
-use craft_ui_widgets::list::{List, ListRow};
-use craft_ui_widgets::menu::{Menu, MenuItem};
-use craft_ui_widgets::primitives::IconSpec;
-use craft_ui_widgets::primitives::PaintShape;
-use craft_ui_widgets::runtime::drag::{self, DragPreview};
-use craft_ui_widgets::runtime::env::{Direction, Label, with_env};
-use craft_ui_widgets::style::{ComponentStyle, Flags, FocusLook, StyleColor, StyleCx, TypeRole, Variant};
-use designcraft_doc::SpreadId;
+use waraq_ui_widgets::display::{Divider, Shade, Text};
+use waraq_ui_widgets::layout_components::Stack;
+use waraq_ui_widgets::list::{List, ListRow};
+use waraq_ui_widgets::menu::{Menu, MenuItem};
+use waraq_ui_widgets::primitives::IconSpec;
+use waraq_ui_widgets::primitives::PaintShape;
+use waraq_ui_widgets::runtime::drag::{self, DragPreview};
+use waraq_ui_widgets::runtime::env::{Direction, Label, with_env};
+use waraq_ui_widgets::style::{ComponentStyle, Flags, FocusLook, StyleColor, StyleCx, TypeRole, Variant};
+use designwaraq_doc::SpreadId;
 use egui::{Color32, Pos2, Rect, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2};
 use serde_json::json;
 
@@ -130,7 +130,7 @@ impl DropTarget<PageDrag> for OnCell {
 
 /// A leaf of the Pages panel: it paints what the panel gives it, senses a click (a double click, the keyboard) and,
 /// when the panel says so, drags a page or a parent and takes drops of them.
-#[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+#[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
 #[component(content_painter)]
 pub(super) struct PageCell<'a> {
     #[common]
@@ -323,11 +323,11 @@ impl Component for PageCell<'_> {
 }
 
 /// The glyph of one of the app's own icons.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct PanelIcon(&'static str);
 
-impl craft_ui_widgets::primitives::Glyph for PanelIcon {
-    fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
+impl waraq_ui_widgets::primitives::Glyph for PanelIcon {
+    fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
         icons::paint(painter, rect, self.0, color);
     }
 }
@@ -400,8 +400,8 @@ fn menu_rows(ui: &mut Ui, entries: &[MenuEntry], picked: &mut Option<Act>) {
 pub(super) fn panel_menu(
     app: &mut DesignApp,
     ui: &mut Ui,
-    doc: &designcraft_doc::Document,
-    layouts: &[designcraft_doc::LayoutRange],
+    doc: &designwaraq_doc::Document,
+    layouts: &[designwaraq_doc::LayoutRange],
     abs: usize,
     si: usize,
 ) {
@@ -423,7 +423,7 @@ fn context_menu(ui: &mut Ui, label: String, opener: &egui::Response, mut entries
 // ---------------------------------------------------------------------------------------------------------------------
 // The panel
 
-pub(super) fn show(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+pub(super) fn show(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan) {
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     let mut drop: Option<PageDrop> = None;
     with_env(
@@ -468,7 +468,7 @@ fn divider(app: &mut DesignApp, ui: &mut Ui, p: &Plan) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Parents
 
-fn parents(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+fn parents(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan) {
     if p.opts.parents_vertical {
         parents_list(app, ui, doc, p);
     } else {
@@ -512,7 +512,7 @@ impl ItemSource<ParentKey> for ParentRows {
 
 /// The parents as a list: [None] and each parent with its icon at the end, and the New Parent row. A click picks a
 /// parent, a double click edits it, a drag carries it to a page, and its menu is the parent commands.
-fn parents_list(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+fn parents_list(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan) {
     let ctx = ui.ctx().clone();
     let lang = app.ui.language.clone();
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_owned();
@@ -625,7 +625,7 @@ fn parents_list(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Documen
 
 /// The parents side by side (Show Vertically off): a tile of the icon and the prefix each, wrapping, and the New Parent
 /// button under them.
-fn parent_tiles(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+fn parent_tiles(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan) {
     let lang = app.ui.language.clone();
     Stack::new().id_salt("pages_parents").fill_width().scroll(Scroll::vertical()).room_height(p.parents_h).show(ui, |ui, _| {
         let width = ui.available_width();
@@ -657,7 +657,7 @@ fn parent_tiles(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Documen
 }
 
 /// One parent's tile.
-fn parent_tile(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, row: &ParentRow, tile: Rect, lang: &str) {
+fn parent_tile(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan, row: &ParentRow, tile: Rect, lang: &str) {
     let ctx = ui.ctx().clone();
     let t = Tokens::get(&ctx);
     let id = row.parent.map(|(_, id)| id);
@@ -704,7 +704,7 @@ fn parent_tile(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document
 
 /// The document's spreads, each with its page thumbnails, as InDesign's, in a scroll area of their own. Alternate layouts
 /// stand side by side, each a column with its header.
-fn pages(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, drop: &mut Option<PageDrop>) {
+fn pages(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan, drop: &mut Option<PageDrop>) {
     let scroll = if p.columns { Scroll::both() } else { Scroll::vertical() };
     Stack::new().id_salt("pages_spreads").fill_width().scroll(scroll).room_height(p.pages_h).show(ui, |ui, _| {
         ui.add_space(4.0);
@@ -727,7 +727,7 @@ fn pages(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &
 }
 
 /// The alternate layouts side by side, as InDesign's: a column each, its header over it, and a column to add one more.
-fn layout_columns(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, drop: &mut Option<PageDrop>) {
+fn layout_columns(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan, drop: &mut Option<PageDrop>) {
     let scale = p.scale(doc);
     let current = layout_index(&p.layouts, p.cur);
     ui.horizontal_top(|ui| {
@@ -759,7 +759,7 @@ fn layout_columns(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Docum
 
 /// An alternate layout column's header: its name and page size, and a menu (the arrow, or a right-click) to create,
 /// duplicate, change or delete layouts. Double-click: Alternate Layout Options.
-fn layout_header(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, k: usize, current: bool) {
+fn layout_header(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan, k: usize, current: bool) {
     let Some(l) = p.layouts.get(k) else { return };
     let lang = app.ui.language.clone();
     let t = Tokens::get(ui.ctx());
@@ -816,7 +816,7 @@ fn layout_header(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Docume
 }
 
 /// The document's spreads `range`, each a row centred on its spine.
-fn spreads(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, range: Range<usize>, drop: &mut Option<PageDrop>) {
+fn spreads(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan, range: Range<usize>, drop: &mut Option<PageDrop>) {
     let followed_id = egui::Id::unique("pages_panel_followed");
     let center = ui.available_width() / 2.0;
     // One scale for the whole document: each row is as tall as its spread's tallest page.
@@ -847,7 +847,7 @@ fn spreads(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p:
             let prefix = pg
                 .parent
                 .and_then(|pid| doc.parents.iter().find(|x| x.id == pid))
-                .map(|pp| (pp.parent.as_ref().map(|i| i.prefix.clone()).unwrap_or_default(), pg.side == designcraft_doc::PageSide::Left));
+                .map(|pp| (pp.parent.as_ref().map(|i| i.prefix.clone()).unwrap_or_default(), pg.side == designwaraq_doc::PageSide::Left));
             page(app, ui, doc, p, Thumbnail { abs, si, at, prefix }, drop);
             if abs == 0 || doc.sections.iter().any(|s| s.start == abs) {
                 section_marker(app, ui, p, abs, pos2(at.center().x, row.min.y + 4.0));
@@ -868,7 +868,7 @@ struct Thumbnail {
 
 /// One page's thumbnail: a click goes to it, a drag moves or copies it, a page or a parent dropped on it reorders or
 /// applies, and its menu is the page's.
-fn page(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, shown: Thumbnail, drop: &mut Option<PageDrop>) {
+fn page(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan, shown: Thumbnail, drop: &mut Option<PageDrop>) {
     let Thumbnail { abs, si, at, prefix } = shown;
     let ctx = ui.ctx().clone();
     let selected = abs == p.cur && !p.editing_parents;
@@ -945,7 +945,7 @@ fn section_marker(app: &mut DesignApp, ui: &mut Ui, p: &Plan, abs: usize, center
 }
 
 /// A spread's label under its thumbnails, with the badge on the spread of the current page; a click goes to the spread.
-fn spread_badge(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, (si, first): (usize, usize), center: Pos2) {
+fn spread_badge(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, p: &Plan, (si, first): (usize, usize), center: Pos2) {
     let label = spread_label(app, doc, first, doc.spreads[si].pages.len());
     // White on the badge; the theme's text colour elsewhere, so it reads on a light panel.
     let badge = p.cur_spread == Some(si) && !p.editing_parents;
@@ -986,7 +986,7 @@ fn footer_button(ui: &mut Ui, icon: &'static str, selected: bool, label: &str, i
     let mut button = IconButton::new(IconSpec::glyph(&glyph))
         .label(label.to_owned())
         .id(id)
-        .size(craft_theme::ControlSize::Sm)
+        .size(waraq_theme::ControlSize::Sm)
         .variant(Variant::GHOST)
         .selected(selected)
         .tooltip(label.to_owned());
@@ -997,7 +997,7 @@ fn footer_button(ui: &mut Ui, icon: &'static str, selected: bool, label: &str, i
 }
 
 /// The rows of the Edit page size menu: InDesign's presets for page `cur`, in its orientation, then Custom Page Size….
-fn size_rows(ui: &mut Ui, lang: &str, doc: &designcraft_doc::Document, cur: usize) -> Option<SizePick> {
+fn size_rows(ui: &mut Ui, lang: &str, doc: &designwaraq_doc::Document, cur: usize) -> Option<SizePick> {
     let (si, pi) = doc.page_loc(cur)?;
     let pg = &doc.spreads[si].pages[pi];
     let landscape = pg.width > pg.height;
@@ -1018,12 +1018,12 @@ fn size_rows(ui: &mut Ui, lang: &str, doc: &designcraft_doc::Document, cur: usiz
 
 /// The footer in the interface language's direction, as the panel shows it: the entry the Pages footer workflow tests draw.
 #[cfg(test)]
-pub(super) fn footer(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, cur: usize) {
+pub(super) fn footer(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, cur: usize) {
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     with_env(ui, |scope| scope.direction = Some(direction), |ui| footer_contents(app, ui, doc, cur));
 }
 
-fn footer_contents(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, cur: usize) {
+fn footer_contents(app: &mut DesignApp, ui: &mut Ui, doc: &designwaraq_doc::Document, cur: usize) {
     // A page has an absolute index: retire held input when its document, revision or current-page target changes.
     let target = app.session.active().map(|st| (st.uid, st.identity_epoch, st.revision, st.editing_parents));
     let footer_id = ui.scope_id().with(("pages-footer", target, cur));

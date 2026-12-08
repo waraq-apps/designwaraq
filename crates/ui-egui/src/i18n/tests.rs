@@ -121,11 +121,11 @@ fn hungarian_catalog_preserves_placeholders_context_and_counts() {
 }
 
 /// Checks every Latin catalog letter and all Hungarian accented vowels against the
-/// configured bundled UI faces, with system and optional craft-fonts fallbacks disabled.
+/// configured bundled UI faces, with system and optional waraq-fonts fallbacks disabled.
 #[test]
 fn hungarian_catalog_glyphs_exist_in_the_bundled_ui_fonts() {
     let definitions = crate::theme::font_definitions(&[], "hu");
-    let db = designcraft_fonts::FontDb::with_font_dirs(Vec::new());
+    let db = designwaraq_fonts::FontDb::with_font_dirs(Vec::new());
     db.set_system_fallback(false);
     db.add_font(include_bytes!("../../../../assets/fonts/Inter-Regular.ttf").to_vec());
     db.add_font(include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf").to_vec());
@@ -149,10 +149,10 @@ fn hungarian_catalog_glyphs_exist_in_the_bundled_ui_fonts() {
         }
     }
     eprintln!(
-        "Hungarian glyph coverage: {} Latin catalog letters, including ŐőŰű, in Source Sans 3 Regular/Semibold and JetBrains Mono Regular; no system/craft fallback",
+        "Hungarian glyph coverage: {} Latin catalog letters, including ŐőŰű, in Source Sans 3 Regular/Semibold and JetBrains Mono Regular; no system/waraq fallback",
         letters.len()
     );
-    if let Some(dir) = std::env::var_os("DESIGNCRAFT_HU_REVIEW_SHOTS") {
+    if let Some(dir) = std::env::var_os("DESIGNWARAQ_HU_REVIEW_SHOTS") {
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(820.0, 260.0)).build_ui_state(
             |ui, ready: &mut bool| {
                 if !*ready {
@@ -180,7 +180,7 @@ fn hungarian_catalog_glyphs_exist_in_the_bundled_ui_fonts() {
         );
         h.run_steps(3);
         h.render().unwrap().save(std::path::Path::new(&dir).join("hungarian-bundled-ui-fonts.png")).unwrap();
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "hu".into();
         app.run("file.new", serde_json::json!({"pages": 1})).unwrap();
         app.run(
@@ -193,7 +193,7 @@ fn hungarian_catalog_glyphs_exist_in_the_bundled_ui_fonts() {
         app.run("type.char", serde_json::json!({"attrs": {"fontFamily": "Source Sans 3", "size": 28}})).unwrap();
         app.run("window.panel.activate", serde_json::json!({"panel": "character"})).unwrap();
         let mut interface = crate::test_window::open(app, egui::vec2(1400.0, 900.0));
-        interface.render().unwrap().save(std::path::Path::new(&dir).join("designcraft-hungarian-interface.png")).unwrap();
+        interface.render().unwrap().save(std::path::Path::new(&dir).join("designwaraq-hungarian-interface.png")).unwrap();
     }
 }
 
@@ -505,7 +505,7 @@ fn only_arabic_lays_out_right_to_left() {
 #[test]
 fn only_built_in_style_and_workspace_names_are_translated() {
     for (code, _) in LANGUAGES {
-        for name in [designcraft_doc::NO_PARA_STYLE, designcraft_doc::BASIC_PARAGRAPH, designcraft_doc::NO_CHAR_STYLE] {
+        for name in [designwaraq_doc::NO_PARA_STYLE, designwaraq_doc::BASIC_PARAGRAPH, designwaraq_doc::NO_CHAR_STYLE] {
             assert_eq!(style_name(code, name), tr(code, name), "{code}");
         }
         assert_eq!(workspace_name(code, "Essentials"), tr(code, "Essentials"), "{code}");
@@ -536,22 +536,22 @@ fn category_first_counts_put_the_category_before_every_number() {
 fn interface_strings() -> HashSet<&'static str> {
     let mut keys = HashSet::new();
     // Command labels and menu names reach `tr` from the engine and the UI command table.
-    for spec in designcraft_engine::command_specs() {
+    for spec in designwaraq_engine::command_specs() {
         keys.insert(spec.label);
         keys.extend(spec.menu.iter().copied());
     }
     keys.extend(crate::menus::UI_COMMANDS.iter().map(|(_, label, _, _)| *label));
     // Tool names reach `tr` from the Tools panel.
-    keys.extend(designcraft_tools::TOOL_GROUPS.iter().flat_map(|group| group.iter()).map(|tool| tool.label));
+    keys.extend(designwaraq_tools::TOOL_GROUPS.iter().flat_map(|group| group.iter()).map(|tool| tool.label));
     // Unit names reach `tr` from Preferences' Ruler Units list, which holds every unit (Q and H
     // among them; the rulers' menus leave 級 (Q) out, as InDesign's Japanese list does).
-    keys.extend(designcraft_geom::Unit::ALL.iter().map(|unit| unit.label()));
+    keys.extend(designwaraq_geom::Unit::ALL.iter().map(|unit| unit.label()));
     // So do the About window's tab names, app descriptions and the credits' column and sort labels.
     keys.extend(crate::about::ABOUT_TABS);
     keys.extend(crate::about::SIBLINGS.iter().flat_map(|(_, name, what)| [*name, *what]));
     keys.extend(crate::credits::NameMode::ALL.iter().map(|mode| mode.label()));
     keys.extend(crate::credits::SortKey::ALL.iter().flat_map(|key| [key.label().0, key.label().1]));
-    // Docking chrome labels reach `tr` through craft-ui's localizer.
+    // Docking chrome labels reach `tr` through waraq-ui's localizer.
     keys.extend(crate::panel_docking::DOCK_LABELS.iter().map(|(_, english)| *english));
     // File › New's Units list passes each unit's name to `tr`.
     keys.extend(crate::new_document::NEW_DOCUMENT_UNITS.map(|unit| unit.label()));
@@ -661,7 +661,7 @@ fn interface_strings() -> HashSet<&'static str> {
         "{name}: import cancelled while a dialog is open; choose the file again",
         "{name}: {count} step(s) done",
     ]);
-    // The Keyboard Shortcuts dialog's strings (craft-keymap) reach `tr` too.
+    // The Keyboard Shortcuts dialog's strings (waraq-keymap) reach `tr` too.
     keys.extend(crate::shortcuts_dialog::strings());
     keys
 }
@@ -681,5 +681,5 @@ fn czech_counts_use_the_plural_form_for_the_number() {
 #[test]
 fn japanese_names_decimal_inches_as_indesign_does() {
     // InDesign's Japanese unit lists (Preferences › Units & Increments) read デシマルインチ.
-    assert_eq!(tr("ja", designcraft_geom::units::Unit::InchesDecimal.label()), "デシマルインチ");
+    assert_eq!(tr("ja", designwaraq_geom::units::Unit::InchesDecimal.label()), "デシマルインチ");
 }

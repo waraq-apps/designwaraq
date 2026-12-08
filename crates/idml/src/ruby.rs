@@ -1,7 +1,7 @@
 //! IDML ruby settings (`Ruby*` attributes of styles and character ranges). `RubyFlag` and
 //! `RubyString` are read and written with the other character attributes.
-use designcraft_doc::CharAttrs;
-use designcraft_doc::ruby::{RubyAlignment, RubyOverhang, RubyParentSpacing, RubyPosition, RubyType};
+use designwaraq_doc::CharAttrs;
+use designwaraq_doc::ruby::{RubyAlignment, RubyOverhang, RubyParentSpacing, RubyPosition, RubyType};
 
 use crate::cjk::{overprint_in, overprint_out};
 use crate::names::num;
@@ -51,7 +51,7 @@ fn name<T: Copy + PartialEq>(table: &[(T, &'static str)], v: T) -> Option<&'stat
 }
 
 /// Read neutral Ruby values into `a`. `swatch` maps a swatch reference to the document's swatch name.
-pub(crate) fn read_values(values: &craft_idml::model::RubyValues, a: &mut CharAttrs, mut swatch: impl FnMut(&str) -> String) {
+pub(crate) fn read_values(values: &waraq_idml::model::RubyValues, a: &mut CharAttrs, mut swatch: impl FnMut(&str) -> String) {
     a.ruby_type = values.kind.as_deref().and_then(|value| lookup(TYPES, value));
     a.ruby_alignment = values.alignment.as_deref().and_then(|value| lookup(ALIGNMENTS, value));
     a.ruby_position = values.position.as_deref().and_then(|value| lookup(POSITIONS, value));

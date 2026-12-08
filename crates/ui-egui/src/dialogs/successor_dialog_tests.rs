@@ -132,15 +132,15 @@ fn picker(fields: Value) -> (egui_kittest::Harness<'static, DesignApp>, u64) {
     (kit::harness_sized(app, vec2(1100.0, 900.0)), id)
 }
 
-fn fill(h: &egui_kittest::Harness<'_, DesignApp>, id: u64) -> designcraft_color::Color {
+fn fill(h: &egui_kittest::Harness<'_, DesignApp>, id: u64) -> designwaraq_color::Color {
     let doc = &h.state().session.active().unwrap().doc;
-    let swatch = doc.item(designcraft_doc::ItemId(id)).unwrap().fill.swatch.clone();
+    let swatch = doc.item(designwaraq_doc::ItemId(id)).unwrap().fill.swatch.clone();
     doc.resolve_color(&swatch, 1.0).unwrap()
 }
 
 fn fill_hex(h: &egui_kittest::Harness<'_, DesignApp>, id: u64) -> Option<String> {
     let doc = &h.state().session.active().unwrap().doc;
-    let swatch = doc.item(designcraft_doc::ItemId(id)).unwrap().fill.swatch.clone();
+    let swatch = doc.item(designwaraq_doc::ItemId(id)).unwrap().fill.swatch.clone();
     doc.resolve_color(&swatch, 1.0).map(|color| color.to_hex())
 }
 
@@ -185,7 +185,7 @@ fn color_picker_form_keeps_a_typed_channel_value() {
     assert_eq!(kit::draft(&h).s("hex"), "#0d0203");
     kit::click(&mut h, &[Role::Button], "OK", 0);
     assert!(h.state().ui.dialog.is_none());
-    let designcraft_color::Color::Rgb { r, .. } = fill(&h, id) else { panic!("not RGB") };
+    let designwaraq_color::Color::Rgb { r, .. } = fill(&h, id) else { panic!("not RGB") };
     // Whole numbers: 12.5 is taken as 13.
     assert!((r - 13.0 / 255.0).abs() < 1e-6, "{r}");
 }
@@ -196,34 +196,34 @@ fn color_picker_form_keeps_a_typed_channel_value() {
 fn color_picker_form_cmyk_stays_cmyk_unless_rgb_values_are_typed() {
     // The fields the Fill chip opens the picker with for C0 M50 Y100 K0 (`picker_fields`): the hex is the inks' display
     // colour, so the picker keeps the inks as typed.
-    let cmyk = crate::panels::swatches::picker_fields(Some(designcraft_color::Color::cmyk(0.0, 0.5, 1.0, 0.0)), false);
+    let cmyk = crate::panels::swatches::picker_fields(Some(designwaraq_color::Color::cmyk(0.0, 0.5, 1.0, 0.0)), false);
     let hex = cmyk["hex"].as_str().unwrap().to_owned();
     // Picked by hex: converted to CMYK.
     let (mut h, id) = picker(cmyk.clone());
     kit::retype_showing(&mut h, &hex, "3366cc");
     kit::click(&mut h, &[Role::Button], "OK", 0);
-    assert!(matches!(fill(&h, id), designcraft_color::Color::Cmyk { .. }), "{:?}", fill(&h, id));
+    assert!(matches!(fill(&h, id), designwaraq_color::Color::Cmyk { .. }), "{:?}", fill(&h, id));
     // A typed C/M/Y/K percent is a percent: M 1 is 1 %.
     let (mut h, id) = picker(cmyk.clone());
     kit::type_and_commit(&mut h, "Magenta", 0, "1");
     kit::click(&mut h, &[Role::Button], "OK", 0);
-    let designcraft_color::Color::Cmyk { c, m, y, k } = fill(&h, id) else { panic!("not CMYK") };
+    let designwaraq_color::Color::Cmyk { c, m, y, k } = fill(&h, id) else { panic!("not CMYK") };
     assert!(c == 0.0 && (m - 0.01).abs() < 1e-6 && (y - 1.0).abs() < 1e-6 && k == 0.0, "{c} {m} {y} {k}");
     // Typed R/G/B values: RGB.
     let (mut h, id) = picker(cmyk);
     kit::type_and_commit(&mut h, "Red", 0, "10");
     kit::click(&mut h, &[Role::Button], "OK", 0);
-    assert!(matches!(fill(&h, id), designcraft_color::Color::Rgb { .. }), "{:?}", fill(&h, id));
+    assert!(matches!(fill(&h, id), designwaraq_color::Color::Rgb { .. }), "{:?}", fill(&h, id));
 }
 
 /// Successor of `ok_without_edits_leaves_the_fill_alone`: OK on a picker nothing was typed in leaves the fill as it was.
 #[test]
 fn color_picker_form_ok_without_edits_leaves_the_fill_alone() {
     let (mut h, id) = picker(json!({"target": "fill", "hex": "#ff8000", "model": "cmyk", "cmyk": [0, 50, 100, 0]}));
-    let before = h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().fill.clone();
+    let before = h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().fill.clone();
     kit::click(&mut h, &[Role::Button], "OK", 0);
     assert!(h.state().ui.dialog.is_none());
-    assert_eq!(h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().fill, before);
+    assert_eq!(h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().fill, before);
 }
 
 /// Successor of `dialogs_do_not_dim_the_page`: a framework dialog paints no shape over the whole window, so the page behind
@@ -282,8 +282,8 @@ fn paragraph_style_options_direction_follows_show_right_to_left_features() {
     kit::click(&mut h, &[Role::Button], "OK", 0);
     assert!(h.state().ui.dialog.is_none());
     let para = &h.state().session.doc().unwrap().doc.styles.para("Hebrew Body").unwrap().para;
-    assert_eq!(para.direction, Some(designcraft_doc::TextDirection::RightToLeft));
-    assert_eq!(para.align, Some(designcraft_doc::Align::Right));
+    assert_eq!(para.direction, Some(designwaraq_doc::TextDirection::RightToLeft));
+    assert_eq!(para.align, Some(designwaraq_doc::Align::Right));
     h.state_mut().run("prefs.set", json!({"rtlFeatures": false})).unwrap();
     open(h.state_mut());
     kit::steps(&mut h, 3);
@@ -473,7 +473,7 @@ fn paragraph_rules_form_color_menu_offers_text_color() {
     kit::click(&mut h, &[Role::Button], "OK", 0);
     assert!(h.state().ui.dialog.is_none());
     let below = kit::para_attr(&mut h, story, 0, "ruleBelow");
-    assert_eq!(below["color"].as_str(), Some(designcraft_doc::TEXT_COLOR));
+    assert_eq!(below["color"].as_str(), Some(designwaraq_doc::TEXT_COLOR));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -543,12 +543,12 @@ fn find_change_form_gives_the_found_text_a_change_format() {
     // Change All: the words stay, every lowercase "eggs" has the style.
     kit::click(&mut h, &[Role::Button], "Change All", 0);
     assert_eq!(field(&h, "status"), Some(json!("2 replacement(s) made")));
-    let sid = designcraft_doc::StoryId(story);
+    let sid = designwaraq_doc::StoryId(story);
     let story = h.state().session.doc().unwrap().doc.story(sid).cloned().unwrap();
     assert_eq!(story.text, text);
     assert_eq!(
         [8, 19, 36].map(|at| story.format_after(at).style.clone()),
-        [designcraft_doc::NO_CHAR_STYLE.to_string(), "eggs".into(), "eggs".into()]
+        [designwaraq_doc::NO_CHAR_STYLE.to_string(), "eggs".into(), "eggs".into()]
     );
     // The clear button removes it (the second: the first is the Find Format's).
     kit::click(&mut h, &[Role::Button], "Clear specified attributes", 1);
@@ -596,7 +596,7 @@ fn find_change_form_find_format_finds_only_text_with_it() {
 fn find_change_form_change_and_change_find_change_the_found_text() {
     let mut app = kit::app(1, false);
     let f = app.run("frame.create", json!({"rect": [36, 36, 400, 300], "content": "text", "text": "red red | red"})).unwrap();
-    let sid = designcraft_doc::StoryId(f["story"].as_u64().unwrap());
+    let sid = designwaraq_doc::StoryId(f["story"].as_u64().unwrap());
     app.run("text.select", json!({"story": sid.0, "anchor": 0, "focus": 0})).unwrap();
     app.run("app.findChange", json!({})).unwrap();
     let d = app.ui.dialog.as_mut().unwrap();
@@ -629,8 +629,8 @@ fn find_change_form_change_and_change_find_change_the_found_text() {
 /// and the saved values, Kerning/Tracking of 0.5 is kept, and New Document opens with the new units.
 #[test]
 fn preferences_form_with_no_document_sets_the_units_of_new_documents() {
-    use designcraft_geom::Unit;
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    use designwaraq_geom::Unit;
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     crate::menus::activate(&mut app, "app.preferences", &Value::Null);
     assert!(app.ui.dialog.as_ref().unwrap().b("defaults"), "for new documents");
@@ -669,7 +669,7 @@ fn preferences_form_with_no_document_sets_the_units_of_new_documents() {
     kit::reopen(&mut h, "app.newDocumentDialog");
     let nd = kit::draft(&h).clone();
     assert_eq!(nd.fields["units"], json!("inches"));
-    assert_eq!(nd.s("width"), designcraft_geom::format_measure(612.0, Unit::Inches));
+    assert_eq!(nd.s("width"), designwaraq_geom::format_measure(612.0, Unit::Inches));
     kit::click(&mut h, &[Role::Button], "Create", 0);
     let st = &h.state().session.doc().unwrap().doc.settings;
     assert_eq!((st.horizontal_units, st.vertical_units, st.keyboard_increment), (Unit::Inches, Unit::Inches, 0.5));
@@ -698,7 +698,7 @@ fn preferences_form_file_handling_shows_the_recent_items_count_as_a_whole_number
     assert!(!shown.iter().any(|value| value.trim() == "20.0"), "no decimal shown: {shown:?}");
 }
 
-/// File Handling can switch a stored IDML preference back to DesignCraft.
+/// File Handling can switch a stored IDML preference back to DesignWaraq.
 #[test]
 fn preferences_form_save_format_can_switch_back_from_idml() {
     let mut app = kit::app(1, false);
@@ -711,16 +711,16 @@ fn preferences_form_save_format_can_switch_back_from_idml() {
     let mut h = kit::harness_sized(app, vec2(1000.0, 700.0));
     assert_eq!(kit::draft(&h).s("saveFormat"), "idml");
     for (caption, format) in
-        [("DesignWaraq (.designcraft)", "designcraft"), ("InDesign Markup (.idml)", "idml"), ("DesignWaraq (.designcraft)", "designcraft")]
+        [("DesignWaraq (.designwaraq)", "designwaraq"), ("InDesign Markup (.idml)", "idml"), ("DesignWaraq (.designwaraq)", "designwaraq")]
     {
         kit::pick(&mut h, "Save documents as:", caption);
         assert_eq!(kit::draft(&h).s("saveFormat"), format);
     }
     kit::click(&mut h, &[Role::Button], "OK", 0);
-    assert_eq!(h.state().session.prefs.save_format, designcraft_engine::SaveFormat::Designcraft);
+    assert_eq!(h.state().session.prefs.save_format, designwaraq_engine::SaveFormat::Designwaraq);
     open_files(h.state_mut());
     kit::steps(&mut h, 3);
-    assert_eq!(kit::draft(&h).s("saveFormat"), "designcraft");
+    assert_eq!(kit::draft(&h).s("saveFormat"), "designwaraq");
 }
 
 /// Successor of `dialog_title_and_actions_fit_scaled_viewports`: Preferences and New Document keep their title and their two
@@ -782,7 +782,7 @@ fn preferences_form_sidebar_reaches_the_last_section_in_a_small_window() {
 /// reached by scrolling, and clicking it sets it.
 #[test]
 fn preferences_form_reaches_the_widest_option_in_a_very_small_window() {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("app.preferences", json!({})).unwrap();
     let mut h = kit::harness_sized(app, vec2(360.0, 280.0));
@@ -867,7 +867,7 @@ fn wheel_into_view_over(
 /// reached too.
 #[test]
 fn new_document_form_vertical_scroll_reaches_every_field_and_preset() {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("app.newDocumentDialog", json!({})).unwrap();
     let mut h = kit::harness_sized(app, vec2(392.0, 271.0));
@@ -903,7 +903,7 @@ fn new_document_form_vertical_scroll_reaches_every_field_and_preset() {
 #[test]
 fn new_document_form_arabic_fields_remain_reachable_and_editable() {
     for size in [vec2(392.0, 271.0), vec2(360.0, 280.0), vec2(1178.0, 814.0)] {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "ar".into();
         app.run("app.newDocumentDialog", json!({})).unwrap();
         let fields = [("height", "66p1"), ("gutter", "1p2"), ("marginBottom", "3p3"), ("marginOutside", "3p4")];
@@ -939,7 +939,7 @@ fn framework_dialogs_cancel_and_reopen_without_applying_edits_after_resizing() {
     for (command, title, field, ok, cancel) in
         [("app.preferences", "Preferences", "recoveryMinutes", "OK", "Cancel"), ("app.newDocumentDialog", "New Document", "pages", "Create", "Close")]
     {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".into();
         app.run(command, json!({})).unwrap();
         let original = app.ui.dialog.as_ref().unwrap().fields[field].clone();
@@ -1088,13 +1088,13 @@ fn text_frame_options_form_dims_the_sides_for_a_non_rectangular_frame() {
 /// limit show in millimetres, the column width has the unit, and bare numbers typed in the fields are millimetres.
 #[test]
 fn text_frame_options_form_follow_the_ruler_units() {
-    use designcraft_geom::{Unit, format_measure};
+    use designwaraq_geom::{Unit, format_measure};
     let mm = |pt: f64| format_measure(pt, Unit::Millimeters);
     for shape in ["rectangle", "ellipse"] {
         let mut app = kit::app(1, false);
         app.run("document.preferences", json!({"horizontalUnits": "millimeters", "verticalUnits": "millimeters"})).unwrap();
         let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "shape": shape, "content": "text", "text": "Hello"})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
         app.run("object.textFrameOptions", json!({"ids": [id.0], "columns": 2, "gutter": 18, "inset": [9, 9, 9, 9]})).unwrap();
         app.run("selection.set", json!({"ids": [id.0]})).unwrap();
         app.ui.dialog = Some(Dialog::new("textFrameOptions", json!({})));
@@ -1128,7 +1128,7 @@ fn text_frame_options_form_follow_the_ruler_units() {
 /// Grid Alignment settings of Paragraph Style Options reach the style and the paragraph that follows it.
 #[test]
 fn paragraph_style_options_form_ruby_alignment_and_shatai_angle_reach_the_style_and_its_paragraph() {
-    use designcraft_doc::ruby::RubyAlignment;
+    use designwaraq_doc::ruby::RubyAlignment;
     let mut app = kit::app(1, false);
     app.run("style.paragraph.create", json!({"name": "Body"})).unwrap();
     let r = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "漢字かな"})).unwrap();
@@ -1155,7 +1155,7 @@ fn paragraph_style_options_form_ruby_alignment_and_shatai_angle_reach_the_style_
     let st = doc.styles.para("Body").unwrap();
     assert_eq!(st.chars.ruby_alignment, Some(RubyAlignment::EqualAki));
     assert_eq!((st.chars.shatai_magnification, st.chars.shatai_angle), (Some(20.0), Some(60.0)));
-    assert_eq!((st.para.grid_reference, st.para.grid_gyoudori), (Some(designcraft_doc::cjk::CharacterAlignment::EmCenter), Some(2)));
+    assert_eq!((st.para.grid_reference, st.para.grid_gyoudori), (Some(designwaraq_doc::cjk::CharacterAlignment::EmCenter), Some(2)));
     let a = h.state_mut().run("type.selectionAttrs", json!({})).unwrap();
     assert_eq!(a["chars"]["rubyAlignment"], "equalAki", "the paragraph follows its style");
     assert_eq!(a["chars"]["shataiAngle"], 60.0);
@@ -1168,7 +1168,7 @@ fn paragraph_style_options_form_ruby_alignment_and_shatai_angle_reach_the_style_
 fn text_frame_options_opens_with_the_columns_count_focused() {
     let mut app = kit::app(1, false);
     let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-    let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+    let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
     app.run("selection.set", json!({"ids": [id.0]})).unwrap();
     app.ui.dialog = Some(Dialog::new("textFrameOptions", json!({})));
     let mut h = kit::harness_sized(app, vec2(1000.0, 800.0));
@@ -1327,7 +1327,7 @@ fn style_options_form_leading_auto_roundtrips_and_commits_on_section_switch() {
     assert_eq!(h.get_by_role_and_label(Role::SpinButton, "Leading:").value().as_deref(), Some("Auto"));
     kit::click(&mut h, &[Role::Button], "OK", 0);
     assert!(h.state().ui.dialog.is_none());
-    assert_eq!(h.state().session.doc().unwrap().doc.styles.para("Copy").unwrap().chars.leading, Some(designcraft_doc::Leading::Auto));
+    assert_eq!(h.state().session.doc().unwrap().doc.styles.para("Copy").unwrap().chars.leading, Some(designwaraq_doc::Leading::Auto));
 }
 
 /// PR #3337 review: typing a valid numeric prefix (`12`) and then making it invalid (`12+`) across
@@ -1382,5 +1382,5 @@ fn character_style_options_form_malformed_numeric_edit_after_valid_prefix_keeps_
     assert!(h.state().ui.dialog.is_none());
     let st = h.state().session.doc().unwrap().doc.styles.char_style("Tracked").unwrap();
     assert_eq!(st.chars.tracking, Some(10.0), "section switch after `25+` must keep original Tracking");
-    assert_eq!(st.chars.leading, Some(designcraft_doc::Leading::Points(14.0)), "OK after `18+` must keep original Leading");
+    assert_eq!(st.chars.leading, Some(designwaraq_doc::Leading::Points(14.0)), "OK after `18+` must keep original Leading");
 }

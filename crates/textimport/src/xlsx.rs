@@ -4,17 +4,17 @@
 
 use std::collections::BTreeMap;
 
-use designcraft_doc::{CharFormat, ParaFormat, Story, StoryId, Table};
+use designwaraq_doc::{CharFormat, ParaFormat, Story, StoryId, Table};
 
 use crate::{ImportError, Imported};
 
-fn display(value: craft_xlsx::Value) -> String {
+fn display(value: waraq_xlsx::Value) -> String {
     match value {
-        craft_xlsx::Value::Empty => String::new(),
-        craft_xlsx::Value::Number(n) => general(n),
-        craft_xlsx::Value::Text(s) => s.to_string(),
-        craft_xlsx::Value::Bool(b) => if b { "TRUE" } else { "FALSE" }.into(),
-        craft_xlsx::Value::Error(e) => e.to_string(),
+        waraq_xlsx::Value::Empty => String::new(),
+        waraq_xlsx::Value::Number(n) => general(n),
+        waraq_xlsx::Value::Text(s) => s.to_string(),
+        waraq_xlsx::Value::Bool(b) => if b { "TRUE" } else { "FALSE" }.into(),
+        waraq_xlsx::Value::Error(e) => e.to_string(),
     }
 }
 
@@ -24,7 +24,7 @@ fn sheet_cells(
     max_cells: usize,
     max_text_bytes: usize,
 ) -> Result<(Vec<(usize, usize, String)>, bool, Vec<String>), ImportError> {
-    let mut package = craft_xlsx::Package::open(bytes, &craft_xlsx::Limits::default()).map_err(|e| ImportError::Corrupt(e.to_string()))?;
+    let mut package = waraq_xlsx::Package::open(bytes, &waraq_xlsx::Limits::default()).map_err(|e| ImportError::Corrupt(e.to_string()))?;
     let workbook = package.workbook().map_err(|e| ImportError::Corrupt(e.to_string()))?;
     let entry = match wanted {
         Some(name) => workbook.sheets.iter().find(|sheet| sheet.name == name),
@@ -41,13 +41,13 @@ fn sheet_cells(
             let value = match cell.value {
                 // A value that doesn't read as its type says (`inf`, `n/a` in a number cell) is
                 // shown as written, as the importer did before the shared reader.
-                craft_xlsx::CellValue::Invalid(raw) => raw,
+                waraq_xlsx::CellValue::Invalid(raw) => raw,
                 value => display(value.resolve(&strings, date_1904)),
             };
             text_bytes = text_bytes.saturating_add(value.len());
             if cells.len() >= max_cells || text_bytes > max_text_bytes {
                 cut = true;
-                return Err(craft_xlsx::Error::TooLarge("worksheet text or cell limit reached".into()));
+                return Err(waraq_xlsx::Error::TooLarge("worksheet text or cell limit reached".into()));
             }
             cells.push((cell.at.row as usize, cell.at.col as usize, value));
         }
@@ -80,7 +80,7 @@ fn general(f: f64) -> String {
 
 #[cfg(test)]
 fn cell_ref(reference: &str) -> Option<(usize, usize)> {
-    craft_xlsx::CellRef::parse(reference).map(|cell| (cell.row as usize, cell.col as usize))
+    waraq_xlsx::CellRef::parse(reference).map(|cell| (cell.row as usize, cell.col as usize))
 }
 
 fn header_span(cells: &[(usize, usize, String)], header_row: usize) -> Option<(usize, usize)> {

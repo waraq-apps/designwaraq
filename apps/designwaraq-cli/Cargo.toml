@@ -1,0 +1,30 @@
+[package]
+name = "designwaraq-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "designwaraq-cli"
+path = "src/main.rs"
+
+[dependencies]
+designwaraq-engine = { workspace = true }
+designwaraq-render = { workspace = true }
+designwaraq-doc = { workspace = true }
+designwaraq-geom = { workspace = true }
+designwaraq-color = { workspace = true }
+designwaraq-compose = { workspace = true }
+designwaraq-format = { workspace = true }
+designwaraq-pdf = { workspace = true }
+designwaraq-mcp = { workspace = true }
+# `mcp`'s closed-app choice and the launcher of the desktop app beside the CLI.
+waraq-control = { workspace = true, features = ["agents"] }
+waraq-file-formats = { workspace = true }
+waraq-image-codecs = { workspace = true }
+image = { workspace = true }
+serde_json = { workspace = true }

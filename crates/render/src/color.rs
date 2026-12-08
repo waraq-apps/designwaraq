@@ -8,17 +8,17 @@ const CMYK_N: usize = 17;
 /// sample it with [`cmyk_in`]. Fetch it once for many pixels.
 pub(crate) fn cmyk_table() -> std::sync::Arc<Vec<[f32; 4]>> {
     const N: usize = CMYK_N;
-    type Lut = (designcraft_color::cms::ColorSettings, std::sync::Arc<Vec<[f32; 4]>>);
+    type Lut = (designwaraq_color::cms::ColorSettings, std::sync::Arc<Vec<[f32; 4]>>);
     static LUT: std::sync::Mutex<Option<Lut>> = std::sync::Mutex::new(None);
-    let settings = designcraft_color::cms::active_settings();
+    let settings = designwaraq_color::cms::active_settings();
     let mut g = LUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     match g.as_ref() {
         Some((s, t)) if *s == settings => t.clone(),
         _ => {
-            let cms = designcraft_color::cms::active();
+            let cms = designwaraq_color::cms::active();
             let step = |i: usize| i as f32 / (N - 1) as f32;
             let t: Vec<[f32; 4]> = (0..N * N * N)
-                .map(|i| cms.srgb_to_cmyk([step(i / (N * N)), step(i / N % N), step(i % N)], designcraft_color::cms::Intent::RelativeColorimetric))
+                .map(|i| cms.srgb_to_cmyk([step(i / (N * N)), step(i / N % N), step(i % N)], designwaraq_color::cms::Intent::RelativeColorimetric))
                 .collect();
             let t = std::sync::Arc::new(t);
             *g = Some((settings, t.clone()));
@@ -71,8 +71,8 @@ pub(crate) fn effect_reach(doc: &Document) -> f64 {
 /// How far the effects of the object showing graphic `g` and of the groups around it can carry
 /// its pixels: only those move or spread this image. None when the graphic isn't found on a page
 /// (an anchored object in a story): then [`effect_reach`] covers it.
-pub(crate) fn image_effect_reach(doc: &Document, g: &designcraft_doc::Graphic) -> Option<f64> {
-    fn find(it: &Item, g: &designcraft_doc::Graphic, around: f64, depth: usize) -> Option<f64> {
+pub(crate) fn image_effect_reach(doc: &Document, g: &designwaraq_doc::Graphic) -> Option<f64> {
+    fn find(it: &Item, g: &designwaraq_doc::Graphic, around: f64, depth: usize) -> Option<f64> {
         let reach = around + if it.effects.any() { fx::outset(it) + 144.0 } else { 0.0 };
         if it.graphic().is_some_and(|own| std::ptr::eq(own, g)) {
             return Some(reach);
@@ -167,10 +167,10 @@ pub(crate) fn plate_pixmap(pm: &std::sync::Arc<vello_cpu::Pixmap>, plate: u8) ->
     // CMYK view render draws each image twice (two ink passes), so dropping the whole cache when
     // it filled made a few placed images miss on every render and converted them again each time.
     type Entry = (std::sync::Arc<vello_cpu::Pixmap>, std::sync::Arc<vello_cpu::Pixmap>, u64);
-    type Cache = (designcraft_color::cms::ColorSettings, std::collections::HashMap<(usize, u8), Entry>, usize, u64);
+    type Cache = (designwaraq_color::cms::ColorSettings, std::collections::HashMap<(usize, u8), Entry>, usize, u64);
     static CACHE: std::sync::Mutex<Option<Cache>> = std::sync::Mutex::new(None);
     let key = (std::sync::Arc::as_ptr(pm) as usize, plate);
-    let settings = designcraft_color::cms::active_settings();
+    let settings = designwaraq_color::cms::active_settings();
     {
         let mut guard = CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((previous, map, _, clock)) = guard.as_mut() {
@@ -234,14 +234,14 @@ pub(crate) fn screen_color(rgb: [u8; 3], alpha: u8) -> peniko::Color {
         return peniko::Color::from_rgba8(rgb[0], rgb[1], rgb[2], alpha);
     }
     let [c, m, y, k] = cmyk_in(&cmyk_table(), rgb.map(|v| v as f32 / 255.0));
-    color_of(&designcraft_color::Color::Cmyk { c, m, y, k }, alpha as f32 / 255.0)
+    color_of(&designwaraq_color::Color::Cmyk { c, m, y, k }, alpha as f32 / 255.0)
 }
 
-pub fn color_of(c: &designcraft_color::Color, alpha: f32) -> peniko::Color {
+pub fn color_of(c: &designwaraq_color::Color, alpha: f32) -> peniko::Color {
     if let Some(p) = PLATE.with(std::cell::Cell::get) {
         let cmyk = match *c {
-            designcraft_color::Color::Cmyk { c, m, y, k } => [c, m, y, k],
-            _ => c.to_cmyk_managed(designcraft_color::cms::Intent::RelativeColorimetric),
+            designwaraq_color::Color::Cmyk { c, m, y, k } => [c, m, y, k],
+            _ => c.to_cmyk_managed(designwaraq_color::cms::Intent::RelativeColorimetric),
         };
         let a = (alpha.clamp(0.0, 1.0) * 255.0).round() as u8;
         let ink = |i: usize| ((1.0 - cmyk[i].clamp(0.0, 1.0)) * 255.0).round() as u8;
@@ -252,7 +252,7 @@ pub fn color_of(c: &designcraft_color::Color, alpha: f32) -> peniko::Color {
         return peniko::Color::from_rgba8(v, v, v, a);
     }
     if RICH_BLACK.with(std::cell::Cell::get)
-        && let designcraft_color::Color::Cmyk { c: cc, m, y, k } = *c
+        && let designwaraq_color::Color::Cmyk { c: cc, m, y, k } = *c
         && cc <= 1e-3
         && m <= 1e-3
         && y <= 1e-3
@@ -265,9 +265,9 @@ pub fn color_of(c: &designcraft_color::Color, alpha: f32) -> peniko::Color {
 }
 
 /// Set a swatch fill (solid or gradient) as the paint. Returns false for [None]/unknown.
-pub(crate) fn set_fill_paint(ctx: &mut RenderContext, doc: &Document, fill: &designcraft_doc::Fill, bounds: Rect) -> bool {
+pub(crate) fn set_fill_paint(ctx: &mut RenderContext, doc: &Document, fill: &designwaraq_doc::Fill, bounds: Rect) -> bool {
     let (swatch, tint) = (fill.swatch.as_str(), fill.tint);
-    if let Some(g) = designcraft_color::swatch::resolve_gradient(&doc.swatches, swatch) {
+    if let Some(g) = designwaraq_color::swatch::resolve_gradient(&doc.swatches, swatch) {
         // Sampled so process colours blend as inks, as InDesign shows them (and as the PDF's CMYK
         // shading prints).
         let stops: Vec<peniko::ColorStop> = g.display_stops().iter().map(|(o, c, a)| peniko::ColorStop::from((*o, color_of(c, *a)))).collect();
@@ -276,7 +276,7 @@ pub(crate) fn set_fill_paint(ctx: &mut RenderContext, doc: &Document, fill: &des
         }
         let grad = match g.kind {
             // Radial: a circle stretched into the object's ellipse (the paint transform).
-            designcraft_color::GradientKind::Radial => {
+            designwaraq_color::GradientKind::Radial => {
                 let (c, rx, ry) = fill.radial_ellipse(bounds);
                 let rx = rx.max(1e-3);
                 ctx.set_paint_transform(Affine::translate(c.to_vec2()) * Affine::scale_non_uniform(1.0, ry / rx) * Affine::translate(-c.to_vec2()));
@@ -302,16 +302,16 @@ pub(crate) fn set_fill_paint(ctx: &mut RenderContext, doc: &Document, fill: &des
 /// Overprint Preview: does this paint overprint (its own flag, or 100% [Black], which
 /// overprints by default)? It's then multiplied over what's beneath.
 pub(crate) fn overprints(f: &Frame, swatch: &str, tint: f32, flag: bool) -> bool {
-    f.opts.overprint_preview && (flag || (f.doc.settings.overprint_black && swatch == designcraft_color::swatch::BLACK && tint >= 0.999))
+    f.opts.overprint_preview && (flag || (f.doc.settings.overprint_black && swatch == designwaraq_color::swatch::BLACK && tint >= 0.999))
 }
 
 /// Does any item on the spread, or on the parent pages it shows, use a blend mode other than
 /// Normal (groups and pasted-in items included)?
-pub(crate) fn spread_blends(doc: &Document, sp: &designcraft_doc::Spread) -> bool {
+pub(crate) fn spread_blends(doc: &Document, sp: &designwaraq_doc::Spread) -> bool {
     let blends = |it: &Item| {
         let mut any = false;
         // A screened glow or a shadow with a blend mode blends with the objects below too, not the paper.
-        let fx_blends = |e: &designcraft_doc::Effects| {
+        let fx_blends = |e: &designwaraq_doc::Effects| {
             (e.outer_glow.on && e.outer_glow.mode != Default::default()) || (e.drop_shadow.on && e.drop_shadow.mode != Default::default())
         };
         it.walk(&mut |i| any |= i.blend != Default::default() || fx_blends(&i.effects));
@@ -345,8 +345,8 @@ pub fn blend_mode(b: DcBlend) -> BlendMode {
 
 /// View › Proof Colors: simulate the proof target (a press, another RGB space, colour-vision
 /// deficiencies) through the active colour settings' proof table.
-pub fn proof_view(img: &mut Rendered, setup: &designcraft_color::cms::ProofSetup) {
-    let lut = designcraft_color::cms::active().proof_lut(setup);
+pub fn proof_view(img: &mut Rendered, setup: &designwaraq_color::cms::ProofSetup) {
+    let lut = designwaraq_color::cms::active().proof_lut(setup);
     for px in img.pixels.as_chunks_mut::<4>().0 {
         let a = px[3];
         if a == 0 {
@@ -365,8 +365,8 @@ pub fn proof_view(img: &mut Rendered, setup: &designcraft_color::cms::ProofSetup
 /// A CMYK transparency blend space on screen: the pixels of `area` (device space) through the
 /// working CMYK profile and back, as a spread composited in that space looks.
 pub(crate) fn blend_space_view(img: &mut Rendered, area: Rect) {
-    use designcraft_color::cms::{ProofSetup, ProofTarget};
-    let lut = designcraft_color::cms::active().proof_lut(&ProofSetup { target: ProofTarget::WorkingCmyk, ..Default::default() });
+    use designwaraq_color::cms::{ProofSetup, ProofTarget};
+    let lut = designwaraq_color::cms::active().proof_lut(&ProofSetup { target: ProofTarget::WorkingCmyk, ..Default::default() });
     let (w, h) = (img.width as i64, img.height as i64);
     let (x0, y0) = ((area.x0.floor() as i64).clamp(0, w), (area.y0.floor() as i64).clamp(0, h));
     let (x1, y1) = ((area.x1.ceil() as i64).clamp(0, w), (area.y1.ceil() as i64).clamp(0, h));
@@ -395,8 +395,8 @@ thread_local! {
 
 #[cfg(test)]
 mod plate_tests {
-    use designcraft_doc::SpreadRef;
-    use designcraft_doc::build::NewDocument;
+    use designwaraq_doc::SpreadRef;
+    use designwaraq_doc::build::NewDocument;
 
     use super::*;
 
@@ -466,7 +466,7 @@ mod plate_tests {
     fn an_images_effect_reach_is_its_own() {
         let mut d = Document::new(&NewDocument::default());
         let lid = d.default_layer();
-        let graphic = |aid| designcraft_doc::Graphic {
+        let graphic = |aid| designwaraq_doc::Graphic {
             layer_options: None,
             asset: aid,
             size: (100.0, 100.0),
@@ -480,13 +480,13 @@ mod plate_tests {
         };
         let item = |d: &mut Document, shadow: f64, with_graphic: bool| {
             let mut it = Item::new(
-                designcraft_doc::ItemId(d.alloc()),
+                designwaraq_doc::ItemId(d.alloc()),
                 lid,
-                designcraft_doc::Shape::Rectangle,
-                designcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)),
+                designwaraq_doc::Shape::Rectangle,
+                designwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)),
             );
             if with_graphic {
-                it.content = designcraft_doc::Content::Graphic(graphic(designcraft_doc::AssetId(1)));
+                it.content = designwaraq_doc::Content::Graphic(graphic(designwaraq_doc::AssetId(1)));
             }
             if shadow > 0.0 {
                 it.effects.drop_shadow.on = true;

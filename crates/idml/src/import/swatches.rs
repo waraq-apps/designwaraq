@@ -8,11 +8,11 @@ use super::{
 impl<'r> Importer<'r> {
     // ---------- swatches ----------
 
-    fn color_of(e: &craft_idml::model::Swatch) -> Option<(Color, ColorType)> {
+    fn color_of(e: &waraq_idml::model::Swatch) -> Option<(Color, ColorType)> {
         let v = e.color_value();
         let c = match e.space() {
-            craft_idml::model::ColorSpace::Rgb if v.len() >= 3 => Color::rgb((v[0] / 255.0) as f32, (v[1] / 255.0) as f32, (v[2] / 255.0) as f32),
-            craft_idml::model::ColorSpace::Lab if v.len() >= 3 => lab_to_color(v[0] as f32, v[1] as f32, v[2] as f32),
+            waraq_idml::model::ColorSpace::Rgb if v.len() >= 3 => Color::rgb((v[0] / 255.0) as f32, (v[1] / 255.0) as f32, (v[2] / 255.0) as f32),
+            waraq_idml::model::ColorSpace::Lab if v.len() >= 3 => lab_to_color(v[0] as f32, v[1] as f32, v[2] as f32),
             _ if v.len() >= 4 => Color::cmyk((v[0] / 100.0) as f32, (v[1] / 100.0) as f32, (v[2] / 100.0) as f32, (v[3] / 100.0) as f32),
             _ => return None,
         };
@@ -32,24 +32,24 @@ impl<'r> Importer<'r> {
     /// Custom stroke styles.
     fn read_stroke_styles(&mut self, top: &[TopLevelNode]) {
         let top: Vec<_> = top.iter().map(TopLevelNode::to_el).collect();
-        for e in craft_idml::model::stroke_styles(&top) {
+        for e in waraq_idml::model::stroke_styles(&top) {
             let (Some(id), Some(name)) = (e.values.self_id(), e.values.name()) else { continue };
             let kind = match e.kind {
-                craft_idml::model::StrokeStyleKind::Striped => designcraft_doc::StrokeType::Stripes {
+                waraq_idml::model::StrokeStyleKind::Striped => designwaraq_doc::StrokeType::Stripes {
                     bands: e.stripe_array().as_chunks::<2>().0.iter().map(|c| (c[0] / 100.0, (c[1] - c[0]) / 100.0)).collect(),
                 },
-                craft_idml::model::StrokeStyleKind::Dashed => designcraft_doc::StrokeType::Dashed { pattern: e.dash_array() },
-                craft_idml::model::StrokeStyleKind::Dotted => designcraft_doc::StrokeType::Dotted,
+                waraq_idml::model::StrokeStyleKind::Dashed => designwaraq_doc::StrokeType::Dashed { pattern: e.dash_array() },
+                waraq_idml::model::StrokeStyleKind::Dotted => designwaraq_doc::StrokeType::Dotted,
             };
             let _ = id;
-            self.stroke_styles.push(designcraft_doc::StrokeStyleDef { name: name.to_string(), kind });
+            self.stroke_styles.push(designwaraq_doc::StrokeStyleDef { name: name.to_string(), kind });
         }
     }
 
     /// Ink Manager settings: inks converted to process and ink aliases.
     fn read_inks(&mut self, top: &[TopLevelNode]) {
         let model_top: Vec<_> = top.iter().map(TopLevelNode::to_el).collect();
-        for e in craft_idml::model::inks(&model_top) {
+        for e in waraq_idml::model::inks(&model_top) {
             let Some(name) =
                 e.name().filter(|n| !n.starts_with("$ID/") && !["Process Cyan", "Process Magenta", "Process Yellow", "Process Black"].contains(n))
             else {
@@ -66,10 +66,10 @@ impl<'r> Importer<'r> {
 
     pub(super) fn graphics(&mut self, top: &[TopLevelNode]) {
         let model_top: Vec<_> = top.iter().map(TopLevelNode::to_el).collect();
-        let swatches = craft_idml::model::swatches(&model_top);
+        let swatches = waraq_idml::model::swatches(&model_top);
         let mut order: Vec<(String, Swatch)> = Vec::new();
         // Colours.
-        for e in swatches.iter().filter(|e| e.kind == craft_idml::model::SwatchKind::Color) {
+        for e in swatches.iter().filter(|e| e.kind == waraq_idml::model::SwatchKind::Color) {
             let Some(id) = e.values.self_id() else { continue };
             let Some((c, ty)) = Self::color_of(e) else { continue };
             match id {
@@ -95,7 +95,7 @@ impl<'r> Importer<'r> {
             ));
         }
         // Tints (after colours: they reference them).
-        for e in swatches.iter().filter(|e| e.kind == craft_idml::model::SwatchKind::Tint) {
+        for e in swatches.iter().filter(|e| e.kind == waraq_idml::model::SwatchKind::Tint) {
             let Some(id) = e.values.self_id() else { continue };
             let base = e.base_color().map(|b| self.swatch_ref(b)).unwrap_or_else(|| swatch::BLACK.to_string());
             let t = e.tint_value().unwrap_or(100.0);
@@ -111,7 +111,7 @@ impl<'r> Importer<'r> {
         }
         self.read_stroke_styles(top);
         self.read_inks(top);
-        for e in swatches.iter().filter(|e| e.kind == craft_idml::model::SwatchKind::Gradient) {
+        for e in swatches.iter().filter(|e| e.kind == waraq_idml::model::SwatchKind::Gradient) {
             let Some(id) = e.values.self_id() else { continue };
             let mut stops: Vec<GradientStop> = Vec::new();
             for s in e.stops_in_order() {
@@ -141,7 +141,7 @@ impl<'r> Importer<'r> {
             }
         }
         // Panel order from the root colour group.
-        let groups = craft_idml::model::color_groups(&model_top);
+        let groups = waraq_idml::model::color_groups(&model_top);
         let group_order: Vec<String> = groups.iter().filter(|g| g.is_root()).flat_map(|g| g.members().into_iter().map(str::to_string)).collect();
         if !group_order.is_empty() {
             order.sort_by_key(|(id, _)| group_order.iter().position(|g| g == id).unwrap_or(usize::MAX));
@@ -175,7 +175,7 @@ impl<'r> Importer<'r> {
         // Colour groups other than the root one become Swatches panel folders.
         for g in groups.iter().filter(|g| !g.is_root()) {
             let swatches = g.members().into_iter().filter_map(|r| self.swatch_names.get(r).cloned()).collect();
-            self.color_groups.push(designcraft_doc::ColorGroup { name: g.values.name().unwrap_or("Color Group").to_string(), swatches });
+            self.color_groups.push(designwaraq_doc::ColorGroup { name: g.values.name().unwrap_or("Color Group").to_string(), swatches });
         }
     }
 
@@ -195,7 +195,7 @@ impl<'r> Importer<'r> {
                 SwatchValue::Tint { base, tint } => {
                     let mut all: Vec<Swatch> = self.swatches.clone();
                     all.extend(pending.iter().map(|(_, s)| s.clone()));
-                    return designcraft_color::swatch::resolve(&all, base, *tint).unwrap_or(Color::BLACK);
+                    return designwaraq_color::swatch::resolve(&all, base, *tint).unwrap_or(Color::BLACK);
                 }
                 _ => {}
             }
@@ -229,7 +229,7 @@ impl<'r> Importer<'r> {
         }
         if let Some(c) = self.hidden_colors.get(r).copied() {
             let name = match c {
-                Color::Cmyk { c, m, y, k } => designcraft_color::swatch::cmyk_name(c, m, y, k),
+                Color::Cmyk { c, m, y, k } => designwaraq_color::swatch::cmyk_name(c, m, y, k),
                 Color::Rgb { r, g, b } => format!("R={} G={} B={}", (r * 255.0).round(), (g * 255.0).round(), (b * 255.0).round()),
                 Color::Gray { k } => format!("K={}", (k * 100.0).round()),
             };

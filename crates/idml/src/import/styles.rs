@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use designcraft_geom::corners::CornerOptions;
+use designwaraq_geom::corners::CornerOptions;
 
 use super::object_style::{corners, corners_in};
 use super::table::uniform_cell_stroke;
@@ -19,16 +19,16 @@ fn style_elements(top: &[TopLevelNode]) -> StyleElements {
     let mut cell_styles = Vec::new();
     let mut table_styles = Vec::new();
     let model_top: Vec<_> = top.iter().map(TopLevelNode::to_el).collect();
-    for group in model_top.iter().filter_map(craft_idml::model::StyleGroup::from_el) {
+    for group in model_top.iter().filter_map(waraq_idml::model::StyleGroup::from_el) {
         for (_, style) in group.styles() {
             let id = style.values.self_id().unwrap_or("").to_string();
-            let el = crate::xml::from_craft(style.to_el());
+            let el = crate::xml::from_waraq(style.to_el());
             match style.kind {
-                craft_idml::model::StyleKind::Paragraph => paras.push((id, el)),
-                craft_idml::model::StyleKind::Character => chars.push((id, el)),
-                craft_idml::model::StyleKind::Object => objects.push((id, el)),
-                craft_idml::model::StyleKind::Cell => cell_styles.push((id, el)),
-                craft_idml::model::StyleKind::Table => table_styles.push((id, el)),
+                waraq_idml::model::StyleKind::Paragraph => paras.push((id, el)),
+                waraq_idml::model::StyleKind::Character => chars.push((id, el)),
+                waraq_idml::model::StyleKind::Object => objects.push((id, el)),
+                waraq_idml::model::StyleKind::Cell => cell_styles.push((id, el)),
+                waraq_idml::model::StyleKind::Table => table_styles.push((id, el)),
             }
         }
     }
@@ -40,18 +40,18 @@ impl<'r> Importer<'r> {
 
     pub(super) fn styles(&mut self, top: &[TopLevelNode]) {
         for e in top.iter().filter(|node| node.kind == TopKind::Condition).map(top_el) {
-            let values = craft_idml::model::ConditionValues::from_el(&crate::xml::to_craft(&e));
+            let values = waraq_idml::model::ConditionValues::from_el(&crate::xml::to_waraq(&e));
             let (Some(id), Some(name)) = (values.self_id, values.name) else { continue };
             // Keep the app's UI default for unrecognized/named IDML indicator colors.
             let color = values.indicator_rgb.unwrap_or([79, 153, 255]);
             self.condition_names.insert(id, name.clone());
-            self.conditions.push(designcraft_doc::Condition { name, color, visible: values.visible });
+            self.conditions.push(designwaraq_doc::Condition { name, color, visible: values.visible });
         }
         for e in top.iter().filter(|node| node.kind == TopKind::NumberingList).map(top_el) {
-            let values = craft_idml::model::NumberingListValues::from_el(&crate::xml::to_craft(&e));
+            let values = waraq_idml::model::NumberingListValues::from_el(&crate::xml::to_waraq(&e));
             let name = values.name;
             if !name.is_empty() && !name.starts_with("$ID/") && !self.lists.iter().any(|l| l.name == name) {
-                self.lists.push(designcraft_doc::NumberedList { name, continue_across_stories: values.continue_across_stories });
+                self.lists.push(designwaraq_doc::NumberedList { name, continue_across_stories: values.continue_across_stories });
             }
         }
         let (paras, chars, objects, cell_styles, table_styles) = style_elements(top);
@@ -64,7 +64,7 @@ impl<'r> Importer<'r> {
             self.char_names.insert(id.clone(), n);
         }
         for (id, e) in &objects {
-            let values = craft_idml::model::ObjectStyleValues::from_el(&crate::xml::to_craft(e));
+            let values = waraq_idml::model::ObjectStyleValues::from_el(&crate::xml::to_waraq(e));
             let n = names::style_name_in(OBJECT_BUILTINS, values.name.as_deref().unwrap_or(""));
             self.object_names.insert(id.clone(), n);
             self.object_els.insert(id.clone(), e.clone());
@@ -74,7 +74,7 @@ impl<'r> Importer<'r> {
         }
         for (_, e) in &paras {
             let name = names::style_name_in(PARA_BUILTINS, e.get("Name").unwrap_or(""));
-            let based_on = if name == designcraft_doc::NO_PARA_STYLE { None } else { self.based_on(e, true) };
+            let based_on = if name == designwaraq_doc::NO_PARA_STYLE { None } else { self.based_on(e, true) };
             let next_style = e.get("NextStyle").map(|n| self.para_style_ref(n)).filter(|n| *n != name);
             let para = self.para_attrs(e);
             let chars = self.char_attrs(e);
@@ -86,7 +86,7 @@ impl<'r> Importer<'r> {
             // Split Document (EPUB only): on the style, and on its EPUB export tag map. Files write
             // `false` on every style, so either place saying `true` turns it on.
             let split = e.get("SplitDocument") == Some("true")
-                || e.elements().filter_map(|m| craft_idml::model::EpubExportTagMap::from_el(&crate::xml::to_craft(m))).any(|tag| tag.split_document);
+                || e.elements().filter_map(|m| waraq_idml::model::EpubExportTagMap::from_el(&crate::xml::to_waraq(m))).any(|tag| tag.split_document);
             self.export_tag(e, &format!("p:{name}"));
             if split {
                 self.styles.export_tags.entry(format!("p:{name}")).or_default().split = true;
@@ -106,18 +106,18 @@ impl<'r> Importer<'r> {
         // Keep built-ins as well: [Basic Table] is editable, and [No table style]
         // supplies the defaults used by named styles in ordinary IDML files.
         for (id, e) in &cell_styles {
-            let values = craft_idml::model::CellStyleValues::from_el(&crate::xml::to_craft(e));
+            let values = waraq_idml::model::CellStyleValues::from_el(&crate::xml::to_waraq(e));
             self.cell_names.insert(id.clone(), names::style_name_in(names::CELL_BUILTINS, values.name.as_deref().unwrap_or("")));
         }
         for (id, e) in &table_styles {
             self.table_names.insert(id.clone(), names::style_name_in(names::TABLE_BUILTINS, e.get("Name").unwrap_or("")));
         }
         for (_, e) in &cell_styles {
-            let values = craft_idml::model::CellStyleValues::from_el(&crate::xml::to_craft(e));
+            let values = waraq_idml::model::CellStyleValues::from_el(&crate::xml::to_waraq(e));
             let name = names::style_name_in(names::CELL_BUILTINS, values.name.as_deref().unwrap_or(""));
-            let mut cs = designcraft_doc::CellStyle { name: name.clone(), ..Default::default() };
+            let mut cs = designwaraq_doc::CellStyle { name: name.clone(), ..Default::default() };
             cs.based_on =
-                values.based_on.map(|r| self.cell_style_ref(&r)).or_else(|| Some(designcraft_doc::NO_CELL_STYLE.into())).filter(|n| *n != name);
+                values.based_on.map(|r| self.cell_style_ref(&r)).or_else(|| Some(designwaraq_doc::NO_CELL_STYLE.into())).filter(|n| *n != name);
             cs.fill = values.fill.as_deref().map(|c| self.swatch_ref(c));
             cs.fill_tint = tint(values.fill_tint);
             cs.inset_overrides = values.insets;
@@ -133,20 +133,20 @@ impl<'r> Importer<'r> {
                 cs.stroke = Some(stroke);
                 cs.strokes = Default::default();
             }
-            cs.paragraph_style = values.paragraph_style.as_deref().map(|r| self.para_style_ref(r)).filter(|n| n != designcraft_doc::NO_PARA_STYLE);
+            cs.paragraph_style = values.paragraph_style.as_deref().map(|r| self.para_style_ref(r)).filter(|n| n != designwaraq_doc::NO_PARA_STYLE);
             match self.styles.cell.iter_mut().find(|c| c.name == name) {
                 Some(slot) => *slot = cs,
                 None => self.styles.cell.push(cs),
             }
         }
         for (_, e) in &table_styles {
-            let values = craft_idml::model::TableStyleValues::from_el(&crate::xml::to_craft(e));
+            let values = waraq_idml::model::TableStyleValues::from_el(&crate::xml::to_waraq(e));
             let name = names::style_name_in(names::TABLE_BUILTINS, values.name.as_deref().unwrap_or(""));
-            let mut ts = designcraft_doc::TableStyle { name: name.clone(), ..Default::default() };
+            let mut ts = designwaraq_doc::TableStyle { name: name.clone(), ..Default::default() };
             ts.based_on =
-                values.based_on.map(|r| self.table_style_ref(&r)).or_else(|| Some(designcraft_doc::NO_TABLE_STYLE.into())).filter(|n| *n != name);
+                values.based_on.map(|r| self.table_style_ref(&r)).or_else(|| Some(designwaraq_doc::NO_TABLE_STYLE.into())).filter(|n| *n != name);
             let cell_ref = |r: Option<String>, importer: &Self| {
-                r.map(|r| if r == "n" { designcraft_doc::NO_CELL_STYLE.into() } else { importer.cell_style_ref(&r) })
+                r.map(|r| if r == "n" { designwaraq_doc::NO_CELL_STYLE.into() } else { importer.cell_style_ref(&r) })
             };
             ts.header = cell_ref(values.header_cell_style, self);
             ts.body = cell_ref(values.body_cell_style, self);
@@ -175,7 +175,7 @@ impl<'r> Importer<'r> {
         }
         let objects_by_self: HashMap<&str, &El> = objects.iter().filter_map(|(_, e)| Some((e.get("Self")?, e))).collect();
         for (_, e) in &objects {
-            let values = craft_idml::model::ObjectStyleValues::from_el(&crate::xml::to_craft(e));
+            let values = waraq_idml::model::ObjectStyleValues::from_el(&crate::xml::to_waraq(e));
             let name = names::style_name_in(OBJECT_BUILTINS, values.name.as_deref().unwrap_or(""));
             let based_on = values.based_on.map(|b| {
                 self.object_names
@@ -183,7 +183,7 @@ impl<'r> Importer<'r> {
                     .cloned()
                     .unwrap_or_else(|| names::style_name_in(OBJECT_BUILTINS, &unescape_id(b.trim_start_matches("ObjectStyle/"))))
             });
-            let based_on = based_on.filter(|b| *b != designcraft_doc::NO_OBJECT_STYLE && *b != name);
+            let based_on = based_on.filter(|b| *b != designwaraq_doc::NO_OBJECT_STYLE && *b != name);
             let levels = based_on_levels(e, &objects_by_self);
             // Fill, stroke and paragraph style: each category as the nearest style that gives its
             // flag (or, without one, its value) sets it, and each value from the nearest style that
@@ -219,7 +219,7 @@ impl<'r> Importer<'r> {
 
     /// Export Tagging (tag and class) of style `e` from its EPUB export tag map, under `key`.
     fn export_tag(&mut self, e: &El, key: &str) {
-        let Some(tag) = e.elements().find_map(|m| craft_idml::model::EpubExportTagMap::from_el(&crate::xml::to_craft(m))) else { return };
+        let Some(tag) = e.elements().find_map(|m| waraq_idml::model::EpubExportTagMap::from_el(&crate::xml::to_waraq(m))) else { return };
         if tag.tag.is_empty() && tag.class.is_empty() {
             return;
         }
@@ -323,8 +323,8 @@ impl<'r> Importer<'r> {
     /// a swatch reference; anything else leaves the default.
     fn rule_color_ref(&mut self, c: &str) -> Option<String> {
         let c = c.trim();
-        if c == designcraft_doc::TEXT_COLOR || c.strip_prefix("$ID/") == Some(designcraft_doc::TEXT_COLOR) {
-            Some(designcraft_doc::TEXT_COLOR.to_string())
+        if c == designwaraq_doc::TEXT_COLOR || c.strip_prefix("$ID/") == Some(designwaraq_doc::TEXT_COLOR) {
+            Some(designwaraq_doc::TEXT_COLOR.to_string())
         } else {
             c.contains('/').then(|| self.swatch_ref(c))
         }
@@ -370,8 +370,8 @@ impl<'r> Importer<'r> {
             .unwrap_or_else(|| names::style_name_in(names::TABLE_BUILTINS, &unescape_id(reference.trim_start_matches("TableStyle/"))))
     }
 
-    pub(super) fn map_stroke_values(&mut self, values: craft_idml::model::StrokeValues) -> designcraft_doc::CellStrokeAttrs {
-        designcraft_doc::CellStrokeAttrs {
+    pub(super) fn map_stroke_values(&mut self, values: waraq_idml::model::StrokeValues) -> designwaraq_doc::CellStrokeAttrs {
+        designwaraq_doc::CellStrokeAttrs {
             weight: values.weight,
             color: values.color.map(|v| self.swatch_ref(&v)),
             tint: tint(values.tint),
@@ -381,13 +381,13 @@ impl<'r> Importer<'r> {
         }
     }
 
-    pub(super) fn alt_fill_attrs(&mut self, el: &El, kind: &str) -> designcraft_doc::AltFillsAttrs {
-        let values = craft_idml::model::Values::of(&crate::xml::to_craft(el)).alternating_fill_values(kind);
+    pub(super) fn alt_fill_attrs(&mut self, el: &El, kind: &str) -> designwaraq_doc::AltFillsAttrs {
+        let values = waraq_idml::model::Values::of(&crate::xml::to_waraq(el)).alternating_fill_values(kind);
         self.map_alt_fill_values(values)
     }
 
-    fn map_alt_fill_values(&mut self, values: craft_idml::model::AlternatingFillValues) -> designcraft_doc::AltFillsAttrs {
-        designcraft_doc::AltFillsAttrs {
+    fn map_alt_fill_values(&mut self, values: waraq_idml::model::AlternatingFillValues) -> designwaraq_doc::AltFillsAttrs {
+        designwaraq_doc::AltFillsAttrs {
             first: values.first_count.map(|v| v as u32),
             first_color: values.first_color.map(|v| self.swatch_ref(&v)),
             first_tint: tint(values.first_tint),
@@ -399,15 +399,15 @@ impl<'r> Importer<'r> {
         }
     }
 
-    pub(super) fn alt_stroke_attrs(&mut self, el: &El, kind: &str) -> designcraft_doc::AltStrokesAttrs {
-        let values = craft_idml::model::Values::of(&crate::xml::to_craft(el)).alternating_stroke_values(kind);
+    pub(super) fn alt_stroke_attrs(&mut self, el: &El, kind: &str) -> designwaraq_doc::AltStrokesAttrs {
+        let values = waraq_idml::model::Values::of(&crate::xml::to_waraq(el)).alternating_stroke_values(kind);
         self.map_alt_stroke_values(values)
     }
 
-    fn map_alt_stroke_values(&mut self, values: craft_idml::model::AlternatingStrokeValues) -> designcraft_doc::AltStrokesAttrs {
+    fn map_alt_stroke_values(&mut self, values: waraq_idml::model::AlternatingStrokeValues) -> designwaraq_doc::AltStrokesAttrs {
         let first_stroke = self.map_stroke_values(values.first);
         let next_stroke = self.map_stroke_values(values.next);
-        designcraft_doc::AltStrokesAttrs {
+        designwaraq_doc::AltStrokesAttrs {
             first: values.first_count.map(|v| v as u32),
             next: values.next_count.map(|v| v as u32),
             first_stroke,

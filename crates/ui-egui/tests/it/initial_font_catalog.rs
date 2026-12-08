@@ -2,10 +2,10 @@
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use designcraft_engine::Session;
-use designcraft_fonts::{FALLBACK_FAMILY, FontDb};
-use designcraft_geom::Affine;
-use designcraft_ui_egui::{DesignApp, Services, canvas, render_worker};
+use designwaraq_engine::Session;
+use designwaraq_fonts::{FALLBACK_FAMILY, FontDb};
+use designwaraq_geom::Affine;
+use designwaraq_ui_egui::{DesignApp, Services, canvas, render_worker};
 use serde_json::json;
 
 fn draw(ctx: &egui::Context, app: &mut DesignApp) -> Option<Vec<egui::Color32>> {
@@ -44,7 +44,7 @@ fn completed_worker(job: render_worker::Job) -> render_worker::Worker {
 
 #[test]
 fn catalog_publication_refreshes_the_unchanged_canvas_and_discards_old_results() {
-    const CHILD: &str = "DESIGNCRAFT_INITIAL_FONT_CANVAS_CHILD";
+    const CHILD: &str = "DESIGNWARAQ_INITIAL_FONT_CANVAS_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let out = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "initial_font_catalog::catalog_publication_refreshes_the_unchanged_canvas_and_discards_old_results", "--nocapture"])
@@ -57,23 +57,23 @@ fn catalog_publication_refreshes_the_unchanged_canvas_and_discards_old_results()
     let db = FontDb::global();
     let dir = tempfile::tempdir().unwrap();
     // Existing OFL bundled-font fixture: identical glyph IDs and metrics, a distinct face.
-    let bytes = designcraft_fonts::testing::font_with_names(
+    let bytes = designwaraq_fonts::testing::font_with_names(
         &[(1, FALLBACK_FAMILY), (2, "Catalog Only"), (16, FALLBACK_FAMILY), (17, "Catalog Only")],
         &['X'],
     )
     .unwrap();
-    let bytes = designcraft_fonts::testing::with_empty_glyph(bytes, 'X').unwrap();
+    let bytes = designwaraq_fonts::testing::with_empty_glyph(bytes, 'X').unwrap();
     std::fs::write(dir.path().join("Later.ttf"), bytes).unwrap();
     let ctx = egui::Context::default();
     let (mut app, sid, before, shown_doc, old_ink) = db
         .during_initial_catalog(vec![dir.path().to_path_buf()], || {
-            let _ = designcraft_ui_egui::theme::install_fonts(&ctx, "en");
+            let _ = designwaraq_ui_egui::theme::install_fonts(&ctx, "en");
             let mut app = DesignApp::new(Session::new(), Services::default());
             // Keep the initial canvas synchronous; below we queue a real completed worker result.
             app.canvas.worker_started = true;
             app.run("file.new", json!({})).unwrap();
             let made = app.run("frame.create", json!({"rect":[36,36,300,120],"content":"text","text":"XXX","caret":false})).unwrap();
-            let sid = designcraft_doc::StoryId(made["story"].as_u64().unwrap());
+            let sid = designwaraq_doc::StoryId(made["story"].as_u64().unwrap());
             Arc::make_mut(&mut app.session.doc_mut().unwrap().doc).story_mut(sid).unwrap().format_chars(0..3, |f| {
                 f.over.font_family = Some(FALLBACK_FAMILY.into());
                 f.over.font_style = Some("Catalog Only".into());
@@ -98,16 +98,16 @@ fn catalog_publication_refreshes_the_unchanged_canvas_and_discards_old_results()
 
             let shown = app.canvas.shown.unwrap();
             let [w, h] = app.canvas.texture.as_ref().unwrap().size();
-            let layout = designcraft_tools::CanvasLayout::new(&shown_doc, false);
+            let layout = designwaraq_tools::CanvasLayout::new(&shown_doc, false);
             let job = || render_worker::Job {
                 token: 7,
                 doc: shown_doc.clone(),
                 cache: app.session.cache.clone(),
-                placed: layout.slots.iter().map(|s| designcraft_render::Placed { spread: s.spread, xf: s.xf }).collect(),
+                placed: layout.slots.iter().map(|s| designwaraq_render::Placed { spread: s.spread, xf: s.xf }).collect(),
                 w: w as u32,
                 h: h as u32,
                 view: Affine::scale(ctx.pixels_per_point() as f64 * shown.zoom) * Affine::translate((-shown.origin.x, -shown.origin.y)),
-                opts: designcraft_render::RenderOptions {
+                opts: designwaraq_render::RenderOptions {
                     greek_below_px: 3.0 * ctx.pixels_per_point() as f64,
                     quality: app.ui.display_quality,
                     rich_black: app.ui.rich_black,

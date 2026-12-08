@@ -27,8 +27,8 @@ impl<'a> Ex<'a> {
             && let Some(pt) = &t.options.path
         {
             // Type on a path: a TextPath child holds the story.
-            let len = designcraft_geom::warp::PathWarp::new(&it.path.to_bezpath(), false).length();
-            el.push(crate::xml::from_craft(craft_idml::model::TextPath::to_el(
+            let len = designwaraq_geom::warp::PathWarp::new(&it.path.to_bezpath(), false).length();
+            el.push(crate::xml::from_waraq(waraq_idml::model::TextPath::to_el(
                 &uid(it.id.0),
                 &uid(t.story.0),
                 names::path_align_out(pt.align),
@@ -57,7 +57,7 @@ impl<'a> Ex<'a> {
         el.set("Visible", bool_s(!it.hidden));
         el.set("Locked", bool_s(it.locked));
         el.set("Nonprinting", bool_s(it.nonprinting));
-        let os = if it.object_style.is_empty() { designcraft_doc::NO_OBJECT_STYLE } else { &it.object_style };
+        let os = if it.object_style.is_empty() { designwaraq_doc::NO_OBJECT_STYLE } else { &it.object_style };
         el.set("AppliedObjectStyle", names::style_self("ObjectStyle", OBJECT_BUILTINS, os));
         el.set("ItemTransform", affine_s(xf));
         el.set("FillColor", self.sw(&it.fill.swatch));
@@ -107,10 +107,10 @@ impl<'a> Ex<'a> {
                         .attr(
                             "BaselineFrameGridRelativeOption",
                             match g.relative_to {
-                                designcraft_doc::FrameGridRelative::TopOfPage => "TopOfPageOfBaselineFrameGridRelativeOption",
-                                designcraft_doc::FrameGridRelative::TopMargin => "TopOfMarginOfBaselineFrameGridRelativeOption",
-                                designcraft_doc::FrameGridRelative::TopOfFrame => "TopOfFrameOfBaselineFrameGridRelativeOption",
-                                designcraft_doc::FrameGridRelative::TopInset => "TopOfInsetOfBaselineFrameGridRelativeOption",
+                                designwaraq_doc::FrameGridRelative::TopOfPage => "TopOfPageOfBaselineFrameGridRelativeOption",
+                                designwaraq_doc::FrameGridRelative::TopMargin => "TopOfMarginOfBaselineFrameGridRelativeOption",
+                                designwaraq_doc::FrameGridRelative::TopOfFrame => "TopOfFrameOfBaselineFrameGridRelativeOption",
+                                designwaraq_doc::FrameGridRelative::TopInset => "TopOfInsetOfBaselineFrameGridRelativeOption",
                             },
                         )
                         .attr("BaselineFrameGridIncrement", num(g.increment)),
@@ -132,10 +132,10 @@ impl<'a> Ex<'a> {
                 }
             }
             Content::Graphic(g) => {
-                if g.auto_fit != designcraft_doc::Fitting::None || g.fit_align != 4 || g.crop != [0.0; 4] {
+                if g.auto_fit != designwaraq_doc::Fitting::None || g.fit_align != 4 || g.crop != [0.0; 4] {
                     el.push(
                         El::new("FrameFittingOption")
-                            .attr("AutoFit", bool_s(g.auto_fit != designcraft_doc::Fitting::None))
+                            .attr("AutoFit", bool_s(g.auto_fit != designwaraq_doc::Fitting::None))
                             .attr("TopCrop", num(g.crop[0]))
                             .attr("LeftCrop", num(g.crop[1]))
                             .attr("BottomCrop", num(g.crop[2]))
@@ -165,9 +165,9 @@ impl<'a> Ex<'a> {
         if let Some(&known) = self.style_corners.get(name) {
             return known;
         }
-        let defaults = designcraft_doc::Styles::default();
+        let defaults = designwaraq_doc::Styles::default();
         let style = |n: &str| self.d.styles.object_style(n).or_else(|| defaults.object_style(n));
-        let rounds = |os: &designcraft_doc::ObjectStyle| os.corners.is_some_and(|c| !c.is_none());
+        let rounds = |os: &designwaraq_doc::ObjectStyle| os.corners.is_some_and(|c| !c.is_none());
         let mut seen: Vec<&str> = Vec::new();
         let mut cur = Some(name);
         let mut found = false;
@@ -183,7 +183,7 @@ impl<'a> Ex<'a> {
             seen.push(n);
             cur = os.based_on.as_deref();
         }
-        let found = found || style(designcraft_doc::NO_OBJECT_STYLE).is_some_and(rounds);
+        let found = found || style(designwaraq_doc::NO_OBJECT_STYLE).is_some_and(rounds);
         self.style_corners.insert(name.to_string(), found);
         found
     }
@@ -195,32 +195,32 @@ impl<'a> Ex<'a> {
         let styled = self.d.styles.object_effects(os).is_some();
         let ds = &it.effects.drop_shadow;
         let (gf, df) = (&it.effects.gradient_feather, &it.effects.directional_feather);
-        if it.opacity < 1.0 || it.blend != designcraft_color::BlendMode::Normal || ds.on || it.effects.feather > 0.0 || gf.on || df.on || styled {
+        if it.opacity < 1.0 || it.blend != designwaraq_color::BlendMode::Normal || ds.on || it.effects.feather > 0.0 || gf.on || df.on || styled {
             let gradient_feather = if gf.on {
                 let (angle, length, start) = gf.vector.map_or((Some(gf.angle), None, None), |[x0, y0, x1, y1]| {
                     (Some((-(y1 - y0)).atan2(x1 - x0).to_degrees()), Some((x1 - x0).hypot(y1 - y0)), Some([x0, y0]))
                 });
-                Some(craft_idml::model::GradientFeatherValues {
+                Some(waraq_idml::model::GradientFeatherValues {
                     applied: true,
                     radial: gf.radial,
                     angle,
                     length,
                     start,
                     stops: vec![
-                        craft_idml::model::OpacityStopValues { location: Some(0.0), opacity: Some(f64::from(gf.start) * 100.0) },
-                        craft_idml::model::OpacityStopValues { location: Some(100.0), opacity: Some(f64::from(gf.end) * 100.0) },
+                        waraq_idml::model::OpacityStopValues { location: Some(0.0), opacity: Some(f64::from(gf.start) * 100.0) },
+                        waraq_idml::model::OpacityStopValues { location: Some(100.0), opacity: Some(f64::from(gf.end) * 100.0) },
                     ],
                 })
             } else {
                 None
             };
-            let directional_feather = df.on.then(|| craft_idml::model::DirectionalFeatherValues { applied: true, widths: df.widths.map(Some) });
-            let transparency = craft_idml::model::TransparencySetting {
+            let directional_feather = df.on.then(|| waraq_idml::model::DirectionalFeatherValues { applied: true, widths: df.widths.map(Some) });
+            let transparency = waraq_idml::model::TransparencySetting {
                 blend_mode: Some(names::blend_out(it.blend).into()),
                 opacity: Some(f64::from(it.opacity) * 100.0),
                 drop_shadow: (ds.on || styled).then(|| {
                     let a = self.d.light_angle(ds.angle, ds.global_light).to_radians();
-                    craft_idml::model::DropShadowValues {
+                    waraq_idml::model::DropShadowValues {
                         mode: Some(if ds.on { "Drop" } else { "None" }.into()),
                         x_offset: Some(-ds.distance * a.cos()),
                         y_offset: Some(ds.distance * a.sin()),
@@ -233,11 +233,11 @@ impl<'a> Ex<'a> {
                 }),
                 feather: (it.effects.feather > 0.0 || styled).then(|| {
                     let corners = match it.effects.feather_options.corners {
-                        designcraft_doc::FeatherCorners::Sharp => "Sharp",
-                        designcraft_doc::FeatherCorners::Rounded => "Rounded",
-                        designcraft_doc::FeatherCorners::Diffused => "Diffusion",
+                        designwaraq_doc::FeatherCorners::Sharp => "Sharp",
+                        designwaraq_doc::FeatherCorners::Rounded => "Rounded",
+                        designwaraq_doc::FeatherCorners::Diffused => "Diffusion",
                     };
-                    craft_idml::model::FeatherValues {
+                    waraq_idml::model::FeatherValues {
                         mode: Some(if it.effects.feather > 0.0 { "Standard" } else { "None" }.into()),
                         width: Some(it.effects.feather),
                         choke_amount: Some(it.effects.feather_options.choke),
@@ -247,19 +247,19 @@ impl<'a> Ex<'a> {
                 gradient_feather,
                 directional_feather,
             };
-            el.push(crate::xml::from_craft(transparency.to_el(&uid(it.id.0))));
+            el.push(crate::xml::from_waraq(transparency.to_el(&uid(it.id.0))));
         }
     }
 
     /// The `TransparencySetting` children for `e`'s drop shadow and feather; `all` also writes the
     /// effects that are off (`Mode="None"`), as an object style that sets effects does.
-    pub(super) fn effect_els(&self, e: &designcraft_doc::Effects, all: bool) -> Vec<El> {
+    pub(super) fn effect_els(&self, e: &designwaraq_doc::Effects, all: bool) -> Vec<El> {
         let mut out = Vec::new();
         let ds = &e.drop_shadow;
         if ds.on || all {
             let a = self.d.light_angle(ds.angle, ds.global_light).to_radians();
-            out.push(crate::xml::from_craft(
-                craft_idml::model::DropShadowValues {
+            out.push(crate::xml::from_waraq(
+                waraq_idml::model::DropShadowValues {
                     mode: Some(if ds.on { "Drop" } else { "None" }.into()),
                     x_offset: Some(-ds.distance * a.cos()),
                     y_offset: Some(ds.distance * a.sin()),
@@ -274,12 +274,12 @@ impl<'a> Ex<'a> {
         }
         if e.feather > 0.0 || all {
             let corners = match e.feather_options.corners {
-                designcraft_doc::FeatherCorners::Sharp => "Sharp",
-                designcraft_doc::FeatherCorners::Rounded => "Rounded",
-                designcraft_doc::FeatherCorners::Diffused => "Diffusion",
+                designwaraq_doc::FeatherCorners::Sharp => "Sharp",
+                designwaraq_doc::FeatherCorners::Rounded => "Rounded",
+                designwaraq_doc::FeatherCorners::Diffused => "Diffusion",
             };
-            out.push(crate::xml::from_craft(
-                craft_idml::model::FeatherValues {
+            out.push(crate::xml::from_waraq(
+                waraq_idml::model::FeatherValues {
                     mode: Some(if e.feather > 0.0 { "Standard" } else { "None" }.into()),
                     width: Some(e.feather),
                     choke_amount: Some(e.feather_options.choke),
@@ -291,7 +291,7 @@ impl<'a> Ex<'a> {
         out
     }
 
-    fn image_el(&mut self, asset: &designcraft_doc::Asset, g: &designcraft_doc::Graphic) -> El {
+    fn image_el(&mut self, asset: &designwaraq_doc::Asset, g: &designwaraq_doc::Graphic) -> El {
         let is_pdf = asset.mime == "application/pdf";
         // Bytes are read only when they are embedded (an image with no link of its own always
         // is); a link without embedding stays a link. Bytes that can't be had are written like
@@ -312,7 +312,7 @@ impl<'a> Ex<'a> {
         } else {
             Default::default()
         };
-        let is_eps = asset.mime == "application/postscript" || (!data.is_empty() && designcraft_images::is_eps(&data));
+        let is_eps = asset.mime == "application/postscript" || (!data.is_empty() && designwaraq_images::is_eps(&data));
         let mut el = El::new(if is_eps {
             "EPS"
         } else if is_pdf {
@@ -418,9 +418,9 @@ fn object_export_option(it: &Item) -> Option<El> {
 }
 
 /// `TextWrapPreference` of a page item or a placed graphic.
-fn text_wrap_pref(w: &designcraft_doc::TextWrap) -> El {
+fn text_wrap_pref(w: &designwaraq_doc::TextWrap) -> El {
     let paths: Vec<_> = w.path.iter().filter(|p| !p.is_empty()).map(path_geometry_value).collect();
-    let mut el = crate::xml::from_craft(craft_idml::model::TextWrapPreference::to_el(
+    let mut el = crate::xml::from_waraq(waraq_idml::model::TextWrapPreference::to_el(
         names::wrap_mode_out(w.mode),
         w.invert,
         names::wrap_side_out(w.side),
@@ -435,8 +435,8 @@ fn text_wrap_pref(w: &designcraft_doc::TextWrap) -> El {
 }
 
 pub(super) fn text_frame_pref(o: &TextFrameOptions, rule_color: &str) -> El {
-    crate::xml::from_craft(
-        craft_idml::model::TextFramePreferences {
+    crate::xml::from_waraq(
+        waraq_idml::model::TextFramePreferences {
             column_count: Some(f64::from(o.columns.max(1))),
             column_gutter: Some(o.gutter),
             fixed_column_width: (o.column_width > 0.0).then_some(o.column_width),
@@ -469,7 +469,7 @@ pub(super) fn text_frame_pref(o: &TextFrameOptions, rule_color: &str) -> El {
 
 /// `<ClippingPathSettings>` with the outline (graphic space is the image's inner space, whose
 /// `GraphicBounds` start at 0,0).
-fn clipping_settings(c: &designcraft_doc::ClippingPath) -> El {
+fn clipping_settings(c: &designwaraq_doc::ClippingPath) -> El {
     let mut geometry = path_geometry(&c.path);
     geometry.name = "ClippingPathGeometry".into();
     let el = El::new("ClippingPathSettings")
@@ -487,20 +487,20 @@ fn clipping_settings(c: &designcraft_doc::ClippingPath) -> El {
 }
 
 fn path_geometry(path: &PathData) -> El {
-    crate::xml::from_craft(path_geometry_value(path).to_el())
+    crate::xml::from_waraq(path_geometry_value(path).to_el())
 }
 
-fn path_geometry_value(path: &PathData) -> craft_idml::model::PathGeometry {
-    craft_idml::model::PathGeometry {
+fn path_geometry_value(path: &PathData) -> waraq_idml::model::PathGeometry {
+    waraq_idml::model::PathGeometry {
         paths: path
             .subpaths
             .iter()
-            .map(|sp| craft_idml::model::SubPath {
+            .map(|sp| waraq_idml::model::SubPath {
                 open: !sp.closed,
                 points: sp
                     .anchors
                     .iter()
-                    .map(|a| craft_idml::model::PathPoint { anchor: [a.p.x, a.p.y], left: [a.h_in.x, a.h_in.y], right: [a.h_out.x, a.h_out.y] })
+                    .map(|a| waraq_idml::model::PathPoint { anchor: [a.p.x, a.p.y], left: [a.h_in.x, a.h_in.y], right: [a.h_out.x, a.h_out.y] })
                     .collect(),
             })
             .collect(),
@@ -509,7 +509,7 @@ fn path_geometry_value(path: &PathData) -> craft_idml::model::PathGeometry {
 
 /// IDML corner names for anchors 0..4 of a path (by position on its bounding box).
 pub(crate) fn corner_names(path: &PathData) -> [&'static str; 4] {
-    designcraft_geom::corners::named_slots(path).map(|k| ["TopLeft", "TopRight", "BottomRight", "BottomLeft"][k])
+    designwaraq_geom::corners::named_slots(path).map(|k| ["TopLeft", "TopRight", "BottomRight", "BottomLeft"][k])
 }
 
 fn format_name(mime: &str) -> &'static str {
@@ -544,12 +544,12 @@ pub(crate) fn path_to_uri(path: &str) -> String {
 
 #[cfg(test)]
 mod group_depth_tests {
-    use craft_idml::model::{StyleGroupWriter, StyleKind};
+    use waraq_idml::model::{StyleGroupWriter, StyleKind};
 
     #[test]
     fn a_style_name_with_many_separators_makes_bounded_folders() {
         let mut group = StyleGroupWriter::new(StyleKind::Character, "root");
-        let style = craft_idml::El::new("CharacterStyle");
+        let style = waraq_idml::El::new("CharacterStyle");
         group.insert(&"a/".repeat(10_000), style);
         let root = group.to_el();
         let mut depth = 0;

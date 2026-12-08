@@ -1,4 +1,4 @@
-//! The tabs page of Paragraph Style Options on the craft framework: the alignment buttons, the stop's position, leader
+//! The tabs page of Paragraph Style Options on the waraq framework: the alignment buttons, the stop's position, leader
 //! and align-on character, Clear All, and the tab ruler as an app-defined framework component.
 //!
 //! The ruler keeps the painting and the pointer rules of the native ruler it replaced: a click on the strip adds a stop
@@ -8,20 +8,20 @@
 use crate::DesignApp;
 use crate::dialogs::Dialog;
 use crate::panels::tabs::{RulerEdit, tab_icon};
-use craft_behavior::{Metrics, PressPhase, Sense};
-use craft_ui_widgets::buttons::ToggleButton;
-use craft_ui_widgets::contract::{
+use waraq_behavior::{Metrics, PressPhase, Sense};
+use waraq_ui_widgets::buttons::ToggleButton;
+use waraq_ui_widgets::contract::{
     Bind, Common, Component, Cx, Input, MeasureCx, NoValue, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Remember as _, Role, Show as _,
     ShowContainer as _, Sizing,
 };
-use craft_ui_widgets::layout_components::{Row, Stack};
-use craft_ui_widgets::primitives::IconSpec;
-use craft_ui_widgets::runtime::env::Label;
-use craft_ui_widgets::runtime::focus::KeyUse;
-use craft_ui_widgets::style::{ComponentStyle, StyleCx};
-use designcraft_doc::{TabAlign, TabStop};
-use designcraft_engine::cmd::tabs::MAX_POSITION;
-use designcraft_geom::Unit;
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::primitives::IconSpec;
+use waraq_ui_widgets::runtime::env::Label;
+use waraq_ui_widgets::runtime::focus::KeyUse;
+use waraq_ui_widgets::style::{ComponentStyle, StyleCx};
+use designwaraq_doc::{TabAlign, TabStop};
+use designwaraq_engine::cmd::tabs::MAX_POSITION;
+use designwaraq_geom::Unit;
 use egui::{Color32, Pos2, Rect, Stroke, Ui, Vec2, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -32,7 +32,7 @@ const PAD: f32 = 10.0;
 /// How far off the ruler a dragged stop has to go to be deleted.
 const OFF: f32 = 24.0;
 
-const AREA: craft_behavior::PartKey = craft_behavior::PartKey::new("ruler");
+const AREA: waraq_behavior::PartKey = waraq_behavior::PartKey::new("ruler");
 
 /// The look of the ruler: no surface of its own, the painting is the ruler's.
 #[derive(Clone, Debug, PartialEq)]
@@ -80,7 +80,7 @@ impl Outcome for RulerOutput {
 }
 
 /// The tab ruler: the stops of a paragraph over a scale as wide as the first page's column.
-#[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+#[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
 #[component(content_painter)]
 pub(crate) struct TabRuler {
     #[common]
@@ -362,20 +362,20 @@ fn paint_ruler(painter: &egui::Painter, r: &TabRuler, g: &Geometry, drag: Option
 }
 
 /// A tab alignment as a glyph on a toggle button: the app's own artwork.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct AlignGlyph(&'static str);
 
-impl craft_ui_widgets::primitives::Glyph for AlignGlyph {
-    fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: Rect, color: Color32, _mirrored: bool) {
+impl waraq_ui_widgets::primitives::Glyph for AlignGlyph {
+    fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: Rect, color: Color32, _mirrored: bool) {
         crate::icons::paint(painter, rect, self.0, color);
     }
 }
 
 /// Tabs: the style's stops on a ruler as wide as the first page's column, edited in `p.tabs` (and the indents in
 /// `p.leftIndent` and the others) until OK.
-pub(crate) fn tabs(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value, doc: &designcraft_doc::Document) {
+pub(crate) fn tabs(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value, doc: &designwaraq_doc::Document) {
     use crate::dialogs::text_forms::{committed_text, measure_edit, push};
-    use designcraft_engine::cmd::tabs as engine;
+    use designwaraq_engine::cmd::tabs as engine;
     let lang = app.ui.language.as_str();
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let cur = |d: &Dialog, k: &str| d.fields.get(k).cloned().unwrap_or_else(|| pv[k.trim_start_matches("p.")].clone());

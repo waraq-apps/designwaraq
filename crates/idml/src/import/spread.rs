@@ -29,17 +29,17 @@ impl<'r> Importer<'r> {
     /// Ruler guides of a `<Page>` (its `<Guide>` children), `page` its rectangle in our spread
     /// coordinates. A guide's Location is measured from the ruler origin: the spread's top left, the
     /// page's, or the spine. Fit to Page off: the guide crosses the spread.
-    fn guides_of(&self, p: &craft_idml::model::Page, page: Rect, spine: f64) -> Vec<Guide> {
+    fn guides_of(&self, p: &waraq_idml::model::Page, page: Rect, spine: f64) -> Vec<Guide> {
         p.guides()
             .filter_map(|g| {
                 let at = g.location().filter(|v| v.is_finite() && v.abs() < 1e7)?;
                 let orientation = if g.horizontal() { Orientation::Horizontal } else { Orientation::Vertical };
                 let position = match (orientation, self.settings.ruler_origin) {
-                    (Orientation::Horizontal, designcraft_doc::RulerOrigin::Page) => page.y0 + at,
+                    (Orientation::Horizontal, designwaraq_doc::RulerOrigin::Page) => page.y0 + at,
                     (Orientation::Horizontal, _) => at,
-                    (Orientation::Vertical, designcraft_doc::RulerOrigin::Page) => page.x0 + at,
-                    (Orientation::Vertical, designcraft_doc::RulerOrigin::Spine) => spine + at,
-                    (Orientation::Vertical, designcraft_doc::RulerOrigin::Spread) => at,
+                    (Orientation::Vertical, designwaraq_doc::RulerOrigin::Page) => page.x0 + at,
+                    (Orientation::Vertical, designwaraq_doc::RulerOrigin::Spine) => spine + at,
+                    (Orientation::Vertical, designwaraq_doc::RulerOrigin::Spread) => at,
                 };
                 Some(Guide {
                     orientation,
@@ -54,8 +54,8 @@ impl<'r> Importer<'r> {
     }
 
     /// The page rectangles of a spread element, in IDML spread coordinates.
-    fn page_rects(&self, spread: &craft_idml::model::Spread) -> Vec<(Rect, craft_idml::model::Page)> {
-        let mut pages: Vec<(Rect, craft_idml::model::Page)> = Vec::new();
+    fn page_rects(&self, spread: &waraq_idml::model::Spread) -> Vec<(Rect, waraq_idml::model::Page)> {
+        let mut pages: Vec<(Rect, waraq_idml::model::Page)> = Vec::new();
         for p in spread.pages() {
             let gb = p.geometric_bounds().unwrap_or([0.0, 0.0, self.settings.page_height, self.settings.page_width]);
             let [t, l, bt, r] = gb;
@@ -70,7 +70,7 @@ impl<'r> Importer<'r> {
     /// A page's margins and columns, and whether they are local (differ from its parent page's).
     fn page_margins(
         &self,
-        p: &craft_idml::model::Page,
+        p: &waraq_idml::model::Page,
         r: &Rect,
         master: bool,
         parent: Option<SpreadId>,
@@ -102,7 +102,7 @@ impl<'r> Importer<'r> {
         (margins, columns, local_margins)
     }
 
-    pub(super) fn spread_from_model(&mut self, model_spread: &craft_idml::model::Spread, id: SpreadId, master: bool) -> Spread {
+    pub(super) fn spread_from_model(&mut self, model_spread: &waraq_idml::model::Spread, id: SpreadId, master: bool) -> Spread {
         let facing = self.settings.facing_pages;
         // Page rectangles in IDML spread coordinates.
         let pages = self.page_rects(model_spread);
@@ -155,7 +155,7 @@ impl<'r> Importer<'r> {
         let overrides: Vec<Vec<String>> = pages.iter().map(|(_, p)| p.override_list().into_iter().map(str::to_string).collect()).collect();
         let mut items = Vec::new();
         for item in model_spread.items() {
-            let item_el = crate::xml::from_craft(item.to_el());
+            let item_el = crate::xml::from_waraq(item.to_el());
             if let Some(it) = self.item(&item_el, shift) {
                 items.push(Arc::new(it));
             }

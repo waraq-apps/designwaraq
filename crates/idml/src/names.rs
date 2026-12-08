@@ -1,12 +1,12 @@
-//! Name and enumeration mappings between the DesignCraft model and IDML.
+//! Name and enumeration mappings between the DesignWaraq model and IDML.
 
-use designcraft_color::BlendMode;
-use designcraft_doc::{
+use designwaraq_color::BlendMode;
+use designwaraq_doc::{
     Align, Arrowhead, AutoSize, Cap, Capitalization, ClippingKind, ContourType, FirstBaseline, Join, Leading, NumberStyle, Position, StartParagraph,
     StrokeAlign, StrokeType, TabAlign, VerticalJustification, WrapMode, WrapSide,
 };
-use designcraft_geom::Unit;
-use designcraft_geom::corners::CornerShape;
+use designwaraq_geom::Unit;
+use designwaraq_geom::corners::CornerShape;
 
 /// `%` → `%25`, `:` → `%3a` (IDML Self-id escaping).
 const ANCHORS: [&str; 9] = [
@@ -21,8 +21,8 @@ const ANCHORS: [&str; 9] = [
     "BottomRightAnchor",
 ];
 
-pub fn anchor_rel_out(r: designcraft_doc::anchored::AnchorRelative, vertical: bool) -> &'static str {
-    use designcraft_doc::anchored::AnchorRelative as R;
+pub fn anchor_rel_out(r: designwaraq_doc::anchored::AnchorRelative, vertical: bool) -> &'static str {
+    use designwaraq_doc::anchored::AnchorRelative as R;
     match r {
         R::Anchor if vertical => "LineBaseline",
         R::Anchor => "AnchorLocation",
@@ -33,8 +33,8 @@ pub fn anchor_rel_out(r: designcraft_doc::anchored::AnchorRelative, vertical: bo
     }
 }
 
-pub fn anchor_rel_in(s: &str) -> designcraft_doc::anchored::AnchorRelative {
-    use designcraft_doc::anchored::AnchorRelative as R;
+pub fn anchor_rel_in(s: &str) -> designwaraq_doc::anchored::AnchorRelative {
+    use designwaraq_doc::anchored::AnchorRelative as R;
     match s {
         "TextFrame" => R::TextFrame,
         "ColumnEdge" => R::ColumnEdge,
@@ -45,8 +45,8 @@ pub fn anchor_rel_in(s: &str) -> designcraft_doc::anchored::AnchorRelative {
 }
 
 /// `PDFAttribute` `PDFCrop` for a placed PDF's crop choice.
-pub fn pdf_crop_out(c: designcraft_doc::PdfCrop) -> &'static str {
-    use designcraft_doc::PdfCrop as C;
+pub fn pdf_crop_out(c: designwaraq_doc::PdfCrop) -> &'static str {
+    use designwaraq_doc::PdfCrop as C;
     match c {
         C::Crop => "CropPDF",
         C::Art => "CropArt",
@@ -59,8 +59,8 @@ pub fn pdf_crop_out(c: designcraft_doc::PdfCrop) -> &'static str {
 }
 
 /// A placed PDF's crop choice from `PDFCrop` (the crop box when unknown).
-pub fn pdf_crop_in(s: &str) -> designcraft_doc::PdfCrop {
-    use designcraft_doc::PdfCrop as C;
+pub fn pdf_crop_in(s: &str) -> designwaraq_doc::PdfCrop {
+    use designwaraq_doc::PdfCrop as C;
     C::ALL.into_iter().find(|c| pdf_crop_out(*c) == s).unwrap_or(C::Crop)
 }
 
@@ -72,8 +72,8 @@ pub fn anchor_in(s: &str) -> u8 {
     ANCHORS.iter().position(|a| *a == s).unwrap_or(4) as u8
 }
 
-pub fn fitting_out(f: designcraft_doc::Fitting) -> &'static str {
-    use designcraft_doc::Fitting as F;
+pub fn fitting_out(f: designwaraq_doc::Fitting) -> &'static str {
+    use designwaraq_doc::Fitting as F;
     match f {
         F::None => "None",
         F::FillProportionally => "FillProportionally",
@@ -83,8 +83,8 @@ pub fn fitting_out(f: designcraft_doc::Fitting) -> &'static str {
     }
 }
 
-pub fn fitting_in(s: &str) -> designcraft_doc::Fitting {
-    use designcraft_doc::Fitting as F;
+pub fn fitting_in(s: &str) -> designwaraq_doc::Fitting {
+    use designwaraq_doc::Fitting as F;
     match s {
         "FillProportionally" => F::FillProportionally,
         "Proportionally" => F::FitProportionally,
@@ -94,8 +94,8 @@ pub fn fitting_in(s: &str) -> designcraft_doc::Fitting {
     }
 }
 
-pub fn liquid_rule_out(rule: designcraft_doc::LiquidRule) -> &'static str {
-    use designcraft_doc::LiquidRule as R;
+pub fn liquid_rule_out(rule: designwaraq_doc::LiquidRule) -> &'static str {
+    use designwaraq_doc::LiquidRule as R;
     match rule {
         R::Off => "Off",
         R::Scale => "Scale",
@@ -106,8 +106,8 @@ pub fn liquid_rule_out(rule: designcraft_doc::LiquidRule) -> &'static str {
     }
 }
 
-pub fn liquid_rule_in(s: &str) -> designcraft_doc::LiquidRule {
-    use designcraft_doc::LiquidRule as R;
+pub fn liquid_rule_in(s: &str) -> designwaraq_doc::LiquidRule {
+    use designwaraq_doc::LiquidRule as R;
     match s {
         "Off" => R::Off,
         "Scale" => R::Scale,
@@ -120,10 +120,10 @@ pub fn liquid_rule_in(s: &str) -> designcraft_doc::LiquidRule {
 }
 
 pub fn escape_id(s: &str) -> String {
-    craft_idml::value::escape_id(s)
+    waraq_idml::value::escape_id(s)
 }
 pub fn unescape_id(s: &str) -> String {
-    craft_idml::value::unescape_id(s)
+    waraq_idml::value::unescape_id(s)
 }
 
 /// An `AppliedFont` value → font family. InDesign can write the family with its `$ID/` prefix
@@ -147,15 +147,15 @@ pub const OBJECT_BUILTINS: &[(&str, &str)] =
 /// Our style name → IDML `Name` (groups: `A/B` → `A:B`; a literal `:` or `\` is escaped as `\:`
 /// or `\\`, so it is not read back as a group separator).
 pub fn style_name_out(builtins: &[(&str, &str)], name: &str) -> String {
-    craft_idml::value::style_name_out(builtins, name)
+    waraq_idml::value::style_name_out(builtins, name)
 }
 /// IDML `Name` → our style name.
 pub fn style_name_in(builtins: &[(&str, &str)], name: &str) -> String {
-    craft_idml::value::style_name_in(builtins, name)
+    waraq_idml::value::style_name_in(builtins, name)
 }
 /// `ParagraphStyle/…` Self id for one of our names.
 pub fn style_self(kind: &str, builtins: &[(&str, &str)], name: &str) -> String {
-    craft_idml::value::style_self(kind, builtins, name)
+    waraq_idml::value::style_self(kind, builtins, name)
 }
 
 pub fn align_out(a: Align) -> &'static str {
@@ -384,60 +384,60 @@ pub fn arrow_in(s: &str) -> Arrowhead {
     .unwrap_or(Arrowhead::None)
 }
 
-pub fn box_width_out(w: designcraft_doc::BoxWidth) -> &'static str {
+pub fn box_width_out(w: designwaraq_doc::BoxWidth) -> &'static str {
     match w {
-        designcraft_doc::BoxWidth::Column => "ColumnWidth",
-        designcraft_doc::BoxWidth::Text => "TextWidth",
+        designwaraq_doc::BoxWidth::Column => "ColumnWidth",
+        designwaraq_doc::BoxWidth::Text => "TextWidth",
     }
 }
-pub fn box_width_in(s: &str) -> designcraft_doc::BoxWidth {
-    if s == "TextWidth" { designcraft_doc::BoxWidth::Text } else { designcraft_doc::BoxWidth::Column }
+pub fn box_width_in(s: &str) -> designwaraq_doc::BoxWidth {
+    if s == "TextWidth" { designwaraq_doc::BoxWidth::Text } else { designwaraq_doc::BoxWidth::Column }
 }
 
-pub fn box_top_out(t: designcraft_doc::BoxTop) -> &'static str {
+pub fn box_top_out(t: designwaraq_doc::BoxTop) -> &'static str {
     match t {
-        designcraft_doc::BoxTop::Ascent => "AscentTopOrigin",
-        designcraft_doc::BoxTop::Baseline => "BaselineTopOrigin",
-        designcraft_doc::BoxTop::EmBox => "EmBoxTopOrigin",
-        designcraft_doc::BoxTop::Leading => "LeadingTopOrigin",
+        designwaraq_doc::BoxTop::Ascent => "AscentTopOrigin",
+        designwaraq_doc::BoxTop::Baseline => "BaselineTopOrigin",
+        designwaraq_doc::BoxTop::EmBox => "EmBoxTopOrigin",
+        designwaraq_doc::BoxTop::Leading => "LeadingTopOrigin",
     }
 }
-pub fn box_top_in(s: &str) -> designcraft_doc::BoxTop {
+pub fn box_top_in(s: &str) -> designwaraq_doc::BoxTop {
     match s {
-        "BaselineTopOrigin" => designcraft_doc::BoxTop::Baseline,
-        "EmBoxTopOrigin" => designcraft_doc::BoxTop::EmBox,
-        "LeadingTopOrigin" => designcraft_doc::BoxTop::Leading,
-        _ => designcraft_doc::BoxTop::Ascent,
+        "BaselineTopOrigin" => designwaraq_doc::BoxTop::Baseline,
+        "EmBoxTopOrigin" => designwaraq_doc::BoxTop::EmBox,
+        "LeadingTopOrigin" => designwaraq_doc::BoxTop::Leading,
+        _ => designwaraq_doc::BoxTop::Ascent,
     }
 }
 
-pub fn box_bottom_out(b: designcraft_doc::BoxBottom) -> &'static str {
+pub fn box_bottom_out(b: designwaraq_doc::BoxBottom) -> &'static str {
     match b {
-        designcraft_doc::BoxBottom::Descent => "DescentBottomOrigin",
-        designcraft_doc::BoxBottom::Baseline => "BaselineBottomOrigin",
-        designcraft_doc::BoxBottom::EmBox => "EmBoxBottomOrigin",
+        designwaraq_doc::BoxBottom::Descent => "DescentBottomOrigin",
+        designwaraq_doc::BoxBottom::Baseline => "BaselineBottomOrigin",
+        designwaraq_doc::BoxBottom::EmBox => "EmBoxBottomOrigin",
     }
 }
-pub fn box_bottom_in(s: &str) -> designcraft_doc::BoxBottom {
+pub fn box_bottom_in(s: &str) -> designwaraq_doc::BoxBottom {
     match s {
-        "BaselineBottomOrigin" => designcraft_doc::BoxBottom::Baseline,
-        "EmBoxBottomOrigin" => designcraft_doc::BoxBottom::EmBox,
-        _ => designcraft_doc::BoxBottom::Descent,
+        "BaselineBottomOrigin" => designwaraq_doc::BoxBottom::Baseline,
+        "EmBoxBottomOrigin" => designwaraq_doc::BoxBottom::EmBox,
+        _ => designwaraq_doc::BoxBottom::Descent,
     }
 }
 
-pub fn list_align_out(a: designcraft_doc::ListAlign) -> &'static str {
+pub fn list_align_out(a: designwaraq_doc::ListAlign) -> &'static str {
     match a {
-        designcraft_doc::ListAlign::Left => "LeftAlign",
-        designcraft_doc::ListAlign::Center => "CenterAlign",
-        designcraft_doc::ListAlign::Right => "RightAlign",
+        designwaraq_doc::ListAlign::Left => "LeftAlign",
+        designwaraq_doc::ListAlign::Center => "CenterAlign",
+        designwaraq_doc::ListAlign::Right => "RightAlign",
     }
 }
-pub fn list_align_in(s: &str) -> designcraft_doc::ListAlign {
+pub fn list_align_in(s: &str) -> designwaraq_doc::ListAlign {
     match s {
-        "CenterAlign" => designcraft_doc::ListAlign::Center,
-        "RightAlign" => designcraft_doc::ListAlign::Right,
-        _ => designcraft_doc::ListAlign::Left,
+        "CenterAlign" => designwaraq_doc::ListAlign::Center,
+        "RightAlign" => designwaraq_doc::ListAlign::Right,
+        _ => designwaraq_doc::ListAlign::Left,
     }
 }
 
@@ -632,7 +632,7 @@ pub fn number_style_in(s: &str) -> NumberStyle {
     }
 }
 
-/// IDML `MeasurementUnits` of a unit. Q is `Q`; `U` is a different unit, which DesignCraft
+/// IDML `MeasurementUnits` of a unit. Q is `Q`; `U` is a different unit, which DesignWaraq
 /// doesn't have.
 pub fn unit_out(u: Unit) -> &'static str {
     match u {
@@ -649,7 +649,7 @@ pub fn unit_out(u: Unit) -> &'static str {
         Unit::Ha => "Ha",
     }
 }
-/// The unit an IDML `MeasurementUnits` value names, if DesignCraft has it (not `U`, `Bai`,
+/// The unit an IDML `MeasurementUnits` value names, if DesignWaraq has it (not `U`, `Bai`,
 /// `Mils`, `AmericanPoints` or `Custom`).
 pub fn unit_in(s: &str) -> Option<Unit> {
     Unit::ALL.into_iter().find(|u| unit_out(*u) == s)
@@ -657,10 +657,10 @@ pub fn unit_in(s: &str) -> Option<Unit> {
 
 /// IDML layer colour enumeration names for our layer colour table.
 pub fn layer_color_out(c: [u8; 3]) -> Option<String> {
-    designcraft_doc::LAYER_COLORS.iter().find(|(_, v)| *v == c).map(|(n, _)| n.replace(' ', ""))
+    designwaraq_doc::LAYER_COLORS.iter().find(|(_, v)| *v == c).map(|(n, _)| n.replace(' ', ""))
 }
 pub fn layer_color_in(s: &str) -> Option<[u8; 3]> {
-    designcraft_doc::LAYER_COLORS.iter().find(|(n, _)| n.replace(' ', "") == s).map(|(_, v)| *v)
+    designwaraq_doc::LAYER_COLORS.iter().find(|(n, _)| n.replace(' ', "") == s).map(|(_, v)| *v)
 }
 
 /// Format a number compactly (no trailing zeros, no `-0`).
@@ -726,17 +726,17 @@ pub fn note_style_in(s: &str) -> NumberStyle {
         s => number_style_in(s),
     }
 }
-pub const NOTE_RESTART: [(designcraft_doc::notes::NoteRestart, &str); 4] = [
-    (designcraft_doc::notes::NoteRestart::Never, "DontRestart"),
-    (designcraft_doc::notes::NoteRestart::Page, "PageRestart"),
-    (designcraft_doc::notes::NoteRestart::Spread, "SpreadRestart"),
-    (designcraft_doc::notes::NoteRestart::Section, "SectionRestart"),
+pub const NOTE_RESTART: [(designwaraq_doc::notes::NoteRestart, &str); 4] = [
+    (designwaraq_doc::notes::NoteRestart::Never, "DontRestart"),
+    (designwaraq_doc::notes::NoteRestart::Page, "PageRestart"),
+    (designwaraq_doc::notes::NoteRestart::Spread, "SpreadRestart"),
+    (designwaraq_doc::notes::NoteRestart::Section, "SectionRestart"),
 ];
-pub const NOTE_AFFIX: [(designcraft_doc::notes::AffixIn, &str); 4] = [
-    (designcraft_doc::notes::AffixIn::None, "NoPrefixSuffix"),
-    (designcraft_doc::notes::AffixIn::Reference, "PrefixSuffixReference"),
-    (designcraft_doc::notes::AffixIn::Text, "PrefixSuffixMarker"),
-    (designcraft_doc::notes::AffixIn::Both, "PrefixSuffixBoth"),
+pub const NOTE_AFFIX: [(designwaraq_doc::notes::AffixIn, &str); 4] = [
+    (designwaraq_doc::notes::AffixIn::None, "NoPrefixSuffix"),
+    (designwaraq_doc::notes::AffixIn::Reference, "PrefixSuffixReference"),
+    (designwaraq_doc::notes::AffixIn::Text, "PrefixSuffixMarker"),
+    (designwaraq_doc::notes::AffixIn::Both, "PrefixSuffixBoth"),
 ];
 pub fn note_marker_out(p: Position) -> &'static str {
     match p {
@@ -754,8 +754,8 @@ pub fn note_marker_in(s: &str) -> Position {
 }
 
 /// Nested-style delimiter → (property type, value).
-pub fn nested_until_out(u: &designcraft_doc::NestedUntil) -> (&'static str, String) {
-    use designcraft_doc::NestedUntil as N;
+pub fn nested_until_out(u: &designwaraq_doc::NestedUntil) -> (&'static str, String) {
+    use designwaraq_doc::NestedUntil as N;
     let e = |v: &str| ("enumeration", v.to_string());
     match u {
         N::Sentences => e("Sentence"),
@@ -772,8 +772,8 @@ pub fn nested_until_out(u: &designcraft_doc::NestedUntil) -> (&'static str, Stri
     }
 }
 
-pub fn nested_until_in(ty: &str, v: &str) -> designcraft_doc::NestedUntil {
-    use designcraft_doc::NestedUntil as N;
+pub fn nested_until_in(ty: &str, v: &str) -> designwaraq_doc::NestedUntil {
+    use designwaraq_doc::NestedUntil as N;
     if ty == "string" {
         return N::Chars(v.to_string());
     }
@@ -791,26 +791,26 @@ pub fn nested_until_in(ty: &str, v: &str) -> designcraft_doc::NestedUntil {
     }
 }
 
-pub fn path_align_out(a: designcraft_doc::PathAlign) -> &'static str {
+pub fn path_align_out(a: designwaraq_doc::PathAlign) -> &'static str {
     match a {
-        designcraft_doc::PathAlign::Baseline => "BaselineAlignment",
-        designcraft_doc::PathAlign::Ascender => "AscenderAlignment",
-        designcraft_doc::PathAlign::Descender => "DescenderAlignment",
-        designcraft_doc::PathAlign::Center => "CenterAlignment",
+        designwaraq_doc::PathAlign::Baseline => "BaselineAlignment",
+        designwaraq_doc::PathAlign::Ascender => "AscenderAlignment",
+        designwaraq_doc::PathAlign::Descender => "DescenderAlignment",
+        designwaraq_doc::PathAlign::Center => "CenterAlignment",
     }
 }
 
-pub fn path_align_in(v: &str) -> designcraft_doc::PathAlign {
+pub fn path_align_in(v: &str) -> designwaraq_doc::PathAlign {
     match v {
-        "AscenderAlignment" => designcraft_doc::PathAlign::Ascender,
-        "DescenderAlignment" => designcraft_doc::PathAlign::Descender,
-        "CenterAlignment" => designcraft_doc::PathAlign::Center,
-        _ => designcraft_doc::PathAlign::Baseline,
+        "AscenderAlignment" => designwaraq_doc::PathAlign::Ascender,
+        "DescenderAlignment" => designwaraq_doc::PathAlign::Descender,
+        "CenterAlignment" => designwaraq_doc::PathAlign::Center,
+        _ => designwaraq_doc::PathAlign::Baseline,
     }
 }
 
-pub fn digits_out(d: designcraft_doc::Digits) -> &'static str {
-    use designcraft_doc::Digits;
+pub fn digits_out(d: designwaraq_doc::Digits) -> &'static str {
+    use designwaraq_doc::Digits;
     match d {
         Digits::Default => "DefaultDigits",
         Digits::Arabic => "ArabicDigits",
@@ -819,18 +819,18 @@ pub fn digits_out(d: designcraft_doc::Digits) -> &'static str {
         Digits::Native => "NativeDigits",
     }
 }
-pub fn digits_in(s: &str) -> Option<designcraft_doc::Digits> {
-    use designcraft_doc::Digits;
+pub fn digits_in(s: &str) -> Option<designwaraq_doc::Digits> {
+    use designwaraq_doc::Digits;
     [Digits::Default, Digits::Arabic, Digits::Hindi, Digits::Farsi, Digits::Native].into_iter().find(|d| digits_out(*d) == s)
 }
 
 /// A TOC separator in IDML's special-character notation.
 pub fn toc_separator_out(s: &str) -> String {
-    designcraft_doc::story::toc_separator_notation(s)
+    designwaraq_doc::story::toc_separator_notation(s)
 }
 /// IDML may prefix a separator with its localized-string marker.
 pub fn toc_separator_in(s: &str) -> String {
-    designcraft_doc::story::toc_separator_text(s.strip_prefix("$ID/").unwrap_or(s))
+    designwaraq_doc::story::toc_separator_text(s.strip_prefix("$ID/").unwrap_or(s))
 }
 
 #[cfg(test)]

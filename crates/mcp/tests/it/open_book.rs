@@ -1,8 +1,8 @@
 //! Headless `open_document` opens a book file as a book, as the app's File › Open and its control
 //! channel's `app.open` do (#3643).
 
-use designcraft_engine::Session;
-use designcraft_mcp::{Headless, Server};
+use designwaraq_engine::Session;
+use designwaraq_mcp::{Headless, Server};
 use serde_json::{Value, json};
 
 fn call(server: &mut Server, name: &str, args: Value) -> (bool, String) {
@@ -21,15 +21,15 @@ fn open_document_opens_a_book_file_as_a_book() {
     let p = |n: &str| dir.join(n).to_string_lossy().into_owned();
     let mut s = Session::new();
     s.execute("file.new", &json!({"pages": 2})).unwrap();
-    s.execute("file.saveAs", &json!({"path": p("a.designcraft")})).unwrap();
+    s.execute("file.saveAs", &json!({"path": p("a.designwaraq")})).unwrap();
     s.execute("book.new", &json!({"path": p("book.dcbook")})).unwrap();
-    s.execute("book.add", &json!({"path": p("a.designcraft")})).unwrap();
+    s.execute("book.add", &json!({"path": p("a.designwaraq")})).unwrap();
 
     let mut server = Server::new(Box::new(Headless::new()));
     let (error, text) = call(&mut server, "open_document", json!({"path": p("book.dcbook")}));
     assert!(!error, "opening the book failed: {text}");
     let (error, text) = call(&mut server, "execute", json!({"command": "book.list", "params": {}}));
     assert!(!error, "no book is open after opening it: {text}");
-    assert!(text.contains("a.designcraft"), "the opened book lists its document: {text}");
+    assert!(text.contains("a.designwaraq"), "the opened book lists its document: {text}");
     std::fs::remove_dir_all(&dir).ok();
 }

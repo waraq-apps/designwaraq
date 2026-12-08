@@ -78,22 +78,22 @@ fn inside(at: egui::Pos2, w: f32, canvas: Rect) -> egui::Pos2 {
 /// The bar's members on the framework: the same grip, controls and More menu, with the same commands.
 mod framework {
     use super::{DesignApp, Rect, Sense, Tokens, Ui, inside, json, panels, vec2, widgets};
-    use craft_ui_widgets::buttons::{Button, IconButton, SplitButton};
-    use craft_ui_widgets::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
-    use craft_ui_widgets::display::{Divider, Picture};
-    use craft_ui_widgets::layout_components::Row;
-    use craft_ui_widgets::list::ThumbAspect;
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::primitives::{FacePaint, IconSpec};
-    use craft_ui_widgets::style::Variant;
-    use craft_ui_widgets::text::{NumberField, NumberPick};
+    use waraq_ui_widgets::buttons::{Button, IconButton, SplitButton};
+    use waraq_ui_widgets::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
+    use waraq_ui_widgets::display::{Divider, Picture};
+    use waraq_ui_widgets::layout_components::Row;
+    use waraq_ui_widgets::list::ThumbAspect;
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::primitives::{FacePaint, IconSpec};
+    use waraq_ui_widgets::style::Variant;
+    use waraq_ui_widgets::text::{NumberField, NumberPick};
 
     /// The bar's artwork: the app's icons, and the three dots of the More menu.
-    #[derive(craft_ui::contract::MemoProps)]
+    #[derive(waraq_ui::contract::MemoProps)]
     struct TabGlyph(&'static str);
 
-    impl craft_ui_widgets::primitives::Glyph for TabGlyph {
-        fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: Rect, color: egui::Color32, _mirrored: bool) {
+    impl waraq_ui_widgets::primitives::Glyph for TabGlyph {
+        fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: Rect, color: egui::Color32, _mirrored: bool) {
             if self.0 == "task-more" {
                 for k in 0..3 {
                     painter.circle_filled(egui::pos2(rect.min.x + 3.0 + k as f32 * 5.0, rect.center().y), 1.8, color);
@@ -113,24 +113,24 @@ mod framework {
     }
 
     /// A button with the app's artwork on it; whether it was clicked.
-    fn icon(ui: &mut Ui, salt: &str, glyph: &'static str, label: &str) -> craft_ui_widgets::buttons::ButtonOutput {
+    fn icon(ui: &mut Ui, salt: &str, glyph: &'static str, label: &str) -> waraq_ui_widgets::buttons::ButtonOutput {
         let face = TabGlyph(glyph);
         IconButton::new(IconSpec::glyph(&face))
             .id_salt(salt.to_owned())
             .label(label.to_owned())
             .tooltip(label.to_owned())
-            .size(craft_theme::ControlSize::Sm)
+            .size(waraq_theme::ControlSize::Sm)
             .show(ui)
     }
 
     /// A swatch button (its chip) and the menu of the document's swatches it opens: the swatch picked.
-    fn swatch_menu(ui: &mut Ui, salt: &str, label: &str, tip: &str, doc: &designcraft_doc::Document, current: &str, stroke: bool) -> Option<String> {
+    fn swatch_menu(ui: &mut Ui, salt: &str, label: &str, tip: &str, doc: &designwaraq_doc::Document, current: &str, stroke: bool) -> Option<String> {
         let (col, grad) = widgets::swatch_colors(doc, current, 1.0);
         let inner = egui::Color32::from_gray(20);
         let opener = Button::new(label.to_owned())
             .painted(" ".to_owned())
             .id_salt(format!("{salt}_button"))
-            .size(craft_theme::ControlSize::Sm)
+            .size(waraq_theme::ControlSize::Sm)
             .tooltip(tip.to_owned())
             .variant(Variant::GHOST)
             .picture(
@@ -239,7 +239,7 @@ mod framework {
             let out = SplitButton::new(tr("Fit Text"), &entries)
                 .icon(IconSpec::glyph(&face))
                 .id_salt("task_bar_fit_text")
-                .size(craft_theme::ControlSize::Sm)
+                .size(waraq_theme::ControlSize::Sm)
                 .tooltip(tr("Fit frame height to text"))
                 .show(ui);
             if out.response.clicked() {
@@ -263,7 +263,7 @@ mod framework {
         let presets: Vec<Entry<NumberPick>> = SIZES.iter().map(|v| Entry::new(NumberPick::Number(*v), format!("{v}"))).collect();
         let out = NumberField::new(size_label.clone(), Bind::given(c["size"].as_f64()))
             .id_salt("task_bar_size")
-            .size(craft_theme::ControlSize::Sm)
+            .size(waraq_theme::ControlSize::Sm)
             .unit("pt".to_owned())
             .range(0.1..=1296.0)
             .step(1.0)
@@ -335,7 +335,7 @@ mod framework {
         let presets: Vec<Entry<NumberPick>> = WEIGHTS.iter().map(|v| Entry::new(NumberPick::Number(*v), format!("{v}"))).collect();
         let out = NumberField::new(tr("Stroke Weight"), Bind::given(Some(i.stroke_weight)))
             .id_salt("task_bar_stroke_weight")
-            .size(craft_theme::ControlSize::Sm)
+            .size(waraq_theme::ControlSize::Sm)
             .unit("pt".to_owned())
             .range(0.0..=800.0)
             .step(1.0)
@@ -351,7 +351,7 @@ mod framework {
                 asks.push(Ask::Run(cmd, json!({})));
             }
         }
-        if i.count > 1 && Button::new(tr("Group")).id_salt("task_bar_group").size(craft_theme::ControlSize::Sm).show(ui).clicked() {
+        if i.count > 1 && Button::new(tr("Group")).id_salt("task_bar_group").size(waraq_theme::ControlSize::Sm).show(ui).clicked() {
             asks.push(Ask::Run("object.group", json!({})));
         }
     }
@@ -368,7 +368,7 @@ mod tests {
 
     /// A selected frame, with the task bar under it.
     fn window() -> (Harness<'static, Window>, u64) {
-        let app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let mut h = test_window::open(app, vec2(1440.0, 900.0));
         let app = &mut h.state_mut().app;
         let id = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "Hello"})).unwrap()["id"].as_u64().unwrap();
@@ -405,7 +405,7 @@ mod tests {
 
     #[test]
     fn pinning_is_a_command() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let run = |app: &mut crate::DesignApp, id: &str, p| crate::menus::run_ui(app, id, &p).unwrap();
         assert!(run(&mut app, "window.taskBarPin", json!({})).is_err(), "nowhere to pin a bar that isn't showing");
         assert!(run(&mut app, "window.taskBarPin", json!({"at": [1, "x"]})).is_err());

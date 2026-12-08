@@ -81,27 +81,27 @@ pub fn tr<'a>(lang: &str, s: &'a str) -> &'a str {
     if text.trim().is_empty() { s } else { text }
 }
 
-include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
+include!(concat!(env!("OUT_DIR"), "/waraq_i18n.rs"));
 
-/// Effective Swedish catalog combining optional `craft-i18n` catalogs (`CRAFT_I18N_DIR`) with
+/// Effective Swedish catalog combining optional `waraq-i18n` catalogs (`WARAQ_I18N_DIR`) with
 /// the app-local Swedish tables:
-/// 1. DesignCraft's canonical Swedish rows (`locales/sv/designcraft.tsv`),
-/// 2. App-local `sv::TABLE` / `sv::CONTEXT` (keeping DesignCraft-specific wording over generic
+/// 1. DesignWaraq's canonical Swedish rows (`locales/sv/designwaraq.tsv`),
+/// 2. App-local `sv::TABLE` / `sv::CONTEXT` (keeping DesignWaraq-specific wording over generic
 ///    shared rows until full cutover),
-/// 3. Shared Craft Swedish rows (`locales/sv/common.tsv`).
+/// 3. Shared Waraq Swedish rows (`locales/sv/common.tsv`).
 struct SwedishCatalog {
-    app: Option<(craft_i18n::I18n, craft_i18n::Lang)>,
+    app: Option<(waraq_i18n::I18n, waraq_i18n::Lang)>,
     local: HashMap<&'static str, &'static str>,
-    shared: Option<(craft_i18n::I18n, craft_i18n::Lang)>,
+    shared: Option<(waraq_i18n::I18n, waraq_i18n::Lang)>,
 }
 
 impl SwedishCatalog {
-    fn new(app_embedded: &'static craft_i18n::Embedded, shared_embedded: &'static craft_i18n::Embedded) -> Self {
-        let load = |embedded: &'static craft_i18n::Embedded| -> Option<(craft_i18n::I18n, craft_i18n::Lang)> {
+    fn new(app_embedded: &'static waraq_i18n::Embedded, shared_embedded: &'static waraq_i18n::Embedded) -> Self {
+        let load = |embedded: &'static waraq_i18n::Embedded| -> Option<(waraq_i18n::I18n, waraq_i18n::Lang)> {
             if embedded.is_empty() {
                 return None;
             }
-            let (i18n, problems) = craft_i18n::I18n::new(embedded, &["sv"]);
+            let (i18n, problems) = waraq_i18n::I18n::new(embedded, &["sv"]);
             for problem in problems {
                 log::warn!("interface catalogs: {problem}");
             }
@@ -164,7 +164,7 @@ impl SwedishCatalog {
 
 fn swedish_catalog() -> &'static SwedishCatalog {
     static SWEDISH: OnceLock<SwedishCatalog> = OnceLock::new();
-    SWEDISH.get_or_init(|| SwedishCatalog::new(CRAFT_I18N_SV_APP, CRAFT_I18N_SV_SHARED))
+    SWEDISH.get_or_init(|| SwedishCatalog::new(WARAQ_I18N_SV_APP, WARAQ_I18N_SV_SHARED))
 }
 
 /// Looks up a label in lazily cached language tables, using the shared table where supported.
@@ -279,7 +279,7 @@ pub(crate) fn russian_catalog() -> Vec<&'static str> {
     ru::TABLE.iter().map(|(_, text)| *text).chain(ru::CONTEXT.iter().map(|(_, _, text)| *text)).collect()
 }
 
-/// Whether the effective Swedish catalog (shared `craft-i18n` + app-local fallback) has an entry
+/// Whether the effective Swedish catalog (shared `waraq-i18n` + app-local fallback) has an entry
 /// for `s` (many Swedish labels read like the English ones).
 #[cfg(test)]
 pub(crate) fn swedish_has(s: &str) -> bool {
@@ -335,7 +335,7 @@ pub fn count_label(lang: &str, noun: &str, count: usize) -> String {
 /// Localize reserved built-in style names only; user-defined names are document data.
 pub fn style_name<'a>(lang: &str, name: &'a str) -> &'a str {
     match name {
-        designcraft_doc::NO_PARA_STYLE | designcraft_doc::BASIC_PARAGRAPH | designcraft_doc::NO_CHAR_STYLE => tr(lang, name),
+        designwaraq_doc::NO_PARA_STYLE | designwaraq_doc::BASIC_PARAGRAPH | designwaraq_doc::NO_CHAR_STYLE => tr(lang, name),
         _ => name,
     }
 }
@@ -393,19 +393,19 @@ mod swedish_tests {
     }
 
     #[test]
-    fn swedish_effective_catalog_reads_craft_i18n_and_keeps_local_and_english_fallbacks() {
+    fn swedish_effective_catalog_reads_waraq_i18n_and_keeps_local_and_english_fallbacks() {
         const APP_TSV: &str = "\tAdjust Layout…\tAnpassa layout…\n\tFile\tArkiv (app)\nmenu\tColumns\tKolumner (app)\n";
         const SHARED_TSV: &str = "\tType\tTyp\n\tShared Only Label\tDelad etikett\nmenu\tShared Context\tDelad kontext\n";
         static APP_EMBEDDED: &[(&str, &str, &str)] = &[("sv", "", APP_TSV)];
         static SHARED_EMBEDDED: &[(&str, &str, &str)] = &[("sv", SHARED_TSV, "")];
 
         let catalog = SwedishCatalog::new(APP_EMBEDDED, SHARED_EMBEDDED);
-        // App-catalog-only row from craft-i18n is found by both lookup and `has`.
+        // App-catalog-only row from waraq-i18n is found by both lookup and `has`.
         assert_eq!(catalog.get("Adjust Layout…"), Some("Anpassa layout…"));
         assert!(catalog.has("Adjust Layout…"));
-        // DesignCraft's craft-i18n app row wins over the app-local table.
+        // DesignWaraq's waraq-i18n app row wins over the app-local table.
         assert_eq!(catalog.get("File"), Some("Arkiv (app)"));
-        // App-local DesignCraft wording beats a conflicting generic shared `common.tsv` row.
+        // App-local DesignWaraq wording beats a conflicting generic shared `common.tsv` row.
         assert_eq!(catalog.get("Type"), Some("Text"));
         assert!(catalog.has("Type"));
         // Keys absent from both app catalog and local table fall back to shared `common.tsv`.

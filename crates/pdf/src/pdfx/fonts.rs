@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use craft_pdf::syntax::content::UntypedIter;
-use craft_pdf::syntax::object::{Array, Dict, Name, Object, ObjectIdentifier, Stream};
-use craft_pdf::syntax::page::Resources;
+use waraq_pdf::syntax::content::UntypedIter;
+use waraq_pdf::syntax::object::{Array, Dict, Name, Object, ObjectIdentifier, Stream};
+use waraq_pdf::syntax::page::Resources;
 
 use super::MAX_DEPTH;
 
@@ -14,7 +14,7 @@ const LIMIT_WARNING: &str = "font scan operation limit reached: PDF/X-4 font emb
 const DEPTH_WARNING: &str = "font scan nesting depth limit reached: PDF/X-4 font embedding checks are incomplete";
 
 pub(super) fn unembedded_fonts(pdf: &[u8]) -> Vec<String> {
-    let Ok(file) = craft_pdf::syntax::Pdf::new(pdf.to_vec()) else { return Vec::new() };
+    let Ok(file) = waraq_pdf::syntax::Pdf::new(pdf.to_vec()) else { return Vec::new() };
     let mut found: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     let mut scan = FontScan::default();
     for (i, page) in file.pages().iter().enumerate() {

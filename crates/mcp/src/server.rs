@@ -1,10 +1,10 @@
 //! JSON-RPC 2.0 framing and the MCP lifecycle / tools / resources methods, backed by
-//! `craft-mcp-server`.
+//! `waraq-mcp-server`.
 
 use std::io::{BufRead, Read, Write};
 
-pub use craft_mcp_server::PROTOCOL_VERSION;
-use craft_mcp_server::{Contents, Incoming, Info, Options, Tools};
+pub use waraq_mcp_server::PROTOCOL_VERSION;
+use waraq_mcp_server::{Contents, Incoming, Info, Options, Tools};
 use serde_json::{Value, json};
 
 use crate::backend::Backend;
@@ -52,20 +52,20 @@ execute type.char / style.paragraph.apply → render_page to look at the result.
 (ids, bounds), stories (overset) and styles. place_image puts a picture on the page.";
 
 /// Resource URIs.
-pub const DOC_URI: &str = "designcraft://document";
-pub const COMMANDS_URI: &str = "designcraft://commands";
+pub const DOC_URI: &str = "designwaraq://document";
+pub const COMMANDS_URI: &str = "designwaraq://commands";
 
-struct DesignCraftTools {
+struct DesignWaraqTools {
     backend: Box<dyn Backend>,
 }
 
-impl Tools for DesignCraftTools {
+impl Tools for DesignWaraqTools {
     fn instructions(&self) -> String {
         format!(
             "{INSTRUCTIONS} Backend: {}. Links: {} (website), {} (source). The `app.links` command returns these links.",
             self.backend.describe(),
-            designcraft_engine::links::WEBSITE,
-            designcraft_engine::links::GITHUB
+            designwaraq_engine::links::WEBSITE,
+            designwaraq_engine::links::GITHUB
         )
     }
 
@@ -99,14 +99,14 @@ impl Tools for DesignCraftTools {
 }
 
 /// An MCP server bound to one backend.
-pub struct Server(craft_mcp_server::Server<DesignCraftTools>);
+pub struct Server(waraq_mcp_server::Server<DesignWaraqTools>);
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        let info = Info { name: "designcraft", title: "DesignWaraq", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
+        let info = Info { name: "designwaraq", title: "DesignWaraq", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
         let options =
-            Options { website_url: Some(designcraft_engine::links::WEBSITE.to_string()), tool_errors_as_results: true, strict_request_ids: true };
-        Self(craft_mcp_server::Server::new(info, DesignCraftTools { backend }).with_options(options))
+            Options { website_url: Some(designwaraq_engine::links::WEBSITE.to_string()), tool_errors_as_results: true, strict_request_ids: true };
+        Self(waraq_mcp_server::Server::new(info, DesignWaraqTools { backend }).with_options(options))
     }
 
     pub fn backend(&mut self) -> &mut dyn Backend {
@@ -122,8 +122,8 @@ impl Server {
     /// the protocol stream).
     pub fn serve(&mut self, input: impl BufRead, mut output: impl Write) -> std::io::Result<()> {
         let mut input = CountedInput { inner: input, consumed: 0 };
-        while let Some(incoming) = craft_mcp_server::read_message(&mut input, MAX_LINE_BYTES)? {
-            // The shared limit excludes LF; DesignCraft's historical limit includes it.
+        while let Some(incoming) = waraq_mcp_server::read_message(&mut input, MAX_LINE_BYTES)? {
+            // The shared limit excludes LF; DesignWaraq's historical limit includes it.
             let incoming = if input.consumed > MAX_LINE_BYTES {
                 Incoming::Refused(json!({"jsonrpc":"2.0", "id":null, "error":{"code":-32600,"message":"request line is too long"}}).to_string())
             } else {
@@ -202,7 +202,7 @@ fn check_arguments(name: &str, args: &Value) -> Result<(), String> {
     }
     let command = |step: &Value| -> Result<(), String> {
         match (step.get("command").and_then(Value::as_str), step.get("params")) {
-            (Some(id), Some(params)) => designcraft_engine::check_params(id, params).map_err(|e| e.to_string()),
+            (Some(id), Some(params)) => designwaraq_engine::check_params(id, params).map_err(|e| e.to_string()),
             _ => Ok(()),
         }
     };
@@ -212,7 +212,7 @@ fn check_arguments(name: &str, args: &Value) -> Result<(), String> {
             let steps = match (arguments.get("commands").and_then(Value::as_array), arguments.get("script").and_then(Value::as_str)) {
                 (Some(steps), _) => steps.clone(),
                 // A script that doesn't parse is the tool's to report.
-                (None, Some(text)) => match designcraft_engine::script::parse(text) {
+                (None, Some(text)) => match designwaraq_engine::script::parse(text) {
                     Ok(steps) => steps.into_iter().map(|s| json!({"command": s.command, "params": s.params})).collect(),
                     Err(_) => return Ok(()),
                 },

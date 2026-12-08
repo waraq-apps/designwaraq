@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use super::{DEPTH_WARNING, FontScan, LIMIT_WARNING, MAX_OPERATIONS, unembedded_fonts};
 use crate::check_pdfx4;
 use crate::pdfx::tests::{place, tiny_pdf_with, x4};
-use designcraft_doc::{Document, build::NewDocument};
+use designwaraq_doc::{Document, build::NewDocument};
 
 fn stream(entries: &str, content: &str) -> String {
     format!("<<{entries}/Length {}>>\nstream\n{content}\nendstream", content.len())
@@ -47,7 +47,7 @@ fn pdf_objects(objects: &[String]) -> Vec<u8> {
 #[test]
 fn nested_form_fanout_is_memoized_and_reports_bottom_font() {
     let bytes = fanout_pdf(16);
-    let pdf = craft_pdf::syntax::Pdf::new(bytes.clone()).unwrap();
+    let pdf = waraq_pdf::syntax::Pdf::new(bytes.clone()).unwrap();
     let page = pdf.pages().first().unwrap();
     let mut scan = FontScan::default();
     let start = Instant::now();

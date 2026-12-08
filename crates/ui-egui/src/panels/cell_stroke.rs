@@ -6,7 +6,7 @@
 //! double-click on a line chooses all outer or all inner lines; a triple-click chooses all lines,
 //! or none when all were chosen.
 
-use designcraft_doc::StrokeType;
+use designwaraq_doc::StrokeType;
 use egui::{Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -191,7 +191,7 @@ fn stroke_type_choice(app: &DesignApp, ui: &mut Ui, id: &str, v: &Value, custom:
 /// The framework's Type select over the stroke attributes `v`: at `at` in a native parent, else in the
 /// flow of a framework form. Returns the `type` payload of a committed pick.
 fn type_select(app: &DesignApp, ui: &mut Ui, id: &str, v: &Value, custom: &[String], lang: &str, at: Option<Rect>) -> Option<Value> {
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
     // Values are serialized type identities, never translated captions or row ordinals.
     // A built-in and a named style may legitimately have the same displayed name.
     let choices: Vec<(String, String, Value)> = TYPES
@@ -213,7 +213,7 @@ fn type_select(app: &DesignApp, ui: &mut Ui, id: &str, v: &Value, custom: &[Stri
         } else {
             let text = st.selection.text?;
             let cell = text.cell?;
-            (text.story, cell.table, designcraft_doc::CellRange::cell(cell.row, cell.col))
+            (text.story, cell.table, designwaraq_doc::CellRange::cell(cell.row, cell.col))
         };
         let grid = st.doc.story(story)?.tables.get(&table)?;
         (range.r0 <= range.r1 && range.c0 <= range.c1 && range.r1 < grid.rows.len() && range.c1 < grid.columns.len())
@@ -235,14 +235,14 @@ fn type_select(app: &DesignApp, ui: &mut Ui, id: &str, v: &Value, custom: &[Stri
     // Ui turns disabled, so the owner changes there and its popup retires with it.
     let enabled = ui.is_enabled();
     let identity = ui.make_persistent_id(("cell-stroke-type", id, owner, target, edges, custom, &current, lang, enabled));
-    let binding = if v["type"].is_null() { craft_behavior::Mixed::Mixed } else { craft_behavior::Mixed::Same(current) };
-    let select = craft_ui_widgets::pickers::Select::new(tr(lang, "Type").to_owned(), Bind::given(binding), &entries)
+    let binding = if v["type"].is_null() { waraq_behavior::Mixed::Mixed } else { waraq_behavior::Mixed::Same(current) };
+    let select = waraq_ui_widgets::pickers::Select::new(tr(lang, "Type").to_owned(), Bind::given(binding), &entries)
         .id(identity)
         .enabled(valid && enabled)
         // An orphan is shown verbatim but is never synthesized as an enabled catalog row.
         .placeholder(type_label(lang, &v["type"]));
     let shown = match at {
-        Some(rect) => select.size(craft_theme::ControlSize::Sm).show_at(ui, rect),
+        Some(rect) => select.size(waraq_theme::ControlSize::Sm).show_at(ui, rect),
         None => select.show(ui),
     };
     shown.events.committed().and_then(|key| choices.iter().find(|(actual, _, _)| actual == key).map(|(_, _, payload)| payload.clone()))
@@ -313,24 +313,24 @@ pub fn panel(app: &mut DesignApp, ui: &mut Ui) {
     }
 }
 
-/// Cell strokes on the craft framework, for the framework dialog forms (Cell Options › Strokes and Fills and
+/// Cell strokes on the waraq framework, for the framework dialog forms (Cell Options › Strokes and Fills and
 /// Diagonal Lines): the edge proxy as a framework component, the stroke fields and the swatch select.
 pub(crate) mod framework {
     use super::{EDGE_NAMES, Edges, PROXY_HELP, ProxyClick, WEIGHTS, lines_in, proxy_click};
     use crate::DesignApp;
     use crate::i18n::tr;
-    use craft_behavior::{HitShape, Metrics, Mixed, NavShape, NumberCodec, PartKey, PartRef, PressPhase, Roving, Sense};
-    use craft_ui_widgets::contract::{
+    use waraq_behavior::{HitShape, Metrics, Mixed, NavShape, NumberCodec, PartKey, PartRef, PressPhase, Roving, Sense};
+    use waraq_ui_widgets::contract::{
         Access, Bind, BindMut, Common, Component, Cx, Edit as _, EditResponse, Entry, Input, MeasureCx, Name, PaintUi, PartsCx, Pointer as _,
         Props as _, Remember as _, Role, SetPosition, Show as _, ShowContainer as _, Styled as _,
     };
-    use craft_ui_widgets::form::{Field, FieldGroup};
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::primitives::{ContentPainterCx, PaintShape, StrokeWidth};
-    use craft_ui_widgets::runtime::env::{Env, Label, UnitKind};
-    use craft_ui_widgets::runtime::focus::{ActivateKeys, KeyUse};
-    use craft_ui_widgets::style::{ComponentStyle, Flags, FocusLook, Stateful, States, StyleColor, StyleCx, SurfaceKind, SurfaceLook};
-    use craft_ui_widgets::text::{NumberField, NumberPick, StepArrows};
+    use waraq_ui_widgets::form::{Field, FieldGroup};
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::primitives::{ContentPainterCx, PaintShape, StrokeWidth};
+    use waraq_ui_widgets::runtime::env::{Env, Label, UnitKind};
+    use waraq_ui_widgets::runtime::focus::{ActivateKeys, KeyUse};
+    use waraq_ui_widgets::style::{ComponentStyle, Flags, FocusLook, Stateful, States, StyleColor, StyleCx, SurfaceKind, SurfaceLook};
+    use waraq_ui_widgets::text::{NumberField, NumberPick, StepArrows};
     use egui::{Rect, Ui, Vec2};
     use serde_json::{Value, json};
 
@@ -381,7 +381,7 @@ pub(crate) mod framework {
     /// [`EDGE_NAMES`] order. The lines are one Tab stop; the arrows move between them and Space includes or excludes
     /// the focused one, as on a check box, while Enter stays the dialog's. A click toggles a line, a double-click on a
     /// line chooses all outer or all inner lines, and a triple-click chooses all lines, or none when all were chosen.
-    #[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+    #[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
     pub(crate) struct EdgeProxy<'a> {
         #[common]
         common: Common,
@@ -638,7 +638,7 @@ mod tests {
 
     #[test]
     fn stroke_panel_proxy_limits_a_weight_change_to_the_chosen_cell_edges() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [72, 72, 400, 400], "content": "text", "caret": true})).unwrap();
         let tid = app.run("table.insert", json!({"rows": 2, "cols": 2})).unwrap()["table"].as_u64().unwrap();
@@ -692,7 +692,7 @@ mod tests {
 #[cfg(test)]
 mod type_style_sdk_tests {
     use super::*;
-    use designcraft_engine::{DocState, HistoryEntry};
+    use designwaraq_engine::{DocState, HistoryEntry};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -724,7 +724,7 @@ mod type_style_sdk_tests {
         app.run("table.select", json!({"story": story, "table": table, "rows": rows, "cols": cols})).unwrap();
     }
     fn fixture() -> (DesignApp, Made) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let mut ids = Vec::new();
         for y in [72, 420] {
@@ -767,7 +767,7 @@ mod type_style_sdk_tests {
                     ready = true;
                     return;
                 }
-                let _ = craft_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with(REGION), |ui| {
+                let _ = waraq_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with(REGION), |ui| {
                     if !state.visible {
                         return;
                     }
@@ -831,9 +831,9 @@ mod type_style_sdk_tests {
     fn name(h: &Harness<'_, State>) -> String {
         tr(&h.state().app.ui.language, "Type").to_owned()
     }
-    fn control(h: &Harness<'_, State>) -> craft_ui_widgets::runtime::inspect::Element {
+    fn control(h: &Harness<'_, State>) -> waraq_ui_widgets::runtime::inspect::Element {
         let name = name(h);
-        let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+        let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
         let elements: Vec<_> = record
             .elements
             .iter()
@@ -1084,7 +1084,7 @@ mod type_style_sdk_tests {
         assert_eq!(&app.session.journal[..before.journal.len()], before.journal.as_slice());
         assert_eq!(&app.session.journal[before.journal.len()..], &[("table.setCell".to_owned(), payload.clone())]);
         let active = before.active.unwrap();
-        let mut oracle = designcraft_engine::Session::new();
+        let mut oracle = designwaraq_engine::Session::new();
         oracle.add_document(before.docs[active].clone());
         oracle.execute("table.setCell", &payload).unwrap();
         let mut expected = oracle.active().unwrap().clone();
@@ -1232,7 +1232,7 @@ mod type_style_sdk_tests {
                 // A genuine imported unresolved style is document data, not a forged SDK flag.
                 let st = app.session.active_mut().unwrap();
                 let doc = Arc::make_mut(&mut st.doc);
-                let story = doc.story_mut(designcraft_doc::StoryId(made.story)).unwrap();
+                let story = doc.story_mut(designwaraq_doc::StoryId(made.story)).unwrap();
                 let table = Arc::make_mut(story.tables.get_mut(&made.table).unwrap());
                 for cell in &mut table.cells {
                     for stroke in &mut cell.strokes {
@@ -1439,7 +1439,7 @@ mod type_style_sdk_tests {
             }
             idle(&mut h, 2);
             let before = quiet(&h.state().app);
-            let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+            let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
             let has_edges = record.elements.iter().any(|e| e.component == "EdgeProxy");
             if matches!(missing, "parent" | "edges") {
                 assert!(has_edges, "the cell form retains its edge proxy");
@@ -1486,7 +1486,7 @@ mod type_style_sdk_tests {
             let before = quiet(&h.state().app);
             idle(&mut h, 2);
             assert_eq!(h.query_all_by(|n| n.role() == egui::accesskit::Role::ComboBox && n.label().as_deref() == Some(label.as_str())).count(), 0);
-            let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+            let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
             assert!(!record.elements.iter().any(|e| e.component == "Select"));
             assert!(record.hits.is_empty());
             assert!(record.elements.iter().all(|e| e.stop.is_none()));

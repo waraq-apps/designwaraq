@@ -5,13 +5,13 @@ use serde_json::Value;
 use crate::DesignApp;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft_ui_panels::dialog::DialogHost;
+use waraq_ui_panels::dialog::DialogHost;
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
+use waraq_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::updater::Status;
+use waraq_update::updater::Status;
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::updater::{Action, Updater};
+use waraq_update::updater::{Action, Updater};
 
 pub(crate) struct Runtime {
     #[cfg(not(target_arch = "wasm32"))]
@@ -40,17 +40,17 @@ pub(crate) struct Runtime {
 
 /// Waraq: asks only this fork's GitHub releases.
 #[cfg(not(target_arch = "wasm32"))]
-fn waraq_check(cx: &craft_update::updater::CheckContext) -> Result<Option<craft_update::Release>, craft_update::CheckError> {
-    use craft_update::CheckError;
-    use craft_update::http::Fetched;
+fn waraq_check(cx: &waraq_update::updater::CheckContext) -> Result<Option<waraq_update::Release>, waraq_update::CheckError> {
+    use waraq_update::CheckError;
+    use waraq_update::http::Fetched;
     let url = format!("https://api.github.com/repos/{}/releases?per_page=30", cx.app.repo);
     let fetched = cx.http().and_then(|http| http.get_api(&url, None)).map_err(CheckError::Failed)?;
     match fetched {
         Fetched::Body { text, .. } => {
-            let running = craft_update::parse_version(&cx.version);
-            let latest = craft_update::parse_github_release_list(&text, cx.app.repo, false).map_err(CheckError::Failed)?;
+            let running = waraq_update::parse_version(&cx.version);
+            let latest = waraq_update::parse_github_release_list(&text, cx.app.repo, false).map_err(CheckError::Failed)?;
             Ok(latest.filter(|release| {
-                release.version.as_ref().zip(running.as_ref()).is_some_and(|(new, old)| craft_update::version::offers_update(new, old))
+                release.version.as_ref().zip(running.as_ref()).is_some_and(|(new, old)| waraq_update::version::offers_update(new, old))
             }))
         }
         Fetched::RateLimited { .. } => Err(CheckError::RateLimited),
@@ -219,11 +219,11 @@ pub(crate) fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 /// A message window of the updater: `title` over `message`, with one OK button, as a framework dialog in its own layer.
 /// Enter, Escape and OK close it. Returns whether it is still open.
 fn message_dialog(ctx: &egui::Context, salt: &'static str, title: String, message: String, ok_label: String) -> bool {
-    use craft_ui_panels::dialog::Dialog as FrameworkDialog;
-    use craft_ui_panels::sections::{DialogRole, FooterButton};
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::Text;
-    use craft_ui_widgets::runtime::overlay::Backdrop;
+    use waraq_ui_panels::dialog::Dialog as FrameworkDialog;
+    use waraq_ui_panels::sections::{DialogRole, FooterButton};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::Text;
+    use waraq_ui_widgets::runtime::overlay::Backdrop;
     let mut opened = true;
     let shown = egui::Area::new(egui::Id::unique((salt, "host"))).order(egui::Order::Foreground).show(ctx, |ui| {
         FrameworkDialog::new(title)
@@ -245,14 +245,14 @@ fn message_dialog(ctx: &egui::Context, salt: &'static str, title: String, messag
 #[cfg(test)]
 mod tests {
     use super::*;
-    use designcraft_engine::Session;
+    use designwaraq_engine::Session;
 
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn a_managed_copy_never_checks_and_explains_who_updates_it() {
         let mut app = DesignApp::new(Session::new(), Default::default());
         app.set_startup_update_check(true);
-        app.set_updates_managed(Some("ArtCraft Launcher"));
+        app.set_updates_managed(Some("Waraq Hub"));
         assert!(app.updates_managed());
         check(&mut app).unwrap();
         assert!(app.updates_rt.managed_window_open, "Help ▸ Check for Updates explains the Launcher");
@@ -269,7 +269,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn the_managed_copy_dialog_shows_who_updates_it_and_enter_closes_it() {
         let mut app = DesignApp::new(Session::new(), Default::default());
-        app.set_updates_managed(Some("ArtCraft Launcher"));
+        app.set_updates_managed(Some("Waraq Hub"));
         check(&mut app).unwrap();
         let ctx = crate::test_window::context();
         ctx.enable_accesskit();
@@ -290,7 +290,7 @@ mod tests {
             labels = frame(&mut app, Vec::new()).unwrap_or_default();
         }
         assert!(app.updates_rt.managed_window_open, "the dialog stays open while nothing answers it");
-        assert!(labels.iter().any(|l| l == "Updates are managed by ArtCraft Launcher."), "the dialog says who updates this copy: {labels:?}");
+        assert!(labels.iter().any(|l| l == "Updates are managed by Waraq Hub."), "the dialog says who updates this copy: {labels:?}");
         assert!(labels.iter().any(|l| l == "DesignWaraq Updates"), "the dialog has its title: {labels:?}");
         for pressed in [true, false] {
             frame(
@@ -317,7 +317,7 @@ mod tests {
 
     /// The pinned updater polls its offer worker instead of asking it to repaint on completion.
     #[cfg(not(target_arch = "wasm32"))]
-    fn offer_and_wait(updater: &mut Updater, release: craft_update::Release) {
+    fn offer_and_wait(updater: &mut Updater, release: waraq_update::Release) {
         let ctx = egui::Context::default();
         updater.offer(release);
         assert!(updater.managed().is_none(), "the launcher manages this copy, so it ignored the offer");
@@ -334,15 +334,15 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn startup_prompt_shows_and_closes() {
-        use craft_update::stack_dialogs::UpdatePromptDialog;
+        use waraq_update::stack_dialogs::UpdatePromptDialog;
 
         let mut app = DesignApp::new(Session::new(), Default::default());
         let ctx = crate::test_window::context();
         let scratch = tempfile::tempdir().unwrap();
         app.updates_rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_pins_path(scratch.path().join("pins.json"));
-        let release = craft_update::Release {
+        let release = waraq_update::Release {
             tag: "v99.0.0".into(),
-            version: craft_update::parse_version("99.0.0"),
+            version: waraq_update::parse_version("99.0.0"),
             name: "DesignWaraq 99.0.0".into(),
             html_url: "https://github.com/waraq-apps/designwaraq/releases/tag/v99.0.0".into(),
             ..Default::default()

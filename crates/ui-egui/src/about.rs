@@ -1,6 +1,6 @@
 //! Help › About DesignWaraq: the icon, the version, project links and the other Waraq apps.
 
-use designcraft_engine::links;
+use designwaraq_engine::links;
 use egui::{Color32, Rect, pos2, vec2};
 use serde_json::json;
 
@@ -50,17 +50,17 @@ pub fn show(app: &mut DesignApp, ctx: &egui::Context) {
 /// Help › About on the framework: a dialog with the links and the Waraq apps.
 mod framework {
     use super::{DesignApp, SIBLINGS, json, links, paint_mark_in};
-    use craft_ui_panels::dialog::Dialog as FrameworkDialog;
-    use craft_ui_panels::sections::{DialogRole, FooterButton};
-    use craft_ui_widgets::buttons::{Button, Link};
-    use craft_ui_widgets::contract::{Bind, LeastWidth, Politeness, Props as _, Show as _, ShowContainer as _, Sizing, announce};
-    use craft_ui_widgets::display::{Divider, Picture, PictureSize, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::list::{ThumbAspect, ThumbSize};
-    use craft_ui_widgets::primitives::Span;
-    use craft_ui_widgets::runtime::overlay::Backdrop;
-    use craft_ui_widgets::style::TypeRole;
-    use craft_ui_widgets::text::SelectableText;
+    use waraq_ui_panels::dialog::Dialog as FrameworkDialog;
+    use waraq_ui_panels::sections::{DialogRole, FooterButton};
+    use waraq_ui_widgets::buttons::{Button, Link};
+    use waraq_ui_widgets::contract::{Bind, LeastWidth, Politeness, Props as _, Show as _, ShowContainer as _, Sizing, announce};
+    use waraq_ui_widgets::display::{Divider, Picture, PictureSize, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::list::{ThumbAspect, ThumbSize};
+    use waraq_ui_widgets::primitives::Span;
+    use waraq_ui_widgets::runtime::overlay::Backdrop;
+    use waraq_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::text::SelectableText;
 
     pub(super) fn show(app: &mut DesignApp, ctx: &egui::Context) {
         let lang = app.ui.language.clone();
@@ -194,7 +194,7 @@ mod tests {
     fn about_version_is_selectable_and_copies_without_selecting_canvas() {
         let ctx = crate::test_window::context();
         ctx.enable_accesskit();
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [36, 36, 200, 200]})).unwrap();
         app.run("edit.deselectAll", json!({})).unwrap();
@@ -257,7 +257,7 @@ mod tests {
 
     #[test]
     fn about_version_accessible_and_tab_passes_over() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("help.about", json!({})).unwrap();
         let mut h = crate::test_window::open(app, vec2(1280.0, 900.0));
 
@@ -305,7 +305,7 @@ mod tests {
     fn about_copy_version_works_by_keyboard_without_selecting_canvas() {
         let ctx = crate::test_window::context();
         ctx.enable_accesskit();
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [36, 36, 200, 200]})).unwrap();
         app.run("edit.deselectAll", json!({})).unwrap();

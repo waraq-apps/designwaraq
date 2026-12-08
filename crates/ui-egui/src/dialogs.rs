@@ -1,8 +1,8 @@
 //! Modal dialogs. Each dialog keeps its fields in a JSON map so the control channel can set them
 //! (`ui.dialog.set {field, value}`) and confirm them (`ui.dialog.confirm`) like a user would.
 
-use designcraft_doc::SpreadRef;
-use designcraft_geom::{Unit, format_measure, units::parse_measure};
+use designwaraq_doc::SpreadRef;
+use designwaraq_geom::{Unit, format_measure, units::parse_measure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -58,7 +58,7 @@ pub struct Dialog {
     /// The document contents the dialog opened with (Diagonal Lines), held while it is open: an
     /// edit replaces them, so a dialog whose document holds other contents knows it was edited.
     #[serde(skip)]
-    pub contents: Option<std::sync::Arc<designcraft_doc::Document>>,
+    pub contents: Option<std::sync::Arc<designwaraq_doc::Document>>,
 }
 
 impl Dialog {
@@ -71,7 +71,7 @@ impl Dialog {
             "newDocument" => crate::new_document::defaults(),
             "contactSheet" => json!({"columns": 3, "rows": 4, "gutter": "6pt", "margin": "36pt"}),
             "goToPage" => json!({"page": "1"}),
-            "epubExport" => json!({"split": false, "mode": "style", "style": designcraft_doc::BASIC_PARAGRAPH, "coverImage": ""}),
+            "epubExport" => json!({"split": false, "mode": "style", "style": designwaraq_doc::BASIC_PARAGRAPH, "coverImage": ""}),
             "qrCode" => json!({"type": "url", "content": "https://", "color": "[Black]"}),
             "insertTable" => json!({"bodyRows": 4, "columns": 4, "headerRows": 0, "footerRows": 0}),
             "convertTextToTable" => json!({"columnSeparator": "tab", "rowSeparator": "paragraph", "columns": 1}),
@@ -127,7 +127,7 @@ impl Dialog {
             (self.id == "findChange" && matches!(key, "scope" | "story" | "objectMode")).then(|| (self.b("objectMode"), find_change_params(self)));
         self.fields.insert(key.into(), value);
         before.is_some_and(|(object_mode, params)| {
-            object_mode != self.b("objectMode") || !designcraft_engine::cmd::same_find_domain(&params, &find_change_params(self))
+            object_mode != self.b("objectMode") || !designwaraq_engine::cmd::same_find_domain(&params, &find_change_params(self))
         })
     }
 
@@ -161,11 +161,11 @@ impl Dialog {
     /// display, so reading the points back from it would lose what the field was given ("3 cm" in picas).
     fn exact(&self, k: &str, text: &str, unit: Unit) -> Option<f64> {
         let points = self.fields.get(&format!("_pt.{k}"))?.as_f64()?;
-        (designcraft_geom::format_measure(points, unit) == text).then_some(points)
+        (designwaraq_geom::format_measure(points, unit) == text).then_some(points)
     }
     /// Commits the measure `points` to the field `k`: its text in the document's unit, and the exact points beside it.
     pub(crate) fn set_measure(&mut self, k: &str, points: f64) -> String {
-        let shown = designcraft_geom::format_measure(points, self.unit);
+        let shown = designwaraq_geom::format_measure(points, self.unit);
         self.fields.insert(k.into(), json!(shown));
         self.fields.insert(format!("_pt.{k}"), json!(points));
         shown
@@ -189,7 +189,7 @@ fn index_reference_source(app: &DesignApp) -> Option<Value> {
     let st = app.session.active()?;
     let selection = st.selection.text.filter(|t| t.cell.is_none())?;
     let story = st.doc.story(selection.story)?;
-    let topic = designcraft_doc::xref::clean(story.slice(selection.range()));
+    let topic = designwaraq_doc::xref::clean(story.slice(selection.range()));
     // Revert preserves the open document's UID but replaces the state this draft was opened from.
     Some(json!({"document": st.uid, "epoch": st.identity_epoch, "selection": selection, "topic": topic}))
 }
@@ -278,7 +278,7 @@ mod color_theme_tests {
     /// page before that one rather than at the end.
     #[test]
     fn insert_pages_before_a_page_past_the_end_goes_before_the_last() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 4, "facingPages": false})).unwrap();
         let ids = |app: &DesignApp| {
             let d = &app.session.doc().unwrap().doc;
@@ -344,10 +344,10 @@ mod color_theme_tests {
     /// undo step. The Paragraph Spacing Limit is set from the dialog too.
     #[test]
     fn text_frame_options_preview_shows_the_change_until_ok_or_cancel() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = designwaraq_doc::ItemId(r["id"].as_u64().unwrap());
         app.run("selection.set", json!({"ids": [id.0]})).unwrap();
         let opts = |app: &DesignApp| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone();
         let open = |app: &mut DesignApp| {
@@ -402,16 +402,16 @@ mod color_theme_tests {
     /// frame while a preview pushes the caret's line into the next frame of the thread.
     #[test]
     fn text_frame_options_keep_their_frame_while_the_preview_reflows_the_caret() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let text = (0..40).map(|i| format!("Line {i} of the threaded story.")).collect::<Vec<_>>().join(" ");
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": text})).unwrap();
         let b = app.run("frame.create", json!({"rect": [36, 200, 300, 700], "content": "text", "text": "", "caret": false})).unwrap();
         let (a, b, sid) =
-            (designcraft_doc::ItemId(a["id"].as_u64().unwrap()), designcraft_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
+            (designwaraq_doc::ItemId(a["id"].as_u64().unwrap()), designwaraq_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
         app.run("text.thread", json!({"from": a.0, "to": b.0})).unwrap();
         let shown = |app: &DesignApp, f| {
-            let cs = designcraft_compose::compose_story(&app.session.doc().unwrap().doc, designcraft_doc::StoryId(sid), &Default::default());
+            let cs = designwaraq_compose::compose_story(&app.session.doc().unwrap().doc, designwaraq_doc::StoryId(sid), &Default::default());
             cs.frame(f).unwrap().range.clone()
         };
         let caret = shown(&app, a).end - 1;
@@ -435,17 +435,17 @@ mod color_theme_tests {
     /// dialog shows the one Inset of the oval and keeps the link on: both follow the frame it changes.
     #[test]
     fn text_frame_options_from_the_type_tool_show_the_inset_of_the_caret_frame() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let text = (0..40).map(|i| format!("Line {i} of the threaded story.")).collect::<Vec<_>>().join(" ");
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": text})).unwrap();
         let b =
             app.run("frame.create", json!({"rect": [36, 200, 300, 700], "shape": "ellipse", "content": "text", "text": "", "caret": false})).unwrap();
         let (a, b, sid) =
-            (designcraft_doc::ItemId(a["id"].as_u64().unwrap()), designcraft_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
+            (designwaraq_doc::ItemId(a["id"].as_u64().unwrap()), designwaraq_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
         app.run("text.thread", json!({"from": a.0, "to": b.0})).unwrap();
         app.run("object.textFrameOptions", json!({"ids": [a.0], "inset": [1, 2, 3, 4]})).unwrap();
-        let cs = designcraft_compose::compose_story(&app.session.doc().unwrap().doc, designcraft_doc::StoryId(sid), &Default::default());
+        let cs = designwaraq_compose::compose_story(&app.session.doc().unwrap().doc, designwaraq_doc::StoryId(sid), &Default::default());
         let caret = cs.frame(b).unwrap().range.start + 2;
         app.run("text.select", json!({"story": sid, "anchor": caret})).unwrap();
         let mut d = Dialog::new("textFrameOptions", json!({}));
@@ -459,12 +459,12 @@ mod color_theme_tests {
     /// document became active.
     #[test]
     fn text_frame_options_preview_goes_from_its_document_after_another_becomes_active() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let make = |app: &mut crate::DesignApp| {
             app.run("file.new", json!({})).unwrap();
             let r = app.run("frame.create", json!({"rect": [36, 36, 300, 300], "content": "text", "text": "Hello"})).unwrap();
             app.run("text.select", json!({"story": r["story"], "anchor": 2})).unwrap();
-            designcraft_doc::ItemId(r["id"].as_u64().unwrap())
+            designwaraq_doc::ItemId(r["id"].as_u64().unwrap())
         };
         let a = make(&mut app);
         let first = |app: &DesignApp| {
@@ -499,7 +499,7 @@ mod color_theme_tests {
     /// frame the dialog stored; OK is refused instead of changing the new frame.
     #[test]
     fn text_frame_options_from_the_type_tool_are_refused_after_undo_reuses_the_frame_id() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "First"})).unwrap();
         app.run("text.select", json!({"story": a["story"], "anchor": 1})).unwrap();
@@ -513,13 +513,13 @@ mod color_theme_tests {
         app.ui.dialog = Some(d);
         let err = confirm(&mut app).unwrap_err().to_string();
         assert!(err.contains("changed after the dialog opened"), "{err}");
-        let b = designcraft_doc::ItemId(b["id"].as_u64().unwrap());
+        let b = designwaraq_doc::ItemId(b["id"].as_u64().unwrap());
         assert_eq!(app.session.doc().unwrap().doc.item(b).unwrap().text_frame().unwrap().options.columns, 1, "the new frame is unchanged");
     }
 
     #[test]
     fn toc_right_indent_separator_survives_the_dialog_and_update() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.newSample", json!({})).unwrap();
         open_toc(&mut app);
         app.ui.dialog.as_mut().unwrap().fields.insert(
@@ -532,7 +532,7 @@ mod color_theme_tests {
         if app.session.tool_id() == "tocPlace" {
             app.run("toc.place", json!({"x":36,"y":36})).unwrap();
         }
-        let separator = format!(" {} ", designcraft_doc::story::RIGHT_INDENT_TAB);
+        let separator = format!(" {} ", designwaraq_doc::story::RIGHT_INDENT_TAB);
         let d = &app.session.doc().unwrap().doc;
         let toc = d.toc.as_ref().unwrap();
         assert_eq!(toc.entries[0].separator.as_deref(), Some(separator.as_str()));
@@ -553,7 +553,7 @@ mod color_theme_tests {
 
     #[test]
     fn color_theme_cancel_is_read_only_and_confirm_adds_the_preview() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         let theme = json!({"name":"Fashion", "colors":["#102030", "#f0a020"]});
@@ -603,7 +603,7 @@ pub fn open_pdf_export(app: &mut DesignApp) {
 /// File › Export EPUB…: the EPUB Export Options dialog, seeded from the document's Split
 /// Document setting.
 pub fn open_epub_export(app: &mut DesignApp) {
-    use designcraft_doc::EpubSplit;
+    use designwaraq_doc::EpubSplit;
     let split = app.session.active().map(|st| st.doc.settings.epub_split.clone()).unwrap_or_default();
     let fields = match split {
         EpubSplit::Off => json!({}),
@@ -614,8 +614,8 @@ pub fn open_epub_export(app: &mut DesignApp) {
 }
 
 /// The Split Document setting the EPUB Export Options dialog's fields describe.
-fn epub_export_split(d: &Dialog) -> designcraft_doc::EpubSplit {
-    use designcraft_doc::EpubSplit;
+fn epub_export_split(d: &Dialog) -> designwaraq_doc::EpubSplit {
+    use designwaraq_doc::EpubSplit;
     if !d.b("split") {
         EpubSplit::Off
     } else if d.s("mode") == "exportTags" {
@@ -694,8 +694,8 @@ fn apply_pdf_preset(d: &mut Dialog, preset: &str) {
 
 /// The first frame Text Frame Options changes: the first selected item, the frame that shows the
 /// caret, or the first frame holding selected text.
-fn options_frame(app: &DesignApp) -> Option<designcraft_doc::ItemId> {
-    designcraft_engine::cmd::text_frame_options_frames(&app.session).first().copied()
+fn options_frame(app: &DesignApp) -> Option<designwaraq_doc::ItemId> {
+    designwaraq_engine::cmd::text_frame_options_frames(&app.session).first().copied()
 }
 
 /// The selected text frame's width (its own, before rotation).
@@ -705,7 +705,7 @@ fn selected_frame_width(app: &DesignApp) -> Option<f64> {
 }
 
 /// The options of the frame Text Frame Options shows.
-fn selected_frame_options(app: &DesignApp) -> Option<designcraft_doc::TextFrameOptions> {
+fn selected_frame_options(app: &DesignApp) -> Option<designwaraq_doc::TextFrameOptions> {
     let st = app.session.active()?;
     st.doc.item(options_frame(app)?)?.text_frame().map(|t| t.options.clone())
 }
@@ -716,7 +716,7 @@ fn selected_frames_have_even_insets(app: &DesignApp) -> bool {
     let Some(st) = app.session.active() else {
         return true;
     };
-    let ids = designcraft_engine::cmd::text_frame_options_frames(&app.session);
+    let ids = designwaraq_engine::cmd::text_frame_options_frames(&app.session);
     ids.iter().filter_map(|id| st.doc.item(*id)?.text_frame()).all(|t| t.options.inset.iter().all(|v| (v - t.options.inset[0]).abs() < 1e-9))
 }
 
@@ -727,15 +727,15 @@ fn selected_frames_have_even_insets(app: &DesignApp) -> bool {
 /// the sides left as shown.
 fn selected_frame_is_shaped(app: &DesignApp) -> bool {
     let Some(st) = app.session.active() else { return false };
-    let shaped = |fid: designcraft_doc::ItemId| -> Option<bool> {
+    let shaped = |fid: designwaraq_doc::ItemId| -> Option<bool> {
         let item = st.doc.item(fid)?;
         if item.text_frame()?.options.path.is_some() {
             return Some(false);
         }
-        let bp = if item.corners.is_none() { item.path.to_bezpath() } else { designcraft_geom::corners::apply(&item.path, &item.corners) };
-        Some(designcraft_compose::FrameOutline::new(&bp, 0.0).is_some())
+        let bp = if item.corners.is_none() { item.path.to_bezpath() } else { designwaraq_geom::corners::apply(&item.path, &item.corners) };
+        Some(designwaraq_compose::FrameOutline::new(&bp, 0.0).is_some())
     };
-    let ids = designcraft_engine::cmd::text_frame_options_frames(&app.session);
+    let ids = designwaraq_engine::cmd::text_frame_options_frames(&app.session);
     !ids.is_empty() && ids.iter().all(|&fid| shaped(fid).unwrap_or(false))
 }
 
@@ -789,7 +789,7 @@ fn seed_text_frame_options(app: &DesignApp, d: &mut Dialog) {
 }
 
 /// The active document's baseline grid (the default one without a document).
-pub(crate) fn document_grid(app: &DesignApp) -> designcraft_doc::BaselineGrid {
+pub(crate) fn document_grid(app: &DesignApp) -> designwaraq_doc::BaselineGrid {
     app.session.active().map(|s| s.doc.settings.baseline_grid.clone()).unwrap_or_default()
 }
 
@@ -797,17 +797,17 @@ pub(crate) fn document_grid(app: &DesignApp) -> designcraft_doc::BaselineGrid {
 /// frame's width, a Fixed Number column shows the width it gets. Without a custom baseline grid of
 /// its own, the frame shows `doc_grid`'s start and increment.
 pub(crate) fn text_frame_fields(
-    o: &designcraft_doc::TextFrameOptions,
+    o: &designwaraq_doc::TextFrameOptions,
     units: Unit,
     frame_width: Option<f64>,
-    doc_grid: &designcraft_doc::BaselineGrid,
+    doc_grid: &designwaraq_doc::BaselineGrid,
 ) -> Value {
     let fm = |v: f64| json!(format_measure(v, units));
     // Fixed Number: the width each column gets in the frame (shown, as in InDesign).
     let inner = frame_width.map(|w| w - o.inset[1] - o.inset[3]).unwrap_or(0.0);
     let n = o.columns.max(1) as f64;
     let width = match o.columns_kind {
-        designcraft_doc::ColumnsKind::FixedWidth if o.column_width > 0.0 => o.column_width,
+        designwaraq_doc::ColumnsKind::FixedWidth if o.column_width > 0.0 => o.column_width,
         _ => ((inner - o.gutter * (n - 1.0)) / n).max(0.0),
     };
     let kind = |v: Value| v.as_str().unwrap_or_default().to_string();
@@ -815,10 +815,10 @@ pub(crate) fn text_frame_fields(
     let grid = o.baseline_grid.unwrap_or_else(|| {
         let g = doc_grid;
         let relative_to = match g.relative_to {
-            designcraft_doc::GridRelative::TopOfPage => designcraft_doc::FrameGridRelative::TopOfPage,
-            designcraft_doc::GridRelative::TopMargin => designcraft_doc::FrameGridRelative::TopMargin,
+            designwaraq_doc::GridRelative::TopOfPage => designwaraq_doc::FrameGridRelative::TopOfPage,
+            designwaraq_doc::GridRelative::TopMargin => designwaraq_doc::FrameGridRelative::TopMargin,
         };
-        designcraft_doc::FrameBaselineGrid { start: g.start, increment: g.increment, relative_to }
+        designwaraq_doc::FrameBaselineGrid { start: g.start, increment: g.increment, relative_to }
     });
     json!({
         "columns": o.columns, "gutter": fm(o.gutter),
@@ -832,7 +832,7 @@ pub(crate) fn text_frame_fields(
         "columnRuleTint": percent(o.column_rule_tint), "columnRuleTopInset": fm(o.column_rule_top_inset),
         "columnRuleBottomInset": fm(o.column_rule_bottom_inset), "columnRuleOffset": fm(o.column_rule_offset),
         "autoSize": serde_json::to_value(o.auto_size).unwrap_or(Value::Null),
-        "autoSizeReference": designcraft_engine::autosize::REFERENCES.get(usize::from(o.auto_size_ref)).copied().unwrap_or("topCenter"),
+        "autoSizeReference": designwaraq_engine::autosize::REFERENCES.get(usize::from(o.auto_size_ref)).copied().unwrap_or("topCenter"),
         "useMinimumHeight": o.auto_size_use_min_height, "minimumHeight": fm(o.auto_size_min_height),
         "useMinimumWidth": o.auto_size_use_min_width, "minimumWidth": fm(o.auto_size_min_width),
         "noLineBreaks": o.auto_size_no_line_breaks,
@@ -842,7 +842,7 @@ pub(crate) fn text_frame_fields(
 }
 
 /// The document's revision without a preview on top: the one the open gesture began at.
-fn base_revision(st: &designcraft_engine::DocState) -> u64 {
+fn base_revision(st: &designwaraq_engine::DocState) -> u64 {
     st.interaction.as_ref().map_or(st.revision, |it| it.revision)
 }
 
@@ -853,7 +853,7 @@ fn typing_frame_ids(app: &DesignApp) -> Option<Value> {
     if !st.selection.items.is_empty() || st.selection.text.is_none() {
         return None;
     }
-    let ids: Vec<u64> = designcraft_engine::cmd::text_frame_options_frames(&app.session).iter().map(|f| f.0).collect();
+    let ids: Vec<u64> = designwaraq_engine::cmd::text_frame_options_frames(&app.session).iter().map(|f| f.0).collect();
     Some(json!(ids))
 }
 
@@ -1409,7 +1409,7 @@ fn confirm_file_info(app: &mut DesignApp, d: &Dialog) -> Result<Value, String> {
         .filter(|(key, _)| *key != "keywords" || keywords_edited)
         .map(|(key, _)| {
             let v = match d.fields.get(*key) {
-                Some(Value::String(s)) if *key == "keywords" => json!(designcraft_doc::file_info::parse_keywords_keeping(s, &stored)),
+                Some(Value::String(s)) if *key == "keywords" => json!(designwaraq_doc::file_info::parse_keywords_keeping(s, &stored)),
                 Some(v) => v.clone(),
                 None => Value::Null,
             };
@@ -1557,7 +1557,7 @@ pub(crate) fn dialog_title(app: &DesignApp, d: &Dialog) -> String {
         crate::package_dialog::ID => crate::i18n::tr(&app.ui.language, "Package"),
         crate::package_dialog::INSTRUCTIONS => crate::i18n::tr(&app.ui.language, "Printing Instructions"),
         crate::object_style_dialog::ID => crate::i18n::tr(&app.ui.language, crate::object_style_dialog::title(d)),
-        id => match id.strip_prefix("cmd:").and_then(designcraft_engine::find_command) {
+        id => match id.strip_prefix("cmd:").and_then(designwaraq_engine::find_command) {
             Some(c) => crate::i18n::tr(&app.ui.language, c.label.trim_end_matches('…')),
             None => crate::i18n::tr(&app.ui.language, "Dialog"),
         },
@@ -1983,10 +1983,10 @@ fn confirm_part1(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             match &r {
                 Ok(v) => {
                     // The view scrolls the row to its middle, at the same zoom, on the row's page or another.
-                    let spread = serde_json::from_value::<designcraft_doc::SpreadRef>(v["spread"].clone()).ok();
+                    let spread = serde_json::from_value::<designwaraq_doc::SpreadRef>(v["spread"].clone()).ok();
                     let bounds = v["rowBounds"].as_array().and_then(|a| {
                         let n: Vec<f64> = a.iter().filter_map(Value::as_f64).collect();
-                        (n.len() == 4).then(|| designcraft_geom::Rect::new(n[0], n[1], n[2], n[3]))
+                        (n.len() == 4).then(|| designwaraq_geom::Rect::new(n[0], n[1], n[2], n[3]))
                     });
                     if let (Some(spread), Some(b)) = (spread, bounds) {
                         crate::canvas::go_to_spread_rect(app, spread, b);
@@ -2147,7 +2147,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             let replace = d.s("replaceWith");
             app.run(
                 "style.paragraph.delete",
-                json!({"name": name, "replaceWith": if replace.is_empty() { json!(designcraft_doc::BASIC_PARAGRAPH) } else { json!(replace) }}),
+                json!({"name": name, "replaceWith": if replace.is_empty() { json!(designwaraq_doc::BASIC_PARAGRAPH) } else { json!(replace) }}),
             )
         }
         "paragraphLocal" => {
@@ -2212,7 +2212,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
                 // A new style sets only what was filled in.
                 chars.retain(|_, v| !v.is_null());
                 let mut params = json!({"name": if rename.is_empty() { "Character Style 1" } else { rename.as_str() }, "chars": chars});
-                if let Some(b) = based.filter(|b| b != designcraft_doc::NO_CHAR_STYLE) {
+                if let Some(b) = based.filter(|b| b != designwaraq_doc::NO_CHAR_STYLE) {
                     params["basedOn"] = json!(b);
                 }
                 // Apply Style to Selection.
@@ -2225,7 +2225,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             } else {
                 let mut params = json!({"name": name, "chars": chars});
                 if let Some(b) = based {
-                    params["basedOn"] = if b == designcraft_doc::NO_CHAR_STYLE { Value::Null } else { json!(b) };
+                    params["basedOn"] = if b == designwaraq_doc::NO_CHAR_STYLE { Value::Null } else { json!(b) };
                 }
                 if !rename.is_empty() && rename != name {
                     params["rename"] = json!(rename);
@@ -2246,7 +2246,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             let replace = d.s("replaceWith");
             app.run(
                 "style.character.delete",
-                json!({"name": name, "replaceWith": if replace.is_empty() { json!(designcraft_doc::NO_CHAR_STYLE) } else { json!(replace) }}),
+                json!({"name": name, "replaceWith": if replace.is_empty() { json!(designwaraq_doc::NO_CHAR_STYLE) } else { json!(replace) }}),
             )
         }
         "swatchOptions" | "colorGroupOptions" | "layerSettings" => {
@@ -2298,7 +2298,7 @@ fn confirm_part3(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
         }
         "colorSettings" => {
             let r = app.run("color.settings", json!({"rgb": d.s("rgb"), "cmyk": d.s("cmyk"), "intent": d.s("intent"), "bpc": d.b("bpc")}))?;
-            app.ui.color_settings = Some(designcraft_color::cms::active_settings());
+            app.ui.color_settings = Some(designwaraq_color::cms::active_settings());
             app.canvas.shown = None;
             Ok(r)
         }
@@ -2469,7 +2469,7 @@ fn confirm_part4(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             let mut prefs = json!({"scaleStrokes": d.b("scaleStrokes"), "dimensionsIncludeStroke": d.b("dimensionsIncludeStroke"), "transformationsAreTotals": d.b("transformationsAreTotals"), "absolutePageNumbers": d.b("absolutePageNumbers"), "highlightHj": d.b("highlightHj"), "highlightKeeps": d.b("highlightKeeps"), "highlightCustomTracking": d.b("highlightCustomTracking"), "highlightSubstitutedFonts": d.b("highlightSubstitutedFonts"), "richBlackOutput": d.b("richBlackOutput"), "typographersQuotes": d.b("typographersQuotes"), "showFontNamesInEnglish": d.b("showFontNamesInEnglish"), "smartTextReflow": d.b("smartTextReflow"),
                     "autocorrect": d.b("autocorrect"), "showAddedText": d.b("showAddedText"), "showNoteAnchors": d.b("showNoteAnchors"),
                     "recoveryMinutes": d.n("recoveryMinutes").unwrap_or(0.5), "linkTextFiles": d.b("linkTextFiles"),
-                    "recentFilesMax": d.n("recentFilesMax").unwrap_or(20.0).clamp(0.0, f64::from(designcraft_engine::MAX_RECENT_FILES)) as u32,
+                    "recentFilesMax": d.n("recentFilesMax").unwrap_or(20.0).clamp(0.0, f64::from(designwaraq_engine::MAX_RECENT_FILES)) as u32,
                     "autocorrectList": d.s("autocorrectText").lines().filter_map(|l| {
                         let (a, b) = l.split_once('→').or_else(|| l.split_once("->"))?;
                         let (a, b) = (a.trim().to_lowercase(), b.trim().to_string());
@@ -2482,7 +2482,7 @@ fn confirm_part4(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
                 prefs["rtlFeatures"] = json!(d.b("rtlFeatures"));
             }
             // Save documents as (File Handling): only a format the dialog shows.
-            if let Some(format) = Some(d.s("saveFormat")).filter(|f| f == "designcraft" || f == "idml") {
+            if let Some(format) = Some(d.s("saveFormat")).filter(|f| f == "designwaraq" || f == "idml") {
                 prefs["saveFormat"] = json!(format);
             }
             // No document open: the Units & Increments new documents start with, saved with the
@@ -2648,7 +2648,7 @@ fn confirm_part5(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
         }
         "updateLink" => crate::panels::properties::run_update_links(app, d.fields.get("target").cloned().unwrap_or_else(|| json!({}))),
         "idmlLoss" => {
-            let answer = if d.b("asDesigncraft") { crate::menus::LossyAnswer::SaveAsDesigncraft } else { crate::menus::LossyAnswer::SaveAnyway };
+            let answer = if d.b("asDesignwaraq") { crate::menus::LossyAnswer::SaveAsDesignwaraq } else { crate::menus::LossyAnswer::SaveAnyway };
             if matches!(answer, crate::menus::LossyAnswer::SaveAnyway)
                 && d.b("dontAskAgain")
                 && let Some(uid) = d.fields.get("uid").and_then(Value::as_u64)
@@ -2853,7 +2853,7 @@ fn confirm_part6(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
         }
         id if id.starts_with("cmd:") => {
             let cid = &id[4..];
-            let doc = designcraft_engine::find_command(cid).map_or("", |c| c.params);
+            let doc = designwaraq_engine::find_command(cid).map_or("", |c| c.params);
             // The document's layout names: a `layout` that is one of them is that layout's name, whatever it parses as
             // (a layout named "0" is not layout 0). The form picks the layout from these names.
             let layout_names: Vec<String> =
@@ -2917,17 +2917,17 @@ fn grep_error(p: &str) -> Option<String> {
     if p.is_empty() {
         return None;
     }
-    designcraft_compose::grep::Grep::new(p, Default::default()).err().map(|e| e.to_string())
+    designwaraq_compose::grep::Grep::new(p, Default::default()).err().map(|e| e.to_string())
 }
 
 /// What paragraph style `style` resolves to when based on `based` (the Based On chosen in its
 /// dialog, which may not be its own yet): `based`'s chain with the style's own settings over it.
 fn style_over(
-    styles: &designcraft_doc::Styles,
+    styles: &designwaraq_doc::Styles,
     based: &str,
-    style: &designcraft_doc::ParagraphStyle,
-) -> (designcraft_doc::ParaProps, designcraft_doc::CharProps) {
-    styles.resolve_para(&designcraft_doc::ParaFormat {
+    style: &designwaraq_doc::ParagraphStyle,
+) -> (designwaraq_doc::ParaProps, designwaraq_doc::CharProps) {
+    styles.resolve_para(&designwaraq_doc::ParaFormat {
         style: based.into(),
         para: style.para.clone(),
         chars: style.chars.clone(),
@@ -2939,7 +2939,7 @@ fn style_over(
 /// the style's own values, or a new style's Based On.
 fn check_paragraph_style_justification(app: &DesignApp, d: &Dialog) -> Result<(), String> {
     // After Reset To Base the style starts from its Based On (the one chosen here, if any).
-    let base_of = |st: &designcraft_engine::DocState| {
+    let base_of = |st: &designwaraq_engine::DocState| {
         let chosen = d.s("basedOn");
         if chosen.is_empty() { st.doc.styles.para(&d.s("name")).and_then(|s| s.based_on.clone()).unwrap_or_default() } else { chosen }
     };
@@ -3001,7 +3001,7 @@ fn confirm_paragraph_style_options(app: &mut DesignApp, d: &mut Dialog) -> Resul
     let next = d.fields.get("nextStyle").cloned();
     let (r, style) = if d.b("new") {
         let mut params = json!({"name": if rename.is_empty() { "Paragraph Style 1" } else { rename.as_str() }, "para": para, "chars": chars});
-        if !based.is_empty() && based != designcraft_doc::NO_PARA_STYLE {
+        if !based.is_empty() && based != designwaraq_doc::NO_PARA_STYLE {
             params["basedOn"] = json!(based);
         }
         if let Some(Value::String(n)) = &next {
@@ -3019,7 +3019,7 @@ fn confirm_paragraph_style_options(app: &mut DesignApp, d: &mut Dialog) -> Resul
             params["resetToBase"] = json!(true);
         }
         if !based.is_empty() {
-            params["basedOn"] = if based == designcraft_doc::NO_PARA_STYLE { Value::Null } else { json!(based) };
+            params["basedOn"] = if based == designwaraq_doc::NO_PARA_STYLE { Value::Null } else { json!(based) };
         }
         let renaming = !rename.is_empty() && rename != name;
         if renaming {
@@ -3103,7 +3103,7 @@ fn style_options_preview(app: &mut DesignApp, d: &mut Dialog) {
     fill_style_preview_fields(&mut params, d, paragraph);
     if let Some(based) = d.fields.get("basedOn") {
         params["basedOn"] = match based.as_str() {
-            Some(designcraft_doc::NO_PARA_STYLE | designcraft_doc::NO_CHAR_STYLE) => Value::Null,
+            Some(designwaraq_doc::NO_PARA_STYLE | designwaraq_doc::NO_CHAR_STYLE) => Value::Null,
             _ => based.clone(),
         };
     }
@@ -3130,21 +3130,21 @@ fn style_options_preview(app: &mut DesignApp, d: &mut Dialog) {
 
 /// Show what the style changes from its parent, including edits waiting for OK. Fully captured
 /// styles contain every default, so comparing resolved values keeps the summary readable.
-fn paragraph_style_summary(lang: &str, d: &Dialog, style: &designcraft_doc::ParagraphStyle, styles: &designcraft_doc::Styles) -> String {
-    let based = d.fields.get("basedOn").and_then(Value::as_str).or(style.based_on.as_deref()).unwrap_or(designcraft_doc::NO_PARA_STYLE);
+fn paragraph_style_summary(lang: &str, d: &Dialog, style: &designwaraq_doc::ParagraphStyle, styles: &designwaraq_doc::Styles) -> String {
+    let based = d.fields.get("basedOn").and_then(Value::as_str).or(style.based_on.as_deref()).unwrap_or(designwaraq_doc::NO_PARA_STYLE);
     let (base_para, base_chars) = styles.resolve_para_style(based);
     let (mut para, mut chars) = (base_para.clone(), base_chars.clone());
     para.apply(&style.para);
     chars.apply(&style.chars);
     for (key, value) in &d.fields {
         if let Some(key) = key.strip_prefix("c.") {
-            let mut delta = designcraft_doc::CharAttrs::default();
+            let mut delta = designwaraq_doc::CharAttrs::default();
             if delta.set_json(key, value).is_ok() {
                 chars.apply(&delta);
             }
         } else if let Some(key) = key.strip_prefix("p.") {
             let (key, value) = key.split_once('.').map_or((key, value.clone()), |(attr, field)| (attr, json!({field:value})));
-            let mut delta = designcraft_doc::ParaAttrs::default();
+            let mut delta = designwaraq_doc::ParaAttrs::default();
             if delta.set_json_over(key, &value, &para).is_ok() {
                 para.apply(&delta);
             }
@@ -3195,7 +3195,7 @@ const NUMBER_STYLES: [(&str, &str); 9] = [
 /// What the Bullets and Numbering section offers besides the paragraph's attributes: the
 /// document's character styles, the font families for the bullet, the fonts, and the scope those
 /// families were read in.
-pub(crate) fn list_parts(app: &DesignApp) -> (Vec<String>, Vec<String>, designcraft_fonts::ScopedFonts<'static>, u32) {
+pub(crate) fn list_parts(app: &DesignApp) -> (Vec<String>, Vec<String>, designwaraq_fonts::ScopedFonts<'static>, u32) {
     let styles = app.session.active().map(|s| s.doc.styles.character.iter().map(|c| c.name.clone()).collect()).unwrap_or_default();
     let families = crate::panels::font_menu(app).into_iter().map(|f| f.family).collect();
     (styles, families, crate::panels::fonts(app), crate::panels::font_scope(app))
@@ -3225,7 +3225,7 @@ fn default_units_of(d: &Dialog) -> Result<Option<Value>, String> {
 }
 
 /// "Paragraph Style n" / "Character Style n": the first name no style has.
-fn next_style_name(styles: &designcraft_doc::Styles, para: bool) -> String {
+fn next_style_name(styles: &designwaraq_doc::Styles, para: bool) -> String {
     let (base, count) = if para { ("Paragraph Style", styles.paragraph.len()) } else { ("Character Style", styles.character.len()) };
     let taken = |n: &str| if para { styles.para(n).is_some() } else { styles.char_style(n).is_some() };
     // Among count + 1 numbers at least one is free.
@@ -3235,7 +3235,7 @@ fn next_style_name(styles: &designcraft_doc::Styles, para: bool) -> String {
 /// Paragraph or Character Style Options for an existing style (a double-click on it in the styles
 /// panel, or Edit in its menu). [None] and [No Paragraph Style] have no options.
 pub fn open_style_options(app: &mut DesignApp, para: bool, name: &str) {
-    if name == if para { designcraft_doc::NO_PARA_STYLE } else { designcraft_doc::NO_CHAR_STYLE } {
+    if name == if para { designwaraq_doc::NO_PARA_STYLE } else { designwaraq_doc::NO_CHAR_STYLE } {
         return;
     }
     let id = if para { "paragraphStyleOptions" } else { "characterStyleOptions" };
@@ -3248,7 +3248,7 @@ pub fn open_new_style(app: &mut DesignApp, para: bool) {
     let Some(st) = app.session.active() else { return };
     let name = next_style_name(&st.doc.styles, para);
     let has_text = st.selection.text.is_some();
-    let (bp, bc) = st.doc.styles.resolve_para_style(designcraft_doc::NO_PARA_STYLE);
+    let (bp, bc) = st.doc.styles.resolve_para_style(designwaraq_doc::NO_PARA_STYLE);
     let id = if para { "paragraphStyleOptions" } else { "characterStyleOptions" };
     let mut fields = json!({"new": true, "rename": name});
     // New Paragraph Style with text selected starts from it, as InDesign's: Based On [No Paragraph
@@ -3474,8 +3474,8 @@ fn rule_edits(d: &Dialog, prefix: &str) -> Map<String, Value> {
 }
 
 /// The built-in stroke types a paragraph rule can have (Paragraph Rules › Type).
-fn rule_types() -> Vec<designcraft_doc::StrokeType> {
-    use designcraft_doc::StrokeType as T;
+fn rule_types() -> Vec<designwaraq_doc::StrokeType> {
+    use designwaraq_doc::StrokeType as T;
     vec![
         T::Solid,
         T::ThickThick,
@@ -3627,11 +3627,11 @@ struct TocRow {
 }
 
 fn toc_separator_shown(s: &str) -> String {
-    designcraft_doc::story::toc_separator_notation(s)
+    designwaraq_doc::story::toc_separator_notation(s)
 }
 
 fn toc_separator_typed(s: &str) -> String {
-    designcraft_doc::story::toc_separator_text(s)
+    designwaraq_doc::story::toc_separator_text(s)
 }
 
 /// Appends the special-character `code` (such as `^y`) to the separator field's notation. A
@@ -3651,8 +3651,8 @@ fn toc_rows(d: &Dialog) -> Vec<TocRow> {
 pub fn open_toc(app: &mut DesignApp) {
     let Some(st) = app.session.active() else { return };
     let d = &st.doc;
-    let styles: Vec<&str> = d.styles.paragraph.iter().map(|p| p.name.as_str()).filter(|n| *n != designcraft_doc::NO_PARA_STYLE).collect();
-    let char_styles: Vec<&str> = d.styles.character.iter().map(|c| c.name.as_str()).filter(|n| *n != designcraft_doc::NO_CHAR_STYLE).collect();
+    let styles: Vec<&str> = d.styles.paragraph.iter().map(|p| p.name.as_str()).filter(|n| *n != designwaraq_doc::NO_PARA_STYLE).collect();
+    let char_styles: Vec<&str> = d.styles.character.iter().map(|c| c.name.as_str()).filter(|n| *n != designwaraq_doc::NO_CHAR_STYLE).collect();
     let toc = d.toc.as_ref().filter(|t| d.story(t.story).is_some());
     let rows: Vec<TocRow> = toc
         .map(|t| {
@@ -3663,8 +3663,8 @@ pub fn open_toc(app: &mut DesignApp) {
                     level: e.level,
                     entry_style: e.entry_style.clone().unwrap_or_default(),
                     page_number: match (t.page_numbers, e.page_number) {
-                        (false, _) | (_, designcraft_doc::TocPageNumber::None) => "none",
-                        (_, designcraft_doc::TocPageNumber::Before) => "before",
+                        (false, _) | (_, designwaraq_doc::TocPageNumber::None) => "none",
+                        (_, designwaraq_doc::TocPageNumber::Before) => "before",
                         _ => "after",
                     }
                     .into(),
@@ -3796,7 +3796,7 @@ const CORNERS: [(&str, &str); 4] = [("0", "Top Left:"), ("1", "Top Right:"), ("2
 /// The Corner Options dialog's fields from the first selected object's corners, once: each
 /// corner's size (in the ruler units) and shape, linked when all four are the same.
 fn seed_corner_options(app: &DesignApp, d: &mut Dialog) {
-    use designcraft_geom::corners::Corner;
+    use designwaraq_geom::corners::Corner;
     let Some(st) = app.session.active() else { return };
     d.unit = st.doc.settings.horizontal_units;
     if d.fields.contains_key("_seeded") {
@@ -3862,7 +3862,7 @@ fn link_corners(d: &mut Dialog) {
 /// selected object keeps its own). A size that does not parse, or a shape the dialog doesn't
 /// offer, is an error to show.
 fn corner_options_params(d: &Dialog) -> Result<Value, String> {
-    use designcraft_geom::corners::CornerShape;
+    use designwaraq_geom::corners::CornerShape;
     let edited = edited_corners(d);
     let mut corners = Vec::with_capacity(CORNERS.len());
     for ((k, _), edited) in CORNERS.iter().zip(edited) {
@@ -3977,25 +3977,25 @@ pub(crate) struct Picked {
 impl Picked {
     pub fn from_rgb(rgb: [f32; 3], hue: f32) -> Picked {
         let rgb = rgb.map(|v| v.clamp(0.0, 1.0));
-        let c = designcraft_color::Color::Rgb { r: rgb[0], g: rgb[1], b: rgb[2] };
+        let c = designwaraq_color::Color::Rgb { r: rgb[0], g: rgb[1], b: rgb[2] };
         let mut hsb = c.to_hsb();
         if hsb[1] <= 1e-4 || hsb[2] <= 1e-4 {
             hsb[0] = hue;
         }
-        let l = designcraft_color::cms::lab::srgb_to_lab(rgb);
+        let l = designwaraq_color::cms::lab::srgb_to_lab(rgb);
         Picked { rgb, hsb, lab: [l.l, l.a, l.b] }
     }
 
     fn from_hsb(hsb: [f32; 3]) -> Picked {
         let hsb = [hsb[0].rem_euclid(360.0), hsb[1].clamp(0.0, 1.0), hsb[2].clamp(0.0, 1.0)];
-        let mut p = Picked::from_rgb(designcraft_color::Color::from_hsb(hsb[0], hsb[1], hsb[2]).to_rgb_uncalibrated(), hsb[0]);
+        let mut p = Picked::from_rgb(designwaraq_color::Color::from_hsb(hsb[0], hsb[1], hsb[2]).to_rgb_uncalibrated(), hsb[0]);
         p.hsb = hsb;
         p
     }
 
     fn from_lab(lab: [f32; 3], hue: f32) -> Picked {
         let lab = [lab[0].clamp(0.0, 100.0), lab[1].clamp(-128.0, 127.0), lab[2].clamp(-128.0, 127.0)];
-        let mut p = Picked::from_rgb(designcraft_color::cms::lab::lab_to_srgb(designcraft_color::cms::Lab::new(lab[0], lab[1], lab[2])), hue);
+        let mut p = Picked::from_rgb(designwaraq_color::cms::lab::lab_to_srgb(designwaraq_color::cms::Lab::new(lab[0], lab[1], lab[2])), hue);
         p.lab = lab;
         p
     }
@@ -4009,7 +4009,7 @@ impl Picked {
 /// The colour in the dialog's fields: `hex`, with the HSB hue and the Lab values kept while
 /// they round-trip (`_hsb`, `_lab`).
 fn picked_of(d: &Dialog) -> Picked {
-    let mut rgb = designcraft_color::Color::from_hex(&d.s("hex")).map_or([0.0; 3], |c| c.to_rgb_uncalibrated());
+    let mut rgb = designwaraq_color::Color::from_hex(&d.s("hex")).map_or([0.0; 3], |c| c.to_rgb_uncalibrated());
     if let Some(raw) = nums::<3>(d, "rgb") {
         let raw = raw.map(|x| (x / 255.0) as f32);
         if Picked::from_rgb(raw, 0.0).hex() == Picked::from_rgb(rgb, 0.0).hex() {
@@ -4038,8 +4038,8 @@ fn store_picked(d: &mut Dialog, p: &Picked) {
     d.fields.insert(
         "cmyk".into(),
         json!(
-            designcraft_color::Color::Rgb { r: p.rgb[0], g: p.rgb[1], b: p.rgb[2] }
-                .to_cmyk_managed(designcraft_color::cms::active_settings().intent)
+            designwaraq_color::Color::Rgb { r: p.rgb[0], g: p.rgb[1], b: p.rgb[2] }
+                .to_cmyk_managed(designwaraq_color::cms::active_settings().intent)
                 .map(|x| x * 100.0)
         ),
     );

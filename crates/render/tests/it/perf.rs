@@ -1,14 +1,14 @@
 //! Renderer caching/culling behaviour, and a render-time regression test (`#[ignore]`: wall-clock
 //! timings are only meaningful on an idle machine — run with
-//! `cargo test --release -p designcraft-render --test it perf:: -- --ignored`).
+//! `cargo test --release -p designwaraq-render --test it perf:: -- --ignored`).
 
 use std::time::Instant;
 
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, ParaFormat, SpreadRef};
-use designcraft_geom::{Affine, Rect, Vec2};
-use designcraft_render::{Placed, RenderOptions, Renderer};
+use designwaraq_compose::Cache;
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{Document, ParaFormat, SpreadRef};
+use designwaraq_geom::{Affine, Rect, Vec2};
+use designwaraq_render::{Placed, RenderOptions, Renderer};
 
 const WORDS: &[&str] = &["grid", "margin", "column", "rhythm", "baseline", "reader", "story", "frame", "quiet", "layout", "type", "texture"];
 

@@ -57,7 +57,7 @@ impl Renderer {
         let (width, height) = size;
         // Capture before drawing: publication during a render must not tag earlier fallback
         // pixels as catalog-complete when the viewport is inserted below.
-        let inputs = blendspace::ViewInputs { threads: self.threads, font_cataloged: designcraft_fonts::FontDb::global().system_fonts_cataloged() };
+        let inputs = blendspace::ViewInputs { threads: self.threads, font_cataloged: designwaraq_fonts::FontDb::global().system_fonts_cataloged() };
         RICH_BLACK.with(|r| r.set(opts.rich_black));
         PLATE.with(|p| p.set(opts.plate));
         self.kept.begin(doc);
@@ -162,7 +162,7 @@ impl Renderer {
         if let Some(pm) = vello_cpu::PixmapMut::new(w, h, &mut pixels) {
             ctx.render(pm, &mut self.resources);
         }
-        if opts.blend_space_view && doc.settings.blend_space == designcraft_doc::BlendSpace::Cmyk && opts.plate.is_none() {
+        if opts.blend_space_view && doc.settings.blend_space == designwaraq_doc::BlendSpace::Cmyk && opts.plate.is_none() {
             let mut img = Rendered { width: w as u32, height: h as u32, pixels };
             for pl in spreads {
                 let Some(sp) = doc.spread(pl.spread) else { continue };

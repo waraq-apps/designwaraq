@@ -1,4 +1,4 @@
-//! Table › Cell Options on the craft framework's dialog host: Strokes and Fills (`cellOptions`) and Diagonal Lines
+//! Table › Cell Options on the waraq framework's dialog host: Strokes and Fills (`cellOptions`) and Diagonal Lines
 //! (`diagonalLines`). The form edits the same `Dialog` draft fields the native body does, with the same edge reseeding,
 //! so OK and Cancel go through the existing `confirm_cell_options` and `confirm_diagonal_lines`.
 
@@ -6,15 +6,15 @@ use super::Dialog;
 use super::framework::Form;
 use crate::DesignApp;
 use crate::panels::cell_stroke::{self, framework as stroke};
-use craft_behavior::Mixed;
-use craft_ui_panels::sections::GroupBox;
-use craft_ui_widgets::choice::Segmented;
-use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft_ui_widgets::form::{Field, FieldGroup};
-use craft_ui_widgets::layout_components::Stack;
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::primitives::{Glyph, IconSpec};
-use craft_ui_widgets::style::UiTokens;
+use waraq_behavior::Mixed;
+use waraq_ui_panels::sections::GroupBox;
+use waraq_ui_widgets::choice::Segmented;
+use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq_ui_widgets::form::{Field, FieldGroup};
+use waraq_ui_widgets::layout_components::Stack;
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::primitives::{Glyph, IconSpec};
+use waraq_ui_widgets::style::UiTokens;
 use egui::{Color32, Rect, Ui};
 use serde_json::{Value, json};
 
@@ -64,7 +64,7 @@ fn cell_options(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) {
 }
 
 /// The cell and diagonal a Diagonal Lines segment shows, by its `diagonal.lines` name.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct DiagonalGlyph(&'static str);
 
 impl Glyph for DiagonalGlyph {

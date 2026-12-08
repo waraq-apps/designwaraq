@@ -2,19 +2,19 @@ use super::common::{bool_s, tint_value, uid};
 use super::{Affine, CharFormat, Content, El, Ex, Item, ParaFormat, Shape, names, num};
 
 impl<'a> Ex<'a> {
-    pub(super) fn cell_stroke_attrs(&self, el: &mut El, prefix: &str, s: &designcraft_doc::CellStroke) {
+    pub(super) fn cell_stroke_attrs(&self, el: &mut El, prefix: &str, s: &designwaraq_doc::CellStroke) {
         el.set(&format!("{prefix}StrokeWeight"), num(s.weight));
         el.set(&format!("{prefix}StrokeColor"), self.sw(&s.color));
         el.set(&format!("{prefix}StrokeTint"), tint_value(s.tint));
         el.set(&format!("{prefix}StrokeType"), names::stroke_type_out(&s.kind));
-        if s.gap_color != designcraft_color::swatch::NONE || s.gap_tint != 1.0 {
+        if s.gap_color != designwaraq_color::swatch::NONE || s.gap_tint != 1.0 {
             el.set(&format!("{prefix}StrokeGapColor"), self.sw(&s.gap_color));
             el.set(&format!("{prefix}StrokeGapTint"), tint_value(s.gap_tint));
         }
     }
 
     /// `<Table>` with rows, columns and cells (cell names are `column:row`).
-    pub(super) fn table_el(&mut self, t: &designcraft_doc::Table) -> El {
+    pub(super) fn table_el(&mut self, t: &designwaraq_doc::Table) -> El {
         let id = uid(t.id);
         let (h, f) = (t.header_rows(), t.footer_rows());
         let mut el = El::new("Table")
@@ -25,11 +25,11 @@ impl<'a> Ex<'a> {
             .attr("ColumnCount", t.ncols())
             .attr(
                 "AppliedTableStyle",
-                names::style_self("TableStyle", names::TABLE_BUILTINS, if t.style.is_empty() { designcraft_doc::BASIC_TABLE } else { &t.style }),
+                names::style_self("TableStyle", names::TABLE_BUILTINS, if t.style.is_empty() { designwaraq_doc::BASIC_TABLE } else { &t.style }),
             )
             .attr(
                 "TableDirection",
-                if t.options.direction == designcraft_doc::TextDirection::RightToLeft { "RightToLeftDirection" } else { "LeftToRightDirection" },
+                if t.options.direction == designwaraq_doc::TextDirection::RightToLeft { "RightToLeftDirection" } else { "LeftToRightDirection" },
             )
             .attr("SpaceBefore", num(t.options.space_before))
             .attr("SpaceAfter", num(t.options.space_after))
@@ -72,7 +72,7 @@ impl<'a> Ex<'a> {
             }
         }
         for (r, row) in t.rows.iter().enumerate() {
-            let exact = row.mode == designcraft_doc::RowHeightMode::Exactly;
+            let exact = row.mode == designwaraq_doc::RowHeightMode::Exactly;
             el.push(
                 El::new("Row")
                     .attr("Self", format!("{id}Row{r}"))
@@ -93,10 +93,10 @@ impl<'a> Ex<'a> {
                 }
                 let Some(cell) = t.cell(r, c) else { continue };
                 let vj = match cell.vj {
-                    designcraft_doc::VerticalJustification::Top => "TopAlign",
-                    designcraft_doc::VerticalJustification::Center => "CenterAlign",
-                    designcraft_doc::VerticalJustification::Bottom => "BottomAlign",
-                    designcraft_doc::VerticalJustification::Justify => "JustifyAlign",
+                    designwaraq_doc::VerticalJustification::Top => "TopAlign",
+                    designwaraq_doc::VerticalJustification::Center => "CenterAlign",
+                    designwaraq_doc::VerticalJustification::Bottom => "BottomAlign",
+                    designwaraq_doc::VerticalJustification::Justify => "JustifyAlign",
                 };
                 let mut ce = El::new("Cell")
                     .attr("Self", format!("{id}i{}", r * t.ncols() + c))
@@ -108,7 +108,7 @@ impl<'a> Ex<'a> {
                         names::style_self(
                             "CellStyle",
                             names::CELL_BUILTINS,
-                            if cell.style.is_empty() { designcraft_doc::NO_CELL_STYLE } else { &cell.style },
+                            if cell.style.is_empty() { designwaraq_doc::NO_CELL_STYLE } else { &cell.style },
                         ),
                     )
                     .attr("FillColor", self.sw(&cell.fill))
@@ -130,7 +130,7 @@ impl<'a> Ex<'a> {
                     if cell.stroke_defined[i]
                         || cell.border_overrides[i]
                         || cell.stroke_priorities[i] != 0
-                        || cell.strokes[i] != designcraft_doc::CellStroke::default()
+                        || cell.strokes[i] != designwaraq_doc::CellStroke::default()
                     {
                         self.cell_stroke_attrs(&mut ce, side, &cell.strokes[i]);
                     }
@@ -172,11 +172,11 @@ impl<'a> Ex<'a> {
 
     /// The frame of a table cell's graphic: an inline `Rectangle` around the shown image, or `None`
     /// when the graphic's asset is missing.
-    fn cell_graphic_el(&mut self, g: &designcraft_doc::Graphic) -> Option<El> {
+    fn cell_graphic_el(&mut self, g: &designwaraq_doc::Graphic) -> Option<El> {
         self.d.assets.get(&g.asset)?;
-        let shown = g.xf.transform_rect_bbox(designcraft_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
-        let layer = self.d.layers.first().map(|l| l.id).unwrap_or(designcraft_doc::ids::LayerId(0));
-        let mut item = Item::new(designcraft_doc::ids::ItemId(0), layer, Shape::Rectangle, designcraft_geom::shapes::rectangle(shown));
+        let shown = g.xf.transform_rect_bbox(designwaraq_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
+        let layer = self.d.layers.first().map(|l| l.id).unwrap_or(designwaraq_doc::ids::LayerId(0));
+        let mut item = Item::new(designwaraq_doc::ids::ItemId(0), layer, Shape::Rectangle, designwaraq_geom::shapes::rectangle(shown));
         item.content = Content::Graphic(g.clone());
         let mut el = self.item_el(&item, Affine::IDENTITY);
         el.set("Self", self.fresh());

@@ -16,11 +16,11 @@ const FLEX_JUSTIFY: [(&str, &str, &str); 6] = [
 ];
 
 /// The direction buttons: direction, icon and name.
-const FLEX_DIRECTIONS: [(designcraft_doc::FlexDirection, &str, &str); 4] = [
-    (designcraft_doc::FlexDirection::Row, "flex-right", "Row"),
-    (designcraft_doc::FlexDirection::RowReverse, "flex-left", "Reverse Row"),
-    (designcraft_doc::FlexDirection::Column, "flex-down", "Column"),
-    (designcraft_doc::FlexDirection::ColumnReverse, "flex-up", "Reverse Column"),
+const FLEX_DIRECTIONS: [(designwaraq_doc::FlexDirection, &str, &str); 4] = [
+    (designwaraq_doc::FlexDirection::Row, "flex-right", "Row"),
+    (designwaraq_doc::FlexDirection::RowReverse, "flex-left", "Reverse Row"),
+    (designwaraq_doc::FlexDirection::Column, "flex-down", "Column"),
+    (designwaraq_doc::FlexDirection::ColumnReverse, "flex-up", "Reverse Column"),
 ];
 
 /// The padding fields: icon, name, and where the icon sits in the block; in the order of `FlexLayout::padding`.
@@ -35,17 +35,17 @@ const FLEX_PADDING: [(&str, &str, f32, f32); 4] = [
 const FLEX_GAPS: [(&str, &str, &str, f32); 2] = [("gap-h", "gapH", "Horizontal Spacing", 0.0), ("gap-v", "gapV", "Vertical Spacing", 112.0)];
 
 /// The icon of the alignment grid's chosen cell: the direction's arrow.
-fn flex_arrow(direction: Option<designcraft_doc::FlexDirection>) -> &'static str {
+fn flex_arrow(direction: Option<designwaraq_doc::FlexDirection>) -> &'static str {
     match direction {
-        Some(designcraft_doc::FlexDirection::RowReverse) => "flex-left",
-        Some(designcraft_doc::FlexDirection::Column) => "flex-down",
-        Some(designcraft_doc::FlexDirection::ColumnReverse) => "flex-up",
+        Some(designwaraq_doc::FlexDirection::RowReverse) => "flex-left",
+        Some(designwaraq_doc::FlexDirection::Column) => "flex-down",
+        Some(designwaraq_doc::FlexDirection::ColumnReverse) => "flex-up",
         _ => "flex-right",
     }
 }
 
 /// Whether the alignment grid shows the cell (`col`, `row`), and whether it is the chosen one.
-fn flex_cell(f: Option<&designcraft_doc::FlexLayout>, col: usize, row: usize) -> Option<bool> {
+fn flex_cell(f: Option<&designwaraq_doc::FlexLayout>, col: usize, row: usize) -> Option<bool> {
     let (chosen, spread_row) = flex_grid_choice(f);
     match spread_row {
         Some(true) if col != 0 => None,
@@ -58,7 +58,7 @@ fn flex_cell(f: Option<&designcraft_doc::FlexLayout>, col: usize, row: usize) ->
 
 /// The `flex.set` an edit of the width or height `key` to `v` makes: with the proportions constrained, the other
 /// side follows.
-fn flex_size_set(key: &str, v: f64, linked: bool, rect: Option<designcraft_geom::Rect>, len: Option<f64>) -> Value {
+fn flex_size_set(key: &str, v: f64, linked: bool, rect: Option<designwaraq_geom::Rect>, len: Option<f64>) -> Value {
     let mut p = json!({ key: v });
     if linked
         && let (Some(r), Some(len)) = (rect, len)
@@ -82,11 +82,11 @@ fn flex_padding_set(pad: [f64; 4], linked: bool, k: usize, v: f64) -> [f64; 4] {
 }
 
 /// The selected Flex Layout container (the first), with its objects' bounds.
-fn selected_container(app: &DesignApp) -> Option<(designcraft_doc::Item, Vec<designcraft_geom::Rect>)> {
+fn selected_container(app: &DesignApp) -> Option<(designwaraq_doc::Item, Vec<designwaraq_geom::Rect>)> {
     let st = app.session.active()?;
     let it = st.selection.items.iter().filter_map(|i| st.doc.item(*i)).find(|it| it.flex.is_some())?.clone();
     let kids = match &it.content {
-        designcraft_doc::Content::Group { items } => items.iter().map(|c| c.bounds()).collect(),
+        designwaraq_doc::Content::Group { items } => items.iter().map(|c| c.bounds()).collect(),
         _ => Vec::new(),
     };
     Some((it, kids))
@@ -94,8 +94,8 @@ fn selected_container(app: &DesignApp) -> Option<(designcraft_doc::Item, Vec<des
 
 /// The chosen (column, row) of the Flex Layout alignment grid, and whether a space justification
 /// leaves only one axis (`Some(true)` for a row layout).
-fn flex_grid_choice(f: Option<&designcraft_doc::FlexLayout>) -> ((usize, usize), Option<bool>) {
-    use designcraft_doc::{FlexAlign, FlexJustify};
+fn flex_grid_choice(f: Option<&designwaraq_doc::FlexLayout>) -> ((usize, usize), Option<bool>) {
+    use designwaraq_doc::{FlexAlign, FlexJustify};
     let pos = |a: FlexAlign| match a {
         FlexAlign::Start => 0,
         FlexAlign::Center => 1,
@@ -118,41 +118,41 @@ fn flex_grid_choice(f: Option<&designcraft_doc::FlexLayout>) -> ((usize, usize),
 
 // FLEX_CREATE_DIRECTION_WRAP_APPLICATION_BEGIN
 fn flex_create_choice(app: &DesignApp, ui: &mut Ui, on: &mut bool, label: &str) -> bool {
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
     let owner = app.session.active().map(|st| (st.uid, st.identity_epoch, &st.selection.items));
     let id = ui.make_persistent_id(("flex-create", owner));
-    let out = craft_ui_widgets::choice::Checkbox::new(Bind::given(*on)).id(id).label(label.to_owned()).show(ui);
+    let out = waraq_ui_widgets::choice::Checkbox::new(Bind::given(*on)).id(id).label(label.to_owned()).show(ui);
     if let Some(after) = out.events.committed() {
         *on = *after;
         return true;
     }
     false
 }
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 struct FlexChoiceGlyph(String);
 
-impl craft_ui_widgets::primitives::Glyph for FlexChoiceGlyph {
-    fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
+impl waraq_ui_widgets::primitives::Glyph for FlexChoiceGlyph {
+    fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: egui::Rect, color: egui::Color32, _mirrored: bool) {
         // These are physical layout directions, just as in the original app artwork.
         icons::paint(painter, rect, &self.0, color);
     }
 }
 
 fn flex_icon_choice(app: &DesignApp, ui: &mut Ui, key: &str, icon: &str, on: bool, label: &str, size: egui::Vec2) -> Option<bool> {
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
-    use craft_ui_widgets::primitives::{IconSpec, Mirror};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::primitives::{IconSpec, Mirror};
     // Keep focus through authoritative direction/wrap updates. Actual selection and document
     // epochs retire old input; value/revision changes are not a different physical control.
     let owner = app.session.active().map(|st| (st.uid, st.identity_epoch, &st.selection.items));
     let id = ui.make_persistent_id(("flex-icon-choice", key, owner));
     let glyph = FlexChoiceGlyph(icon.to_owned());
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    craft_ui_widgets::buttons::ToggleButton::new(label.to_owned(), Bind::given(on))
+    waraq_ui_widgets::buttons::ToggleButton::new(label.to_owned(), Bind::given(on))
         .id(id)
         .icon(IconSpec::glyph(&glyph).mirror(Mirror::Never))
         .icon_only()
         .tooltip(label.to_owned())
-        .size(craft_theme::ControlSize::Sm)
+        .size(waraq_theme::ControlSize::Sm)
         .show_at(ui, rect)
         .events
         .committed()
@@ -172,7 +172,7 @@ pub fn flex_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
     flex_section(app, ui);
 }
 
-/// The Flex Layout section on the craft UI framework: every control a framework component over the `flex` commands. Create Flex Layout and the direction and wrap buttons were already the
+/// The Flex Layout section on the waraq UI framework: every control a framework component over the `flex` commands. Create Flex Layout and the direction and wrap buttons were already the
 /// framework's (`flex_create_choice`, `flex_icon_choice`) and keep their ids and geometry.
 mod framework {
     use super::{
@@ -181,20 +181,20 @@ mod framework {
         set_temp_bool, sub, temp_bool, units, vec2,
     };
     use crate::framework_transform::{Number, Quantity, choice, icon_number, number_field};
-    use craft_behavior::Mixed;
-    use craft_ui_widgets::buttons::IconButton;
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec};
-    use craft_ui_widgets::style::UiTokens;
-    use craft_ui_widgets::text::link_toggle;
+    use waraq_behavior::Mixed;
+    use waraq_ui_widgets::buttons::IconButton;
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::primitives::{ContentPainterCx, Glyph, IconSpec};
+    use waraq_ui_widgets::style::UiTokens;
+    use waraq_ui_widgets::text::link_toggle;
 
     /// The alignment grid's cells by row and column.
     const CELLS: [[&str; 3]; 3] =
         [["Top Left", "Top Center", "Top Right"], ["Middle Left", "Center", "Middle Right"], ["Bottom Left", "Bottom Center", "Bottom Right"]];
 
     /// An alignment grid cell's face: the direction's arrow on the chosen cell, a dot on the others.
-    #[derive(craft_ui::contract::MemoProps)]
+    #[derive(waraq_ui::contract::MemoProps)]
     struct Cell(Option<&'static str>);
 
     impl Glyph for Cell {
@@ -216,7 +216,7 @@ mod framework {
 
     /// The alignment grid at `r`: 3 × 3 cell buttons (one column or row of three when a space justification spreads the
     /// objects along the main axis), the chosen cell showing the direction's arrow. The cell picked, `row * 3 + col`.
-    fn flex_grid(app: &DesignApp, ui: &mut Ui, r: Rect, f: Option<&designcraft_doc::FlexLayout>) -> Option<u8> {
+    fn flex_grid(app: &DesignApp, ui: &mut Ui, r: Rect, f: Option<&designwaraq_doc::FlexLayout>) -> Option<u8> {
         let t = Tokens::get(ui.ctx());
         // The 48-point outline, as the native grid draws it.
         ui.painter().rect_stroke(r, 2.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
@@ -240,7 +240,7 @@ mod framework {
     }
 
     pub(super) fn flex_section(app: &mut DesignApp, ui: &mut Ui) {
-        use designcraft_doc::{FlexSize, flex};
+        use designwaraq_doc::{FlexSize, flex};
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
         let u = units(app);
@@ -405,7 +405,7 @@ mod framework {
 #[cfg(test)]
 mod application_flex_create_direction_wrap {
     use super::*;
-    use designcraft_engine::{DocState, HistoryEntry};
+    use designwaraq_engine::{DocState, HistoryEntry};
     use egui::{Event, Key, Modifiers, PointerButton, Pos2};
     use egui_kittest::{
         Harness,
@@ -439,7 +439,7 @@ mod application_flex_create_direction_wrap {
         app.run("selection.set", json!({"ids": ids})).unwrap();
     }
     fn fixture() -> (DesignApp, Made) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 800, "height": 600, "margins": 36})).unwrap();
         let mut ids = Vec::new();
         for x in [72, 112, 152] {
@@ -473,7 +473,7 @@ mod application_flex_create_direction_wrap {
                     ready = true;
                     return;
                 }
-                let _ = craft_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with(REGION), |ui| {
+                let _ = waraq_ui_widgets::runtime::inspect::record(ui, egui::Id::NULL.with(REGION), |ui| {
                     if !state.visible {
                         return;
                     }
@@ -551,10 +551,10 @@ mod application_flex_create_direction_wrap {
     fn role(label: &str) -> egui::accesskit::Role {
         if label == CREATE { egui::accesskit::Role::CheckBox } else { egui::accesskit::Role::Button }
     }
-    fn control(h: &Harness<'_, State>, label: &str) -> craft_ui_widgets::runtime::inspect::Element {
+    fn control(h: &Harness<'_, State>, label: &str) -> waraq_ui_widgets::runtime::inspect::Element {
         let name = translated(h, label);
         let component = if label == CREATE { "Checkbox" } else { "ToggleButton" };
-        let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+        let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
         let elements: Vec<_> = record
             .elements
             .iter()
@@ -612,14 +612,14 @@ mod application_flex_create_direction_wrap {
     fn selected(app: &DesignApp) -> u64 {
         app.session.active().unwrap().selection.items[0].0
     }
-    fn item(app: &DesignApp, id: u64) -> &designcraft_doc::Item {
-        app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap()
+    fn item(app: &DesignApp, id: u64) -> &designwaraq_doc::Item {
+        app.session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap()
     }
-    fn flex(app: &DesignApp, id: u64) -> &designcraft_doc::FlexLayout {
+    fn flex(app: &DesignApp, id: u64) -> &designwaraq_doc::FlexLayout {
         item(app, id).flex.as_ref().unwrap()
     }
     fn child_ids(app: &DesignApp, id: u64) -> Vec<u64> {
-        let designcraft_doc::Content::Group { items } = &item(app, id).content else { panic!("real nested objects") };
+        let designwaraq_doc::Content::Group { items } = &item(app, id).content else { panic!("real nested objects") };
         items.iter().map(|child| child.id.0).collect()
     }
     fn assert_geometry(app: &DesignApp, container: u64, ids: &[u64]) {
@@ -696,7 +696,7 @@ mod application_flex_create_direction_wrap {
         assert_eq!(&app.session.journal[..before.journal.len()], before.journal.as_slice());
         assert_eq!(&app.session.journal[before.journal.len()..], &[(command.to_owned(), payload.clone())]);
         let active = before.active.unwrap();
-        let mut oracle = designcraft_engine::Session::new();
+        let mut oracle = designwaraq_engine::Session::new();
         oracle.add_document(before.docs[active].clone());
         oracle.execute(command, &payload).unwrap();
         let mut expected = oracle.active().unwrap().clone();
@@ -790,18 +790,18 @@ mod application_flex_create_direction_wrap {
             assert_eq!(
                 (detected.direction, detected.wrap, detected.width, detected.height, detected.justify),
                 (
-                    designcraft_doc::FlexDirection::Row,
+                    designwaraq_doc::FlexDirection::Row,
                     false,
-                    designcraft_doc::FlexSize::Auto,
-                    designcraft_doc::FlexSize::Auto,
-                    designcraft_doc::FlexJustify::SpaceBetween
+                    designwaraq_doc::FlexSize::Auto,
+                    designwaraq_doc::FlexSize::Auto,
+                    designwaraq_doc::FlexJustify::SpaceBetween
                 )
             );
             assert!((detected.gap_h - 10.0).abs() < 1e-9);
             for (id, x) in made.ids.iter().zip([72.0, 112.0, 152.0]) {
                 assert_eq!(
                     item(&h.state().app, *id).bounds(),
-                    designcraft_geom::Rect::new(x, 72.0, x + 30.0, 92.0),
+                    designwaraq_geom::Rect::new(x, 72.0, x + 30.0, 92.0),
                     "native detection must preserve real object geometry"
                 );
             }
@@ -876,7 +876,7 @@ mod application_flex_create_direction_wrap {
                 assert!(after.is_group());
                 assert_eq!(child_ids(&h.state().app, original), made.ids);
             } else {
-                assert_eq!(after.shape, designcraft_doc::Shape::Rectangle);
+                assert_eq!(after.shape, designwaraq_doc::Shape::Rectangle);
                 assert!(!after.fill.is_none());
             }
             undo_redo(&mut h, &before);
@@ -935,7 +935,7 @@ mod application_flex_create_direction_wrap {
         click_choice(&mut h, "Reverse Row");
         assert_command(&h.state().app, &before, "flex.set", json!({"direction":"rowReverse"}), true);
         for id in [first, second] {
-            assert_eq!(flex(&h.state().app, id).direction, designcraft_doc::FlexDirection::RowReverse);
+            assert_eq!(flex(&h.state().app, id).direction, designwaraq_doc::FlexDirection::RowReverse);
         }
         assert_eq!(item(&h.state().app, plain), &protected);
         undo_redo(&mut h, &before);
@@ -1087,7 +1087,7 @@ mod application_flex_create_direction_wrap {
             h.state_mut().visible = sizing;
             let before = quiet(&h.state().app);
             idle(&mut h, 2);
-            let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+            let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
             assert!(!record.elements.iter().any(|e| matches!(e.component, "Checkbox" | "ToggleButton")));
             assert!(record.hits.is_empty());
             assert!(record.elements.iter().all(|e| e.stop.is_none()));
@@ -1132,7 +1132,7 @@ mod application_flex_create_direction_wrap {
             assert_command(&h.state().app, &before, "flex.set", json!({"direction":"column"}), true);
             assert_geometry(&h.state().app, container, &made.ids);
             assert_eq!(numbers(&h), original, "no numeric grammar/precision/proportions/padding/gap field substitution");
-            let record = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
+            let record = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, egui::Id::NULL.with(REGION)).unwrap();
             for label in [CREATE, "Row", "Reverse Row", "Column", "Reverse Column", "Wrap Content"] {
                 // This loop observes complete names, including native controls clipped by the
                 // deliberately narrow190px parent. It is not a request to hit every control.
@@ -1175,7 +1175,7 @@ mod application_flex_create_direction_wrap {
                 let at = grid.min + vec2((cell % 3) as f32 * 16.0 + 8.0, (cell / 3) as f32 * 16.0 + 8.0);
                 assert!(grid.contains(at));
                 let before = quiet(&h.state().app);
-                let mut oracle = designcraft_engine::Session::new();
+                let mut oracle = designwaraq_engine::Session::new();
                 oracle.add_document(before.docs[before.active.unwrap()].clone());
                 oracle.execute("flex.set", &json!({"cell":cell})).unwrap();
                 let changed = oracle.active().unwrap().doc.as_ref() != before.docs[before.active.unwrap()].doc.as_ref();
@@ -1200,7 +1200,7 @@ mod application_flex_create_direction_wrap {
         select(&mut app, &[inner]);
         let mut h = harness(app, Parent::Flex, 300.0);
         let before = quiet(&h.state().app);
-        let mut oracle = designcraft_engine::Session::new();
+        let mut oracle = designwaraq_engine::Session::new();
         oracle.add_document(before.docs[before.active.unwrap()].clone());
         assert!(
             oracle.execute("flex.remove", &json!({})).is_err(),

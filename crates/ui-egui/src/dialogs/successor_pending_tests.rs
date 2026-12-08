@@ -92,7 +92,7 @@ fn justification_form_sets_auto_leading_and_single_word_justification() {
 
     // Saved and opened again, natively and through IDML.
     let native = st(&mut h).run("file.serialize", json!({})).unwrap();
-    st(&mut h).run("file.openBytes", json!({"name": "justify.designcraft", "base64": native["base64"]})).unwrap();
+    st(&mut h).run("file.openBytes", json!({"name": "justify.designwaraq", "base64": native["base64"]})).unwrap();
     assert_eq!(both(&mut h, &story_value, 0), (json!(1.5), json!("center")));
     let idml = st(&mut h).run("file.exportIdml", json!({})).unwrap();
     st(&mut h).run("file.openBytes", json!({"name": "justify.idml", "base64": idml["base64"]})).unwrap();
@@ -120,10 +120,10 @@ fn body_style_app() -> DesignApp {
 /// style sets only the kenten attributes.
 #[test]
 fn style_dialogs_kenten_and_japanese_composition_reach_the_style_and_its_paragraph() {
-    use designcraft_doc::cjk_settings::KentenKind;
+    use designwaraq_doc::cjk_settings::KentenKind;
     let mut app = body_style_app();
     if let Some(st) = app.session.active_mut() {
-        let table = designcraft_doc::cjk::MojikumiTable { name: "Body Text".into(), ..Default::default() };
+        let table = designwaraq_doc::cjk::MojikumiTable { name: "Body Text".into(), ..Default::default() };
         std::sync::Arc::make_mut(&mut st.doc).styles_mut().mojikumi_tables.push(table);
     }
     let doc = app.session.active().unwrap().doc.clone();
@@ -149,7 +149,7 @@ fn style_dialogs_kenten_and_japanese_composition_reach_the_style_and_its_paragra
     let style = doc.styles.para("Body").unwrap();
     assert_eq!(style.para.kinsoku, Some(Some(hard)));
     assert_eq!(style.para.mojikumi.as_deref(), Some("MojikumiTable/Body Text"));
-    assert_eq!(style.para.kinsoku_hang, Some(designcraft_doc::cjk::KinsokuHang::Regular));
+    assert_eq!(style.para.kinsoku_hang, Some(designwaraq_doc::cjk::KinsokuHang::Regular));
     assert_eq!((style.chars.kenten, style.chars.kenten_kind), (Some(true), Some(KentenKind::BlackCircle)));
     assert_eq!(style.chars.kenten_character.as_deref(), Some("\u{25CF}"));
     let a = st(&mut h).run("type.selectionAttrs", json!({})).unwrap();
@@ -179,7 +179,7 @@ fn style_dialogs_kenten_and_japanese_composition_reach_the_style_and_its_paragra
 /// A variable font with the named instances Regular and SemiBold, catalogued in the installed fonts, and a document with a
 /// paragraph style `Synthetic UI` set in it, open in Paragraph Style Options on Basic Character Formats.
 fn synthetic_style_dialog(family: &str) -> egui_kittest::Harness<'static, DesignApp> {
-    designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::variable_font(family).unwrap());
+    designwaraq_fonts::FontDb::global().add_font(designwaraq_fonts::testing::variable_font(family).unwrap());
     let mut app = kit::app(1, false);
     app.run("style.paragraph.create", json!({"name": "Synthetic UI", "chars": {"fontFamily": family, "fontStyle": "Regular"}})).unwrap();
     app.ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": "Synthetic UI", "section": "chars"})));
@@ -217,7 +217,7 @@ fn paragraph_style_options_form_offers_the_named_instances_of_a_catalogued_font(
 #[test]
 fn style_options_form_named_instance_widget_and_api_agree() {
     let family = "Synthetic Widget Agreement";
-    designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::variable_font(family).unwrap());
+    designwaraq_fonts::FontDb::global().add_font(designwaraq_fonts::testing::variable_font(family).unwrap());
     let mut app = kit::app(1, false);
     app.run("style.paragraph.create", json!({"name": "Base VF", "chars": {"fontFamily": family, "fontStyle": "Regular"}})).unwrap();
     app.run("style.paragraph.create", json!({"name": "UI VF", "basedOn": "Base VF"})).unwrap();
@@ -257,7 +257,7 @@ fn style_options_form_named_instance_widget_and_api_agree() {
         st(&mut h).run("edit.undo", json!({})).unwrap();
     }
     let mut current = "Regular";
-    // The synthetic font's named instances are Regular and SemiBold (`designcraft_fonts::testing::variable_font`); the old test's
+    // The synthetic font's named instances are Regular and SemiBold (`designwaraq_fonts::testing::variable_font`); the old test's
     // Bold was an instance of the pinned Bricolage fixture this font stands in for.
     for selected in ["SemiBold", "Regular"] {
         st(&mut h).ui.dialog = Some(Dialog::new("paragraphStyleOptions", json!({"name": "UI VF", "section": "chars"})));
@@ -277,7 +277,7 @@ fn style_options_form_named_instance_widget_and_api_agree() {
         assert_eq!(styles.para("UI VF").unwrap().based_on.as_deref(), Some("Base VF"));
         current = selected;
         let native = app.run("file.serialize", json!({})).unwrap();
-        app.run("file.openBytes", json!({"name": "vf.designcraft", "base64": native["base64"]})).unwrap();
+        app.run("file.openBytes", json!({"name": "vf.designwaraq", "base64": native["base64"]})).unwrap();
         assert_eq!(app.session.doc().unwrap().doc.styles.resolve_para_style("UI VF").1.font_style, selected);
     }
 }

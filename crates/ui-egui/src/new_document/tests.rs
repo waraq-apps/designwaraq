@@ -1,7 +1,7 @@
 use super::*;
 
 fn app() -> DesignApp {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("app.newDocumentDialog", json!({})).unwrap();
     app
 }
@@ -29,7 +29,7 @@ fn units_reformat_the_measures_and_linked_edges_follow() {
     link_edges(&mut d, "margin", "marginInside");
     assert!(EDGES.iter().all(|e| d.s(&format!("margin{e}")) == "20 mm"));
     let p = params(&d);
-    assert!((p["margins"]["outside"].as_f64().unwrap() - 20.0 * designcraft_geom::units::PT_PER_MM).abs() < 1e-9);
+    assert!((p["margins"]["outside"].as_f64().unwrap() - 20.0 * designwaraq_geom::units::PT_PER_MM).abs() < 1e-9);
     // Typed nonsense falls back to the defaults instead of reaching the document.
     d.fields.insert("gutter".into(), json!("wide"));
     d.fields.insert("pages".into(), json!("-4"));

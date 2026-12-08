@@ -34,19 +34,19 @@ fn a_save_to_an_idml_name_writes_idml() {
     let path = dir.join("Brochure.idml");
     s.execute("file.saveAs", &json!({"path": path.to_str().unwrap()})).unwrap();
     let bytes = std::fs::read(&path).unwrap();
-    assert!(designcraft_idml::is_idml(&bytes), "an IDML package, not DesignWaraq's format");
+    assert!(designwaraq_idml::is_idml(&bytes), "an IDML package, not DesignWaraq's format");
     assert!(!s.doc().unwrap().is_dirty(), "the document is saved");
     // Save again: the same file, as IDML.
     s.execute("file.save", &json!({})).unwrap();
-    assert!(designcraft_idml::is_idml(&std::fs::read(&path).unwrap()));
+    assert!(designwaraq_idml::is_idml(&std::fs::read(&path).unwrap()));
     // It opens again with its text.
     let mut t = Session::new();
     t.execute("file.open", &json!({"path": path.to_str().unwrap()})).unwrap();
     assert!(texts(&t).contains("Hello IDML"), "{}", texts(&t));
-    // Any other name is DesignCraft's own format, as before.
-    let native = dir.join("Brochure.designcraft");
+    // Any other name is DesignWaraq's own format, as before.
+    let native = dir.join("Brochure.designwaraq");
     s.execute("file.saveAs", &json!({"path": native.to_str().unwrap()})).unwrap();
-    assert!(!designcraft_idml::is_idml(&std::fs::read(&native).unwrap()));
+    assert!(!designwaraq_idml::is_idml(&std::fs::read(&native).unwrap()));
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -57,7 +57,7 @@ fn save_a_copy_to_an_idml_name_writes_idml() {
     document_with(&mut s, "Copied");
     let path = dir.join("Copy.idml");
     s.execute("file.saveACopy", &json!({"path": path.to_str().unwrap()})).unwrap();
-    assert!(designcraft_idml::is_idml(&std::fs::read(&path).unwrap()));
+    assert!(designwaraq_idml::is_idml(&std::fs::read(&path).unwrap()));
     assert!(s.doc().unwrap().path.is_none(), "a copy doesn't change which file the document is");
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -71,7 +71,7 @@ fn with_idml_chosen_an_opened_idml_file_saves_back_to_itself() {
     document_with(&mut s, "First draft");
     s.execute("file.saveAs", &json!({"path": p})).unwrap();
 
-    // DesignCraft's own format chosen (the default): the opened .idml starts unsaved, so Save
+    // DesignWaraq's own format chosen (the default): the opened .idml starts unsaved, so Save
     // never overwrites it unasked.
     let mut a = Session::new();
     a.execute("file.open", &json!({"path": p})).unwrap();
@@ -87,7 +87,7 @@ fn with_idml_chosen_an_opened_idml_file_saves_back_to_itself() {
     assert!(!b.doc().unwrap().is_dirty());
     b.execute("frame.create", &json!({"rect": [72, 300, 400, 400], "content": "text", "text": "Second draft"})).unwrap();
     b.execute("file.save", &json!({})).unwrap();
-    assert!(designcraft_idml::is_idml(&std::fs::read(&path).unwrap()));
+    assert!(designwaraq_idml::is_idml(&std::fs::read(&path).unwrap()));
     let mut c = Session::new();
     c.execute("file.open", &json!({"path": p})).unwrap();
     let t = texts(&c);
@@ -104,15 +104,15 @@ fn with_idml_chosen_an_opened_idml_file_saves_back_to_itself() {
 #[test]
 fn the_save_format_preference_takes_only_known_formats() {
     let mut s = Session::new();
-    assert_eq!(s.prefs.save_format, crate::SaveFormat::Designcraft, "DesignWaraq's own format by default");
+    assert_eq!(s.prefs.save_format, crate::SaveFormat::Designwaraq, "DesignWaraq's own format by default");
     assert!(s.execute("prefs.set", &json!({"saveFormat": "pdf"})).is_err());
-    assert_eq!(s.prefs.save_format, crate::SaveFormat::Designcraft, "a refused value changes nothing");
+    assert_eq!(s.prefs.save_format, crate::SaveFormat::Designwaraq, "a refused value changes nothing");
     // Preferences saved before the setting existed load with the default.
     let old: crate::Prefs = serde_json::from_str(r#"{"linkTextFiles": true}"#).unwrap();
-    assert_eq!(old.save_format, crate::SaveFormat::Designcraft);
+    assert_eq!(old.save_format, crate::SaveFormat::Designwaraq);
     assert_eq!(crate::SaveFormat::of_path("/a/B.IDML"), crate::SaveFormat::Idml);
-    assert_eq!(crate::SaveFormat::of_path("/a/B.designcraft"), crate::SaveFormat::Designcraft);
-    assert_eq!(crate::SaveFormat::of_path("/a/idml"), crate::SaveFormat::Designcraft, "a name, not an extension");
+    assert_eq!(crate::SaveFormat::of_path("/a/B.designwaraq"), crate::SaveFormat::Designwaraq);
+    assert_eq!(crate::SaveFormat::of_path("/a/idml"), crate::SaveFormat::Designwaraq, "a name, not an extension");
 }
 
 /// CodeRabbit on #1105: a save as IDML would drop editorial notes (and turn endnotes into plain
@@ -136,12 +136,12 @@ fn an_idml_save_that_would_lose_content_is_refused_unless_allowed() {
     }
     assert!(s.doc().unwrap().is_dirty() && s.doc().unwrap().path.is_none(), "the document is as it was");
 
-    // Saved as DesignCraft, nothing is lost and nothing is asked.
-    s.execute("file.saveAs", &json!({"path": dir.join("Notes.designcraft").to_string_lossy()})).unwrap();
+    // Saved as DesignWaraq, nothing is lost and nothing is asked.
+    s.execute("file.saveAs", &json!({"path": dir.join("Notes.designwaraq").to_string_lossy()})).unwrap();
     // Allowed, the IDML is written; the document's own file is then IDML, and ⌘S is refused again
     // while there is something to lose.
     s.execute("file.saveAs", &json!({"path": path.to_string_lossy(), "allowLoss": true})).unwrap();
-    assert!(designcraft_idml::is_idml(&std::fs::read(&path).unwrap()));
+    assert!(designwaraq_idml::is_idml(&std::fs::read(&path).unwrap()));
     s.execute("endnote.insert", &json!({"text": "An endnote."})).unwrap();
     assert_eq!(s.execute("file.idmlLosses", &json!({})).unwrap(), json!({"editorialNotes": 1, "endnotes": 1}));
     assert!(s.execute("file.save", &json!({})).is_err());

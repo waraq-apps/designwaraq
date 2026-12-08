@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 
 /// The app's internal slug (crate, binary and settings names are unchanged from upstream).
-pub const APP: &str = "designcraft";
+pub const APP: &str = "designwaraq";
 /// The Waraq family's website.
 pub const WEBSITE: &str = "https://waraqapps.com";
 /// This fork's source repository.

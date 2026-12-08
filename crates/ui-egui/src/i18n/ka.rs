@@ -1,5 +1,5 @@
 //! Original Georgian interface translations, written from the English source following the shared
-//! Georgian glossary of the ArtCraft apps (commands as verbal nouns: შენახვა, გახსნა; no capitals,
+//! Georgian glossary of the Waraq apps (commands as verbal nouns: შენახვა, გახსნა; no capitals,
 //! since Georgian has no case; counts as "noun: n"). Every key of the shared, Arabic, Brazilian
 //! Portuguese, Japanese, Italian and Ukrainian tables has a row here, plus a few labels that only
 //! the code or the command table use.
@@ -2791,7 +2791,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Y offset", "Y წანაცვლება"),
     ("  Save  ", "  შენახვა  "),
     ("  Update  ", "  განახლება  "),
-    // Keyboard shortcut sets (craft-keymap), docking and new commands.
+    // Keyboard shortcut sets (waraq-keymap), docking and new commands.
     ("(cycles)", "(ციკლურად)"),
     ("(modified)", "(შეცვლილი)"),
     ("+Bin", "+Bin"),
@@ -2916,7 +2916,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("There are too many sets", "ნაკრები ძალიან ბევრია"),
     ("This command is unknown", "ეს ბრძანება უცნობია"),
     ("This file is from a newer version (format {n})", "ეს ფაილი უფრო ახალი ვერსიისაა (ფორმატი {n})"),
-    ("This is not a craft-keymap file", "ეს craft-keymap ფაილი არ არის"),
+    ("This is not a waraq-keymap file", "ეს waraq-keymap ფაილი არ არის"),
     ("This is not a shortcut set file", "ეს მალსახმობების ნაკრების ფაილი არ არის"),
     ("Too many shortcuts are assigned", "მინიჭებულია ძალიან ბევრი მალსახმობი"),
     ("Tools", "ხელსაწყოები"),

@@ -5,23 +5,23 @@
 
 use super::{InteractiveDraft, InteractiveFields, LIQUID_RULES, ask_then_run, liquid_rule_label, object_based, track_identity, track_row_name};
 use crate::DesignApp;
-use craft_behavior::ColumnWidth;
-use craft_behavior::{Flow, Metrics, Sense};
-use craft_theme::ControlSize;
-use craft_ui_widgets::buttons::Button;
-use craft_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
-use craft_ui_widgets::contract::{
+use waraq_behavior::ColumnWidth;
+use waraq_behavior::{Flow, Metrics, Sense};
+use waraq_theme::ControlSize;
+use waraq_ui_widgets::buttons::Button;
+use waraq_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
+use waraq_ui_widgets::contract::{
     Bind, Common, Component, Cx, Entry, MeasureCx, NoValue, Outcome, PaintUi, Pointer as _, Props as _, Role, Scroll, Show as _, ShowContainer as _,
     Sizing, Styled as _,
 };
-use craft_ui_widgets::display::{Divider, Shade, Text};
-use craft_ui_widgets::layout::{GridFit, RowAlign};
-use craft_ui_widgets::layout_components::{Grid, Row, Stack};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::primitives::{Span, TextRun, Wrap};
-use craft_ui_widgets::style::{ComponentStyle, FocusLook, Stateful, States, StyleColor, StyleCx};
-use craft_ui_widgets::style::{TypeRole, Variant};
-use craft_ui_widgets::text::{NumberField, TextField};
+use waraq_ui_widgets::display::{Divider, Shade, Text};
+use waraq_ui_widgets::layout::{GridFit, RowAlign};
+use waraq_ui_widgets::layout_components::{Grid, Row, Stack};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::primitives::{Span, TextRun, Wrap};
+use waraq_ui_widgets::style::{ComponentStyle, FocusLook, Stateful, States, StyleColor, StyleCx};
+use waraq_ui_widgets::style::{TypeRole, Variant};
+use waraq_ui_widgets::text::{NumberField, TextField};
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -137,7 +137,7 @@ pub(super) fn states(app: &mut DesignApp, ui: &mut Ui) {
 /// Buttons and Forms: the selected objects' On Release action and form field. The drafts of the URL and of the
 /// form field belong to the document, the selected objects and the kind they were typed under.
 pub(super) fn buttons(app: &mut DesignApp, ui: &mut Ui) {
-    use designcraft_doc::{ButtonAction as B, FieldKind as K};
+    use designwaraq_doc::{ButtonAction as B, FieldKind as K};
 
     let url_key = ui.make_persistent_id("interactive-button-url-draft");
     let form_key = ui.make_persistent_id("interactive-form-draft");
@@ -319,7 +319,7 @@ pub(super) fn buttons(app: &mut DesignApp, ui: &mut Ui) {
 }
 
 /// The Liquid Page Rule menu: the rule committed this pass when it differs from the page's own.
-fn rule_select(ui: &mut Ui, id: egui::Id, rule: designcraft_doc::LiquidRule, lang: &str) -> Option<designcraft_doc::LiquidRule> {
+fn rule_select(ui: &mut Ui, id: egui::Id, rule: designwaraq_doc::LiquidRule, lang: &str) -> Option<designwaraq_doc::LiquidRule> {
     let enabled = InteractiveFields::editable(ui);
     let current = LIQUID_RULES.iter().position(|(r, _)| *r == rule).unwrap_or(usize::MAX);
     let entries: Vec<_> = LIQUID_RULES.iter().enumerate().map(|(i, (_, text))| Entry::new(i, crate::i18n::tr(lang, text).to_string())).collect();
@@ -335,7 +335,7 @@ fn rule_select(ui: &mut Ui, id: egui::Id, rule: designcraft_doc::LiquidRule, lan
 /// Liquid Layout: the page's Liquid Page Rule, Content › Auto-Fit and Object Constraints for the selected object
 /// on an object-based page, then the page's liquid guides.
 pub(super) fn liquid(app: &mut DesignApp, ui: &mut Ui) {
-    use designcraft_doc::{Content, Fitting, ObjectLiquid};
+    use designwaraq_doc::{Content, Fitting, ObjectLiquid};
 
     let lang = app.ui.language.clone();
     let t = |text: &str| crate::i18n::tr(&lang, text).to_string();
@@ -479,7 +479,7 @@ pub(super) fn media(app: &mut DesignApp, ui: &mut Ui) {
 
 /// Page Transitions: the current spread's transition for interactive PDF.
 pub(super) fn transitions(app: &mut DesignApp, ui: &mut Ui) {
-    use designcraft_doc::TransitionKind as K;
+    use designwaraq_doc::TransitionKind as K;
 
     let Some(page) = crate::canvas::current_page(app) else { return };
     let Some(d) = app.session.active().map(|d| d.doc.clone()) else { return };
@@ -556,7 +556,7 @@ pub(super) fn transitions(app: &mut DesignApp, ui: &mut Ui) {
 /// The excerpt of a change in Track Changes: its kind and first forty characters, wrapped, struck through when the
 /// change is a deletion as the text shows it. A click, Enter or Space shows the change in the text. Its name is the
 /// full row name (`label`); `caption` is what it paints.
-#[derive(craft_ui_widgets::contract::Component, craft_ui_widgets::contract::Props)]
+#[derive(waraq_ui_widgets::contract::Component, waraq_ui_widgets::contract::Props)]
 struct ChangeExcerpt {
     #[common]
     common: Common,

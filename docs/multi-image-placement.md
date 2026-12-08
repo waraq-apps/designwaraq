@@ -20,7 +20,7 @@ A single selected file retains the normal Place behavior, including filling a se
 - If you drop just one of the supported images below on the main window and the app receives no position (as can happen with Explorer on Windows), it loads the place cursor instead. Click the intended frame to fill it, or click the page to make a new frame.
 - Several images dropped together load into the place cursor in the order they came, wherever they are dropped.
 - Images that load the place cursor queue after any images it already holds.
-- DesignCraft, IDML and InDesign documents open; text files (.txt, .docx, .rtf, .md) and spreadsheets go into a new frame where they are dropped; a PDF is placed where it is dropped (or fills the frame under it); swatch exchange (.ase) files load their swatches.
+- DesignWaraq, IDML and InDesign documents open; text files (.txt, .docx, .rtf, .md) and spreadsheets go into a new frame where they are dropped; a PDF is placed where it is dropped (or fills the frame under it); swatch exchange (.ase) files load their swatches.
 
 Each placed image links to its file (see [linked-artwork.md](linked-artwork.md)). Images supplied as `base64` bytes are embedded, as on the web.
 

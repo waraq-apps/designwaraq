@@ -8,11 +8,11 @@ impl<'r> Importer<'r> {
     }
 
     pub(super) fn story_with_para(&mut self, id: StoryId, e: &El, default_para: ParaFormat) -> Story {
-        let source = craft_idml::model::Story::from_el(&crate::xml::to_craft(e));
+        let source = waraq_idml::model::Story::from_el(&crate::xml::to_waraq(e));
         self.story_from_model(id, source, default_para)
     }
 
-    pub(super) fn story_from_model(&mut self, id: StoryId, source: craft_idml::model::Story, default_para: ParaFormat) -> Story {
+    pub(super) fn story_from_model(&mut self, id: StoryId, source: waraq_idml::model::Story, default_para: ParaFormat) -> Story {
         let mut b = StoryBuilder {
             text: String::new(),
             paras: vec![default_para.clone()],
@@ -50,7 +50,7 @@ impl<'r> Importer<'r> {
                 tables.insert(t.id, Arc::new(t));
             }
         }
-        let notes = notes.into_iter().enumerate().map(|(i, text)| Arc::new(designcraft_doc::Footnote { id: i as u64 + 1, text })).collect();
+        let notes = notes.into_iter().enumerate().map(|(i, text)| Arc::new(designwaraq_doc::Footnote { id: i as u64 + 1, text })).collect();
         let mut anchor_list = Vec::new();
         for (k, (me, name)) in anchors.into_iter().enumerate() {
             let aid = (id.0 << 24) | (k as u64 + 1);
@@ -64,7 +64,7 @@ impl<'r> Importer<'r> {
             } else {
                 self.anchor_ids.insert(me, aid);
             }
-            anchor_list.push(Arc::new(designcraft_doc::TextAnchor { id: aid, name }));
+            anchor_list.push(Arc::new(designwaraq_doc::TextAnchor { id: aid, name }));
         }
         let mut xref_list = Vec::new();
         for (k, x) in xrefs.into_iter().enumerate() {
@@ -74,14 +74,14 @@ impl<'r> Importer<'r> {
             // exactly is dropped to be generated again (`drop_generated_xref_text`), and text
             // typed over it is kept, as InDesign shows it until the cross-reference is updated.
             let saved = !x.text.is_empty();
-            xref_list.push(Arc::new(designcraft_doc::CrossRef { target: 0, format, text: saved.then_some(x.text), page: x.page.filter(|_| saved) }));
+            xref_list.push(Arc::new(designwaraq_doc::CrossRef { target: 0, format, text: saved.then_some(x.text), page: x.page.filter(|_| saved) }));
         }
-        let optical_margin = designcraft_doc::OpticalMargin {
+        let optical_margin = designwaraq_doc::OpticalMargin {
             on: source.optical_margin_enabled(),
             size: source
                 .optical_margin_size()
-                .and_then(designcraft_doc::OpticalMargin::clamp_size)
-                .unwrap_or(designcraft_doc::OpticalMargin::DEFAULT_SIZE),
+                .and_then(designwaraq_doc::OpticalMargin::clamp_size)
+                .unwrap_or(designwaraq_doc::OpticalMargin::DEFAULT_SIZE),
         };
         let mut st = Story {
             id,
@@ -89,7 +89,7 @@ impl<'r> Importer<'r> {
             paras,
             chars,
             frames: vec![],
-            direction: if source.right_to_left() { designcraft_doc::TextDirection::RightToLeft } else { designcraft_doc::TextDirection::LeftToRight },
+            direction: if source.right_to_left() { designwaraq_doc::TextDirection::RightToLeft } else { designwaraq_doc::TextDirection::LeftToRight },
             vertical: source.vertical(),
             optical_margin,
             rev: 0,
@@ -128,7 +128,7 @@ impl<'r> Importer<'r> {
 
     fn walk_story_nodes(
         &mut self,
-        nodes: &[craft_idml::model::TextNode],
+        nodes: &[waraq_idml::model::TextNode],
         b: &mut StoryBuilder,
         pf: &ParaFormat,
         pchars: &CharAttrs,
@@ -136,7 +136,7 @@ impl<'r> Importer<'r> {
         brk: Option<&str>,
     ) {
         for node in nodes {
-            if let craft_idml::model::TextNode::ProcessingInstruction { target, data } = node {
+            if let waraq_idml::model::TextNode::ProcessingInstruction { target, data } = node {
                 if target == "ACE"
                     && let Some(ch) = ace_char(data)
                 {
@@ -144,9 +144,9 @@ impl<'r> Importer<'r> {
                 }
                 continue;
             }
-            let c = crate::xml::from_craft(node.to_el());
+            let c = crate::xml::from_waraq(node.to_el());
             match node {
-                craft_idml::model::TextNode::Paragraph(range) => {
+                waraq_idml::model::TextNode::Paragraph(range) => {
                     let style = range.paragraph_style().map(|r| self.para_style_ref(r)).unwrap_or_else(|| pf.style.clone());
                     let para = self.para_attrs(&c);
                     let mut chars = self.char_attrs(&c);
@@ -163,16 +163,16 @@ impl<'r> Importer<'r> {
                     let pcf = CharFormat { style: st::NO_CHAR_STYLE.into(), over: chars.clone() };
                     self.walk_story_nodes(&range.children, b, &npf, &chars, &pcf, None);
                 }
-                craft_idml::model::TextNode::Character(range) => {
+                waraq_idml::model::TextNode::Character(range) => {
                     let ncf = self.range_format(range.character_style(), &c, pchars, cf);
                     let bt = range.paragraph_break_type();
                     b.last = ncf.clone();
                     self.walk_story_nodes(&range.children, b, pf, pchars, &ncf, bt);
                 }
-                craft_idml::model::TextNode::Content(parts) => {
+                waraq_idml::model::TextNode::Content(parts) => {
                     for part in parts {
                         match part {
-                            craft_idml::model::ContentPart::Text(text) => {
+                            waraq_idml::model::ContentPart::Text(text) => {
                                 let text: String = text
                                     .chars()
                                     .filter(|c| *c != '\u{FEFF}')
@@ -180,16 +180,16 @@ impl<'r> Importer<'r> {
                                     .collect();
                                 b.push(&text, cf);
                             }
-                            craft_idml::model::ContentPart::Ace(ace) => {
+                            waraq_idml::model::ContentPart::Ace(ace) => {
                                 if let Some(ch) = ace_char(&ace.code().to_string()) {
                                     b.push(&ch.to_string(), cf);
                                 }
                             }
-                            craft_idml::model::ContentPart::Pi { .. } => {}
+                            waraq_idml::model::ContentPart::Pi { .. } => {}
                         }
                     }
                 }
-                craft_idml::model::TextNode::Break => {
+                waraq_idml::model::TextNode::Break => {
                     // A column, frame or page break ends its paragraph like a return does.
                     if let Some(t) = brk {
                         let ch = match t {
@@ -205,24 +205,24 @@ impl<'r> Importer<'r> {
                     b.paras.push(pf.clone());
                     b.fresh = true;
                 }
-                craft_idml::model::TextNode::Table(_) => {
+                waraq_idml::model::TextNode::Table(_) => {
                     // `None` once the file-wide cell budget is spent: the table is not read
                     // at all rather than kept as a 1 x 1 (noted in review).
                     if let Some(t) = self.table(&c) {
                         b.push_table(t, pf, cf);
                     }
                 }
-                craft_idml::model::TextNode::Container(container) => {
-                    let container_el = crate::xml::from_craft(container.to_el());
+                waraq_idml::model::TextNode::Container(container) => {
+                    let container_el = crate::xml::from_waraq(container.to_el());
                     match container.kind() {
-                        craft_idml::model::ContainerKind::HyperlinkTextSource => {
+                        waraq_idml::model::ContainerKind::HyperlinkTextSource => {
                             let start = b.text.len();
                             self.walk_story_nodes(&container.children, b, pf, pchars, cf, brk);
                             if b.text.len() > start {
                                 b.link_srcs.push((container.self_id().unwrap_or("").to_string(), start, b.text.len()));
                             }
                         }
-                        craft_idml::model::ContainerKind::Footnote => {
+                        waraq_idml::model::ContainerKind::Footnote => {
                             let mut note = self.story(StoryId(0), &container_el);
                             let sep = self.footnote_options.separator.clone();
                             if !sep.is_empty() && note.text.starts_with(&sep) {
@@ -231,28 +231,28 @@ impl<'r> Importer<'r> {
                             b.notes.push(note);
                             let mut rcf = cf.clone();
                             rcf.over.position = None;
-                            b.push(&designcraft_doc::FOOTNOTE_REF.to_string(), &rcf);
+                            b.push(&designwaraq_doc::FOOTNOTE_REF.to_string(), &rcf);
                         }
-                        craft_idml::model::ContainerKind::Change => {
+                        waraq_idml::model::ContainerKind::Change => {
                             let mut ncf = cf.clone();
                             match container.change_kind() {
-                                Some(craft_idml::model::TrackedChangeKind::Deleted) => ncf.over.change = Some(designcraft_doc::ChangeMark::Deleted),
-                                Some(craft_idml::model::TrackedChangeKind::Inserted) => ncf.over.change = Some(designcraft_doc::ChangeMark::Inserted),
+                                Some(waraq_idml::model::TrackedChangeKind::Deleted) => ncf.over.change = Some(designwaraq_doc::ChangeMark::Deleted),
+                                Some(waraq_idml::model::TrackedChangeKind::Inserted) => ncf.over.change = Some(designwaraq_doc::ChangeMark::Inserted),
                                 _ => {}
                             }
                             self.walk_story_nodes(&container.children, b, pf, pchars, &ncf, brk);
                         }
-                        craft_idml::model::ContainerKind::XMLElement => self.walk_story_nodes(&container.children, b, pf, pchars, cf, brk),
-                        craft_idml::model::ContainerKind::CrossReferenceSource => {
+                        waraq_idml::model::ContainerKind::XMLElement => self.walk_story_nodes(&container.children, b, pf, pchars, cf, brk),
+                        waraq_idml::model::ContainerKind::CrossReferenceSource => {
                             let page_variables: Vec<_> = self.xref_page_vars.iter().cloned().collect();
-                            let saved = craft_idml::model::SavedCrossReference::from_container(container, &page_variables);
+                            let saved = waraq_idml::model::SavedCrossReference::from_container(container, &page_variables);
                             let mut text = String::new();
                             let mut page = None;
                             for part in saved.parts {
                                 match part {
-                                    craft_idml::model::SavedCrossReferencePart::Text(value) => text.push_str(&value),
-                                    craft_idml::model::SavedCrossReferencePart::PageNumber { result_text } => {
-                                        text.push_str(designcraft_doc::xref::PAGE_NUM_BLOCK);
+                                    waraq_idml::model::SavedCrossReferencePart::Text(value) => text.push_str(&value),
+                                    waraq_idml::model::SavedCrossReferencePart::PageNumber { result_text } => {
+                                        text.push_str(designwaraq_doc::xref::PAGE_NUM_BLOCK);
                                         if page.is_none() {
                                             page = result_text;
                                         }
@@ -269,21 +269,21 @@ impl<'r> Importer<'r> {
                                 || cf.clone(),
                                 |range| {
                                     let style = range.character_style().map(str::to_owned);
-                                    let el = crate::xml::from_craft(craft_idml::model::TextNode::Character(range).to_el());
+                                    let el = crate::xml::from_waraq(waraq_idml::model::TextNode::Character(range).to_el());
                                     self.range_format(style.as_deref(), &el, pchars, cf)
                                 },
                             );
-                            b.push(&designcraft_doc::XREF_MARK.to_string(), &f);
+                            b.push(&designwaraq_doc::XREF_MARK.to_string(), &f);
                         }
-                        craft_idml::model::ContainerKind::Note | craft_idml::model::ContainerKind::EndnoteRange => {}
+                        waraq_idml::model::ContainerKind::Note | waraq_idml::model::ContainerKind::EndnoteRange => {}
                     }
                 }
-                craft_idml::model::TextNode::Anchor(anchor) => {
+                waraq_idml::model::TextNode::Anchor(anchor) => {
                     b.anchors.push((anchor.self_id().unwrap_or("").to_string(), anchor.label().unwrap_or("Anchor").to_string()));
-                    b.push(&designcraft_doc::ANCHOR_MARK.to_string(), cf);
+                    b.push(&designwaraq_doc::ANCHOR_MARK.to_string(), cf);
                 }
-                craft_idml::model::TextNode::PageReference(reference) => {
-                    use designcraft_doc::index::IndexRange as R;
+                waraq_idml::model::TextNode::PageReference(reference) => {
+                    use designwaraq_doc::index::IndexRange as R;
                     let topic = reference.referenced_topic().and_then(|r| self.index_topics.get(r)).cloned().unwrap_or_default();
                     let range = match reference.reference_type() {
                         Some("ToEndOfStory" | "ToEndOfDocument" | "ToEndOfSection") => R::ToEndOfStory,
@@ -291,27 +291,27 @@ impl<'r> Importer<'r> {
                         Some("SuppressPageNumbers") => R::SuppressPageRange,
                         _ => R::CurrentPage,
                     };
-                    b.index_refs.push(designcraft_doc::IndexRef { topics: topic.path, sort: topic.sort, range });
-                    b.push(&designcraft_doc::INDEX_MARK.to_string(), cf);
+                    b.index_refs.push(designwaraq_doc::IndexRef { topics: topic.path, sort: topic.sort, range });
+                    b.push(&designwaraq_doc::INDEX_MARK.to_string(), cf);
                 }
-                craft_idml::model::TextNode::TextVariable(values) => {
+                waraq_idml::model::TextNode::TextVariable(values) => {
                     let text = self.text_variable_instance(values);
                     b.push(&text, cf);
                 }
-                craft_idml::model::TextNode::Item(_) | craft_idml::model::TextNode::Other(_) => match c.local() {
+                waraq_idml::model::TextNode::Item(_) | waraq_idml::model::TextNode::Other(_) => match c.local() {
                     // Anchored page items, including groups containing text frames.
                     "Rectangle" | "Oval" | "Polygon" | "GraphicLine" | "Group" | "TextFrame" => {
-                        if let Some(item) = self.item(&c, designcraft_geom::Affine::IDENTITY) {
-                            use designcraft_doc::anchored::AnchorAlign as A;
+                        if let Some(item) = self.item(&c, designwaraq_geom::Affine::IDENTITY) {
+                            use designwaraq_doc::anchored::AnchorAlign as A;
                             // Each setting the item leaves unset comes from its object style chain,
                             // then from the IDML defaults.
                             let style_chain = self.object_style_chain(&c);
                             let levels: Vec<&El> = std::iter::once(&c).chain(style_chain.iter()).collect();
-                            let model_levels: Vec<_> = levels.iter().map(|level| crate::xml::to_craft(level)).collect();
+                            let model_levels: Vec<_> = levels.iter().map(|level| crate::xml::to_waraq(level)).collect();
                             let model_refs: Vec<_> = model_levels.iter().collect();
-                            let anchored = craft_idml::model::AnchoredObjectValues::from_elements(&model_refs);
+                            let anchored = waraq_idml::model::AnchoredObjectValues::from_elements(&model_refs);
                             let position = match anchored.position.as_str() {
-                                "AboveLine" => designcraft_doc::AnchorPosition::AboveLine {
+                                "AboveLine" => designwaraq_doc::AnchorPosition::AboveLine {
                                     align: match anchored.horizontal_alignment.as_str() {
                                         "CenterAlign" => A::Center,
                                         "RightAlign" => A::Right,
@@ -331,7 +331,7 @@ impl<'r> Importer<'r> {
                                         "BottomAlign" => 2,
                                         _ => 0,
                                     };
-                                    designcraft_doc::AnchorPosition::Custom {
+                                    designwaraq_doc::AnchorPosition::Custom {
                                         x_relative: names::anchor_rel_in(&anchored.horizontal_reference),
                                         y_relative: names::anchor_rel_in(&anchored.vertical_reference),
                                         // IDML measures a left-aligned object's X offset leftwards.
@@ -343,21 +343,21 @@ impl<'r> Importer<'r> {
                                         spine_relative: anchored.spine_relative,
                                     }
                                 }
-                                _ => designcraft_doc::AnchorPosition::Inline { y_offset: anchored.y_offset },
+                                _ => designwaraq_doc::AnchorPosition::Inline { y_offset: anchored.y_offset },
                             };
-                            b.objects.push(designcraft_doc::AnchoredObject::new(item, position));
-                            b.push(&designcraft_doc::OBJECT_MARK.to_string(), cf);
+                            b.objects.push(designwaraq_doc::AnchoredObject::new(item, position));
+                            b.push(&designwaraq_doc::OBJECT_MARK.to_string(), cf);
                         }
                     }
                     "Properties" | "Note" | "StoryPreference" | "InCopyExportOption" => {}
                     _ => {
-                        if let craft_idml::model::TextNode::Other(other) = node {
-                            let nested = craft_idml::model::Story::from_el(other);
+                        if let waraq_idml::model::TextNode::Other(other) = node {
+                            let nested = waraq_idml::model::Story::from_el(other);
                             self.walk_story_nodes(&nested.children, b, pf, pchars, cf, brk);
                         }
                     }
                 },
-                craft_idml::model::TextNode::ProcessingInstruction { .. } => {}
+                waraq_idml::model::TextNode::ProcessingInstruction { .. } => {}
             }
         }
     }
@@ -406,7 +406,7 @@ impl<'r> Importer<'r> {
     }
 
     fn frame_story(&self, id: ItemId) -> Option<StoryId> {
-        fn find(items: &designcraft_doc::ItemList, id: ItemId) -> Option<StoryId> {
+        fn find(items: &designwaraq_doc::ItemList, id: ItemId) -> Option<StoryId> {
             for it in items {
                 let mut r = None;
                 it.walk(&mut |i| {
@@ -427,7 +427,7 @@ impl<'r> Importer<'r> {
     /// cap style (the list's leading "through 1 Dropcap" entry, read into the drop cap style). A
     /// list of its own without that entry clears an inherited drop cap style.
     pub(super) fn clear_inherited_drop_cap_styles(&mut self) {
-        let clears = |a: &designcraft_doc::ParaAttrs| a.drop_cap_style.is_none() && a.nested_styles.is_some();
+        let clears = |a: &designwaraq_doc::ParaAttrs| a.drop_cap_style.is_none() && a.nested_styles.is_some();
         let cleared: Vec<String> = self
             .styles
             .paragraph
@@ -461,11 +461,11 @@ struct StoryBuilder {
     notes: Vec<Story>,
     /// Text destinations (Self, name) and cross-reference sources (Self, format Self) in order.
     anchors: Vec<(String, String)>,
-    index_refs: Vec<designcraft_doc::IndexRef>,
+    index_refs: Vec<designwaraq_doc::IndexRef>,
     xrefs: Vec<XrefSource>,
     /// `HyperlinkTextSource` Self and the byte range of the text it wrapped (#1446).
     link_srcs: Vec<(String, usize, usize)>,
-    objects: Vec<designcraft_doc::AnchoredObject>,
+    objects: Vec<designwaraq_doc::AnchoredObject>,
 }
 
 /// A cross-reference source as saved: its id, its format's id, and its text with each page number

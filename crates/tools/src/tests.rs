@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, Guide, Item, ItemId, Orientation, ParaFormat, Selection, Shape, SpreadRef, Stroke};
-use designcraft_geom::shapes;
-use designcraft_geom::{Point, Rect, Unit};
+use designwaraq_compose::Cache;
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{Document, Guide, Item, ItemId, Orientation, ParaFormat, Selection, Shape, SpreadRef, Stroke};
+use designwaraq_geom::shapes;
+use designwaraq_geom::{Point, Rect, Unit};
 
 use super::*;
 
@@ -27,11 +27,11 @@ fn ctx<'a>(d: &'a Document, s: &'a Selection, c: &'a Cache, l: &'a CanvasLayout)
 fn color_theme_tool_requests_a_palette_without_editing_the_image() {
     let mut d = Document::new(&NewDocument::default());
     let id = add_rect(&mut d, Rect::new(100.0, 100.0, 200.0, 200.0));
-    d.item_mut(id).unwrap().content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
+    d.item_mut(id).unwrap().content = designwaraq_doc::Content::Graphic(designwaraq_doc::Graphic {
         layer_options: None,
-        asset: designcraft_doc::AssetId(1),
+        asset: designwaraq_doc::AssetId(1),
         size: (100.0, 100.0),
-        xf: designcraft_geom::Affine::IDENTITY,
+        xf: designwaraq_geom::Affine::IDENTITY,
         clip: None,
         auto_fit: Default::default(),
         fit_align: 4,
@@ -142,10 +142,10 @@ fn selection_click_and_marquee() {
 #[test]
 fn resize_rect_modifiers() {
     let r = Rect::new(0.0, 0.0, 100.0, 50.0);
-    assert_eq!(select::resize_rect(r, 4, designcraft_geom::Point::new(200.0, 80.0), Mods::default()), Rect::new(0.0, 0.0, 200.0, 80.0));
-    let p = select::resize_rect(r, 4, designcraft_geom::Point::new(200.0, 60.0), Mods { shift: true, ..Default::default() });
+    assert_eq!(select::resize_rect(r, 4, designwaraq_geom::Point::new(200.0, 80.0), Mods::default()), Rect::new(0.0, 0.0, 200.0, 80.0));
+    let p = select::resize_rect(r, 4, designwaraq_geom::Point::new(200.0, 60.0), Mods { shift: true, ..Default::default() });
     assert_eq!(p, Rect::new(0.0, 0.0, 200.0, 100.0));
-    let c = select::resize_rect(r, 3, designcraft_geom::Point::new(150.0, 25.0), Mods { alt: true, ..Default::default() });
+    let c = select::resize_rect(r, 3, designwaraq_geom::Point::new(150.0, 25.0), Mods { alt: true, ..Default::default() });
     assert_eq!(c, Rect::new(-50.0, 0.0, 150.0, 50.0));
 }
 
@@ -205,7 +205,7 @@ fn an_item_a_parent_overrode_and_deleted_is_not_hit() {
     let mut d = Document::new(&NewDocument { pages: 1, facing_pages: false, ..Default::default() });
     let lid = d.default_layer();
     let a = d.parents[0].id;
-    let b = d.add_parent("B", "Opening", 1, 12.0, designcraft_doc::Margins::uniform(36.0));
+    let b = d.add_parent("B", "Opening", 1, 12.0, designwaraq_doc::Margins::uniform(36.0));
     Arc::make_mut(&mut d.parents[1]).parent.as_mut().unwrap().based_on = Some(a);
     d.apply_parent(&[0], Some(b)).unwrap();
     let (a_item, _) = d.add_text_frame(SpreadRef::Parent(0), Rect::new(100.0, 100.0, 200.0, 200.0), lid, "a", ParaFormat::default()).unwrap();
@@ -226,7 +226,7 @@ fn parent_hit_reaches_base_parent_items_topmost_first() {
     let mut d = Document::new(&NewDocument { pages: 1, facing_pages: false, ..Default::default() });
     let lid = d.default_layer();
     let a = d.parents[0].id;
-    let b = d.add_parent("B", "Opening", 1, 12.0, designcraft_doc::Margins::uniform(36.0));
+    let b = d.add_parent("B", "Opening", 1, 12.0, designwaraq_doc::Margins::uniform(36.0));
     Arc::make_mut(&mut d.parents[1]).parent.as_mut().unwrap().based_on = Some(a);
     d.apply_parent(&[0], Some(b)).unwrap();
     let (a_item, _) = d.add_text_frame(SpreadRef::Parent(0), Rect::new(100.0, 100.0, 200.0, 200.0), lid, "a", ParaFormat::default()).unwrap();
@@ -382,7 +382,7 @@ fn pencil_draws_a_smooth_path() {
         [crate::Overlay::Path { path, color, dashed: false }] => {
             assert_eq!(*color, layer);
             assert!(path.elements().len() > 40, "the stroke so far: {} points", path.elements().len());
-            assert_eq!(path.elements()[0], designcraft_geom::PathEl::MoveTo(designcraft_geom::Point::new(100.0 + off.x, 100.0 + off.y)));
+            assert_eq!(path.elements()[0], designwaraq_geom::PathEl::MoveTo(designwaraq_geom::Point::new(100.0 + off.x, 100.0 + off.y)));
         }
         other => panic!("{other:?}"),
     }
@@ -464,14 +464,14 @@ fn page_tool_selects_a_page_and_opens_page_size_on_double_click() {
 fn type_on_path_tool_targets_paths() {
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
-    let id = designcraft_doc::ItemId(d.alloc());
-    let mut it = designcraft_doc::Item::new(
+    let id = designwaraq_doc::ItemId(d.alloc());
+    let mut it = designwaraq_doc::Item::new(
         id,
         lid,
-        designcraft_doc::Shape::GraphicLine,
-        designcraft_geom::shapes::line(designcraft_geom::Point::new(100.0, 100.0), designcraft_geom::Point::new(300.0, 100.0)),
+        designwaraq_doc::Shape::GraphicLine,
+        designwaraq_geom::shapes::line(designwaraq_geom::Point::new(100.0, 100.0), designwaraq_geom::Point::new(300.0, 100.0)),
     );
-    it.stroke = designcraft_doc::Stroke::default();
+    it.stroke = designwaraq_doc::Stroke::default();
     d.insert_item(SpreadRef::Doc(0), it, None).unwrap();
     let (s, c, l) = (Selection::default(), Cache::new(), CanvasLayout::new(&d, false));
     let cx = ctx(&d, &s, &c, &l);
@@ -505,7 +505,7 @@ fn turned_spread_maps_points_both_ways() {
     let slot = l.slots[0];
     let b = d.spreads[0].bounds();
     assert!((slot.bounds.width() - b.height()).abs() < 1e-6);
-    let p = designcraft_geom::Point::new(b.x0 + 10.0, b.y0 + 20.0);
+    let p = designwaraq_geom::Point::new(b.x0 + 10.0, b.y0 + 20.0);
     let c = slot.to_canvas(p);
     let back = slot.to_spread(c);
     assert!((back - p).hypot() < 1e-9);
@@ -515,7 +515,7 @@ fn turned_spread_maps_points_both_ways() {
     assert_eq!(sr, SpreadRef::Doc(0));
     assert!((sp - p).hypot() < 1e-9);
     // A canvas drag rightwards is a drag down the spread.
-    let dv = slot.delta_to_spread(designcraft_geom::Vec2::new(10.0, 0.0));
+    let dv = slot.delta_to_spread(designwaraq_geom::Vec2::new(10.0, 0.0));
     assert!(dv.x.abs() < 1e-9 && (dv.y + 10.0).abs() < 1e-9 || (dv.y - 10.0).abs() < 1e-9, "{dv:?}");
 }
 
@@ -779,7 +779,7 @@ fn drag_onto_the_next_spread_snaps_to_that_guide() {
     let raw_top = 50.0;
     let corner0 = layout.to_canvas(SpreadRef::Doc(0), Point::new(item.x0, item.y0));
     let corner_raw = layout.to_canvas(SpreadRef::Doc(1), Point::new(item.x0, raw_top));
-    let travel = designcraft_geom::Vec2::new(corner_raw.x - corner0.x, corner_raw.y - corner0.y);
+    let travel = designwaraq_geom::Vec2::new(corner_raw.x - corner0.x, corner_raw.y - corner0.y);
     let origin_top = item.y0 + layout.delta_to_spread(SpreadRef::Doc(0), travel).y;
     Arc::make_mut(&mut doc.spreads[0]).pages[0].guides.push(guide(origin_top - 4.0));
     let mut cx = ctx(&doc, &sel, &cache, &layout);
@@ -917,7 +917,7 @@ fn add_rotated(doc: &mut Document, rect: Rect, degrees: f64) -> ItemId {
     let layer = doc.default_layer();
     let id = ItemId(doc.alloc());
     let mut item = Item::new(id, layer, Shape::Rectangle, shapes::rectangle(rect));
-    item.xf = designcraft_geom::Affine::rotate((-degrees).to_radians());
+    item.xf = designwaraq_geom::Affine::rotate((-degrees).to_radians());
     doc.insert_item(SpreadRef::Doc(0), item, None).unwrap();
     id
 }
@@ -956,7 +956,7 @@ fn pen_click_snaps_to_a_guide() {
 /// rubber band to the pointer curves out of its direction line; a corner keeps the straight one.
 #[test]
 fn pen_previews_the_curve_while_dragging_and_after_a_smooth_point() {
-    use designcraft_geom::{BezPath, PathEl};
+    use designwaraq_geom::{BezPath, PathEl};
     let d = Document::new(&NewDocument::default());
     let (s, c, l) = (Selection::default(), Cache::new(), CanvasLayout::new(&d, false));
     let cx = ctx(&d, &s, &c, &l);
@@ -1068,7 +1068,7 @@ fn out_port_loads_text_and_a_click_threads_an_empty_frame() {
     // The out port sits on the right edge, 12 px above the bottom-right corner.
     assert!((port - td.at(250.0, 148.0)).hypot() < 1e-9, "{port:?}");
     // A press just off the port's centre still loads (any zoom: tolerance is in pixels).
-    assert!(click(&mut t, &cx, port + designcraft_geom::Vec2::new(3.0, -3.0), Mods::default()).is_empty());
+    assert!(click(&mut t, &cx, port + designwaraq_geom::Vec2::new(3.0, -3.0), Mods::default()).is_empty());
     assert_eq!(t.cursor(&cx, td.at(500.0, 700.0), Mods::default()), Cursor::LoadedText);
     let over_e = td.at(175.0, 450.0);
     assert_eq!(t.cursor(&cx, over_e, Mods::default()), Cursor::ThreadLink);
@@ -1087,8 +1087,8 @@ fn ports_hit_at_any_zoom() {
     cx.zoom = 4.0;
     let port = thread::port_center(&td.d, &td.l, td.a, false, 4.0).unwrap();
     assert!((port - td.at(100.0, 100.0 + 14.5 / 4.0)).hypot() < 1e-9);
-    assert_eq!(thread::port_at(&cx, port + designcraft_geom::Vec2::new(1.5, 1.5)), Some((td.a, false)));
-    assert_eq!(thread::port_at(&cx, port + designcraft_geom::Vec2::new(4.0, 0.0)), None, "8 screen px away at 4×");
+    assert_eq!(thread::port_at(&cx, port + designwaraq_geom::Vec2::new(1.5, 1.5)), Some((td.a, false)));
+    assert_eq!(thread::port_at(&cx, port + designwaraq_geom::Vec2::new(4.0, 0.0)), None, "8 screen px away at 4×");
 }
 
 #[test]
@@ -1289,7 +1289,7 @@ fn type_tool_click_on_empty_page_or_pasteboard_deselects() {
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
     let (fid, story) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 100.0, 300.0, 200.0), lid, "Words", ParaFormat::default()).unwrap();
-    let caret = designcraft_doc::TextSel { story, anchor: 2, focus: 2, frame: Some(fid), cell: None };
+    let caret = designwaraq_doc::TextSel { story, anchor: 2, focus: 2, frame: Some(fid), cell: None };
     let (s, c, l) = (Selection::text(caret), Cache::new(), CanvasLayout::new(&d, false));
     let cx = ctx(&d, &s, &c, &l);
     let off = l.xf(SpreadRef::Doc(0)).translation();
@@ -1363,11 +1363,11 @@ fn clicks_in_a_row_edit_and_select_text() {
 fn graphic_frame(doc: &mut Document) -> ItemId {
     let id = ItemId(doc.alloc());
     let mut item = Item::new(id, doc.default_layer(), Shape::Rectangle, shapes::rectangle(Rect::new(100.0, 100.0, 200.0, 200.0)));
-    item.content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
+    item.content = designwaraq_doc::Content::Graphic(designwaraq_doc::Graphic {
         layer_options: None,
-        asset: designcraft_doc::AssetId(1),
+        asset: designwaraq_doc::AssetId(1),
         size: (200.0, 100.0),
-        xf: designcraft_geom::Affine::translate((50.0, 100.0)),
+        xf: designwaraq_geom::Affine::translate((50.0, 100.0)),
         clip: None,
         auto_fit: Default::default(),
         fit_align: 4,
@@ -1394,7 +1394,7 @@ fn eyedropper_with_text_selected_picks_up_text_formatting() {
     let lid = d.default_layer();
     let (head, _) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 100.0, 300.0, 140.0), lid, "Header", ParaFormat::default()).unwrap();
     let (_, body) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 200.0, 300.0, 300.0), lid, "Body", ParaFormat::default()).unwrap();
-    let s = Selection::text(designcraft_doc::TextSel { story: body, anchor: 0, focus: 4, frame: None, cell: None });
+    let s = Selection::text(designwaraq_doc::TextSel { story: body, anchor: 0, focus: 4, frame: None, cell: None });
     let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
     let off = l.xf(SpreadRef::Doc(0)).translation();
     let cx = ctx(&d, &s, &c, &l);
@@ -1558,7 +1558,7 @@ fn live_corners_click_widget_then_drag_rounds_all_corners() {
 #[test]
 fn live_corners_shift_drag_and_alt_click_change_one_corner() {
     let (mut d, id) = live_corner_doc();
-    d.item_mut(id).unwrap().corners = designcraft_geom::corners::CornerOptions::uniform(designcraft_geom::corners::CornerShape::Rounded, 30.0);
+    d.item_mut(id).unwrap().corners = designwaraq_geom::corners::CornerOptions::uniform(designwaraq_geom::corners::CornerShape::Rounded, 30.0);
     let s = Selection { items: vec![id], ..Default::default() };
     let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
     let cx = ctx(&d, &s, &c, &l);
@@ -1704,8 +1704,8 @@ fn table_frame(degrees: f64) -> (Document, ItemId) {
     let layer = d.default_layer();
     let (id, sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 100.0, 400.0, 400.0), layer, "", ParaFormat::default()).unwrap();
     let tid = d.alloc();
-    d.story_mut(sid).unwrap().insert_table(0, designcraft_doc::Table::new(tid, 3, 3, 0, 0, 240.0));
-    d.item_mut(id).unwrap().xf = designcraft_geom::Affine::rotate_about(degrees.to_radians(), Point::new(250.0, 250.0));
+    d.story_mut(sid).unwrap().insert_table(0, designwaraq_doc::Table::new(tid, 3, 3, 0, 0, 240.0));
+    d.item_mut(id).unwrap().xf = designwaraq_geom::Affine::rotate_about(degrees.to_radians(), Point::new(250.0, 250.0));
     (d, id)
 }
 
@@ -1717,8 +1717,8 @@ fn type_tool_keys_in_a_table_cell() {
     let sid = d.item(id).unwrap().text_frame().unwrap().story;
     let table = *d.story(sid).unwrap().tables.keys().next().unwrap();
     let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
-    let cell = designcraft_doc::CellAddr { table, row: 1, col: 1 };
-    let s = Selection::text(designcraft_doc::TextSel { cell: Some(cell), ..designcraft_doc::TextSel::caret(sid, 0) });
+    let cell = designwaraq_doc::CellAddr { table, row: 1, col: 1 };
+    let s = Selection::text(designwaraq_doc::TextSel { cell: Some(cell), ..designwaraq_doc::TextSel::caret(sid, 0) });
     let cx = ctx(&d, &s, &c, &l);
     let mut t = create("type");
     let shift = Mods { shift: true, ..Default::default() };
@@ -1727,8 +1727,8 @@ fn type_tool_keys_in_a_table_cell() {
     assert_eq!(t.key(&cx, ToolKey::Tab, Mods::default()), exec("text.insert", serde_json::json!({"text": "\t"})));
     assert_eq!(t.key(&cx, ToolKey::Escape, Mods::default()), exec("table.toggleSelection", serde_json::json!({})));
     // Out of a table, and in footnote text (addressed as a cell too).
-    for cell in [None, Some(designcraft_doc::CellAddr::footnote(1))] {
-        let s = Selection::text(designcraft_doc::TextSel { cell, ..designcraft_doc::TextSel::caret(sid, 0) });
+    for cell in [None, Some(designwaraq_doc::CellAddr::footnote(1))] {
+        let s = Selection::text(designwaraq_doc::TextSel { cell, ..designwaraq_doc::TextSel::caret(sid, 0) });
         let cx = ctx(&d, &s, &c, &l);
         assert_eq!(t.key(&cx, ToolKey::Tab, shift), exec("text.insert", serde_json::json!({"text": "\t"})), "{cell:?}");
         assert!(matches!(t.key(&cx, ToolKey::Escape, Mods::default()).first(), Some(Action::SwitchTool(_))), "{cell:?}");
@@ -1784,11 +1784,11 @@ fn eyedropper_samples_a_placed_image_and_matches_other_objects() {
     let lid = d.default_layer();
     let photo = ItemId(d.alloc());
     let mut it = Item::new(photo, lid, Shape::Rectangle, shapes::rectangle(Rect::new(100.0, 100.0, 200.0, 200.0)));
-    it.content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
+    it.content = designwaraq_doc::Content::Graphic(designwaraq_doc::Graphic {
         layer_options: None,
-        asset: designcraft_doc::AssetId(1),
+        asset: designwaraq_doc::AssetId(1),
         size: (100.0, 100.0),
-        xf: designcraft_geom::Affine::translate((0.0, 0.0)),
+        xf: designwaraq_geom::Affine::translate((0.0, 0.0)),
         clip: None,
         auto_fit: Default::default(),
         fit_align: 4,
@@ -1797,9 +1797,9 @@ fn eyedropper_samples_a_placed_image_and_matches_other_objects() {
         fill: Default::default(),
     });
     d.assets.insert(
-        designcraft_doc::AssetId(1),
-        std::sync::Arc::new(designcraft_doc::Asset {
-            id: designcraft_doc::AssetId(1),
+        designwaraq_doc::AssetId(1),
+        std::sync::Arc::new(designwaraq_doc::Asset {
+            id: designwaraq_doc::AssetId(1),
             name: "photo.png".into(),
             mime: "image/png".into(),
             link: None,
@@ -1808,7 +1808,7 @@ fn eyedropper_samples_a_placed_image_and_matches_other_objects() {
             link_hash: None,
             storage: Default::default(),
             proxy: None,
-            data: designcraft_doc::AssetData::embedded(vec![]),
+            data: designwaraq_doc::AssetData::embedded(vec![]),
             pixels: Some((100, 100)),
             page: 0,
             pdf_crop: Default::default(),
@@ -1857,7 +1857,7 @@ fn eyedropper_samples_a_placed_image_and_matches_other_objects() {
     assert_eq!(a, vec![Action::Exec("color.sample".into(), sampled)]);
     // Vector graphics and missing assets must retain the ordinary attribute-matching path.
     for mime in ["application/pdf", "application/postscript", "image/svg+xml", "application/octet-stream"] {
-        std::sync::Arc::make_mut(d2.assets.get_mut(&designcraft_doc::AssetId(1)).unwrap()).mime = mime.into();
+        std::sync::Arc::make_mut(d2.assets.get_mut(&designwaraq_doc::AssetId(1)).unwrap()).mime = mime.into();
         let cx = ctx(&d2, &s, &c, &l);
         let a = t.pointer(&cx, &PointerEvent::new(PointerKind::Down, 120.0 + off.x, 130.0 + off.y));
         assert_eq!(a, vec![Action::Exec("object.matchAttributes".into(), serde_json::json!({"from": photo.0}))], "{mime}");
@@ -1889,7 +1889,7 @@ fn fitting_handle_axes_follow_spread_and_frame_rotation() {
         for frame_turn in 0..4 {
             let mut d = Document::new(&NewDocument::default());
             let id = add_rect(&mut d, Rect::new(100.0, 100.0, 300.0, 200.0));
-            d.item_mut(id).unwrap().xf = designcraft_geom::Affine::rotate(f64::from(frame_turn) * std::f64::consts::FRAC_PI_2);
+            d.item_mut(id).unwrap().xf = designwaraq_geom::Affine::rotate(f64::from(frame_turn) * std::f64::consts::FRAC_PI_2);
             Arc::make_mut(&mut d.spreads[0]).pages[0].view_rotation = spread_turn;
             let s = Selection { items: vec![id], ..Default::default() };
             let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
@@ -1936,7 +1936,7 @@ fn double_clicking_top_and_rotated_handles_sets_opposite_ref() {
         );
     }
     // Rotating the frame 180 deg maps canvas top (1) to local bottom, so local top (1) stays fixed.
-    d.item_mut(id).unwrap().xf = designcraft_geom::Affine::rotate(std::f64::consts::PI);
+    d.item_mut(id).unwrap().xf = designwaraq_geom::Affine::rotate(std::f64::consts::PI);
     let cx = ctx(&d, &s, &c, &l);
     let b = cx.selection_bounds().unwrap();
     let top = select::handles(b)[1];
@@ -1960,7 +1960,7 @@ fn double_clicking_top_and_rotated_handles_sets_opposite_ref() {
 fn double_clicking_handles_on_sheared_frame_keeps_axis_and_opposite_ref() {
     let mut d = Document::new(&NewDocument::default());
     let id = add_rect(&mut d, Rect::new(100.0, 100.0, 300.0, 200.0));
-    let shear = designcraft_geom::Affine::new([1.0, 0.0, 60.0_f64.to_radians().tan(), 1.0, 0.0, 0.0]);
+    let shear = designwaraq_geom::Affine::new([1.0, 0.0, 60.0_f64.to_radians().tan(), 1.0, 0.0, 0.0]);
     d.item_mut(id).unwrap().xf = shear;
     let s = Selection { items: vec![id], ..Default::default() };
     let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
@@ -1978,7 +1978,7 @@ fn double_clicking_handles_on_sheared_frame_keeps_axis_and_opposite_ref() {
         );
     }
     // 90° clockwise rotation combined with 60° horizontal shear maps local X vertically.
-    d.item_mut(id).unwrap().xf = designcraft_geom::Affine::rotate(std::f64::consts::FRAC_PI_2) * shear;
+    d.item_mut(id).unwrap().xf = designwaraq_geom::Affine::rotate(std::f64::consts::FRAC_PI_2) * shear;
     let cx = ctx(&d, &s, &c, &l);
     let b = cx.selection_bounds().unwrap();
     for (handle, axis, rf) in [(1, "width", 5), (3, "height", 7)] {
@@ -1998,13 +1998,13 @@ fn double_clicking_handle_on_mixed_orientation_selection_declines_ambiguous_axes
     let (upright, _) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 100.0, 300.0, 200.0), lid, "A", ParaFormat::default()).unwrap();
     let (upright2, _) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(320.0, 100.0, 520.0, 200.0), lid, "B", ParaFormat::default()).unwrap();
     let (rot90, _) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 250.0, 300.0, 350.0), lid, "C", ParaFormat::default()).unwrap();
-    d.item_mut(rot90).unwrap().xf = designcraft_geom::Affine::rotate(std::f64::consts::FRAC_PI_2);
+    d.item_mut(rot90).unwrap().xf = designwaraq_geom::Affine::rotate(std::f64::consts::FRAC_PI_2);
     let (rot90_2, _) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(320.0, 250.0, 520.0, 350.0), lid, "D", ParaFormat::default()).unwrap();
-    d.item_mut(rot90_2).unwrap().xf = designcraft_geom::Affine::rotate(std::f64::consts::FRAC_PI_2);
+    d.item_mut(rot90_2).unwrap().xf = designwaraq_geom::Affine::rotate(std::f64::consts::FRAC_PI_2);
     let (rot180, _) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 400.0, 300.0, 500.0), lid, "E", ParaFormat::default()).unwrap();
-    d.item_mut(rot180).unwrap().xf = designcraft_geom::Affine::rotate(std::f64::consts::PI);
+    d.item_mut(rot180).unwrap().xf = designwaraq_geom::Affine::rotate(std::f64::consts::PI);
     let singular = add_rect(&mut d, Rect::new(320.0, 400.0, 520.0, 500.0));
-    d.item_mut(singular).unwrap().xf = designcraft_geom::Affine::scale(0.0);
+    d.item_mut(singular).unwrap().xf = designwaraq_geom::Affine::scale(0.0);
 
     let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
     let mut t = create("selection");
@@ -2075,15 +2075,15 @@ fn pen_continues_an_open_path_from_either_end_point() {
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
     let anchors = vec![
-        designcraft_geom::Anchor::corner(Point::new(100.0, 100.0)),
-        designcraft_geom::Anchor {
+        designwaraq_geom::Anchor::corner(Point::new(100.0, 100.0)),
+        designwaraq_geom::Anchor {
             p: Point::new(200.0, 100.0),
             h_in: Point::new(170.0, 80.0),
             h_out: Point::new(230.0, 120.0),
-            kind: designcraft_geom::AnchorKind::Smooth,
+            kind: designwaraq_geom::AnchorKind::Smooth,
         },
     ];
-    let mut it = Item::new(id, lid, Shape::Path, designcraft_geom::PathData::single(designcraft_geom::SubPath::new(anchors, false)));
+    let mut it = Item::new(id, lid, Shape::Path, designwaraq_geom::PathData::single(designwaraq_geom::SubPath::new(anchors, false)));
     it.stroke = Stroke::default();
     d.insert_item(SpreadRef::Doc(0), it, None).unwrap();
     let (s, c, l) = (Selection::default(), Cache::new(), CanvasLayout::new(&d, false));
@@ -2145,11 +2145,11 @@ fn pen_over_a_selected_open_paths_end_point_continues_it() {
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
     let anchors = vec![
-        designcraft_geom::Anchor::corner(Point::new(100.0, 100.0)),
-        designcraft_geom::Anchor::corner(Point::new(200.0, 100.0)),
-        designcraft_geom::Anchor::corner(Point::new(200.0, 200.0)),
+        designwaraq_geom::Anchor::corner(Point::new(100.0, 100.0)),
+        designwaraq_geom::Anchor::corner(Point::new(200.0, 100.0)),
+        designwaraq_geom::Anchor::corner(Point::new(200.0, 200.0)),
     ];
-    let mut it = Item::new(id, lid, Shape::Path, designcraft_geom::PathData::single(designcraft_geom::SubPath::new(anchors, false)));
+    let mut it = Item::new(id, lid, Shape::Path, designwaraq_geom::PathData::single(designwaraq_geom::SubPath::new(anchors, false)));
     it.stroke = Stroke::default();
     d.insert_item(SpreadRef::Doc(0), it, None).unwrap();
     let (s, c, l) = (Selection::items(vec![id]), Cache::new(), CanvasLayout::new(&d, false));
@@ -2170,16 +2170,16 @@ fn pen_over_a_selected_open_paths_end_point_continues_it() {
 /// either end (#1438).
 #[test]
 fn pen_previews_the_segment_joined_to_a_continued_end_point() {
-    use designcraft_geom::{BezPath, PathEl};
+    use designwaraq_geom::{BezPath, PathEl};
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
     let anchors = vec![
-        designcraft_geom::Anchor::corner(Point::new(100.0, 100.0)),
-        designcraft_geom::Anchor::corner(Point::new(200.0, 100.0)),
-        designcraft_geom::Anchor::corner(Point::new(200.0, 200.0)),
+        designwaraq_geom::Anchor::corner(Point::new(100.0, 100.0)),
+        designwaraq_geom::Anchor::corner(Point::new(200.0, 100.0)),
+        designwaraq_geom::Anchor::corner(Point::new(200.0, 200.0)),
     ];
-    let mut it = Item::new(id, lid, Shape::Path, designcraft_geom::PathData::single(designcraft_geom::SubPath::new(anchors, false)));
+    let mut it = Item::new(id, lid, Shape::Path, designwaraq_geom::PathData::single(designwaraq_geom::SubPath::new(anchors, false)));
     it.stroke = Stroke::default();
     d.insert_item(SpreadRef::Doc(0), it, None).unwrap();
     let (s, c, l) = (Selection::items(vec![id]), Cache::new(), CanvasLayout::new(&d, false));
@@ -2216,16 +2216,16 @@ fn the_selection_tool_drags_a_path_type_bracket_along_its_path() {
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
-    let line = designcraft_geom::PathData::single(designcraft_geom::SubPath::new(
-        vec![designcraft_geom::Anchor::corner(Point::new(100.0, 300.0)), designcraft_geom::Anchor::corner(Point::new(500.0, 300.0))],
+    let line = designwaraq_geom::PathData::single(designwaraq_geom::SubPath::new(
+        vec![designwaraq_geom::Anchor::corner(Point::new(100.0, 300.0)), designwaraq_geom::Anchor::corner(Point::new(500.0, 300.0))],
         false,
     ));
     let mut it = Item::new(id, lid, Shape::GraphicLine, line);
-    let sid = designcraft_doc::StoryId(d.alloc());
-    let mut tf = designcraft_doc::TextFrame { story: sid, options: Default::default() };
-    tf.options.path = Some(designcraft_doc::PathType { start: 40.0, end: Some(300.0), ..Default::default() });
-    it.content = designcraft_doc::Content::Text(tf);
-    let mut st = designcraft_doc::Story::with_text(sid, "On the line", Default::default());
+    let sid = designwaraq_doc::StoryId(d.alloc());
+    let mut tf = designwaraq_doc::TextFrame { story: sid, options: Default::default() };
+    tf.options.path = Some(designwaraq_doc::PathType { start: 40.0, end: Some(300.0), ..Default::default() });
+    it.content = designwaraq_doc::Content::Text(tf);
+    let mut st = designwaraq_doc::Story::with_text(sid, "On the line", Default::default());
     st.frames = vec![id];
     d.stories.insert(sid, Arc::new(st));
     d.insert_item(SpreadRef::Doc(0), it, None).unwrap();
@@ -2264,17 +2264,17 @@ fn direct_selection_drags_the_end_anchors_of_type_on_a_path() {
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
-    let line = designcraft_geom::PathData::single(designcraft_geom::SubPath::new(
-        vec![designcraft_geom::Anchor::corner(Point::new(100.0, 300.0)), designcraft_geom::Anchor::corner(Point::new(500.0, 300.0))],
+    let line = designwaraq_geom::PathData::single(designwaraq_geom::SubPath::new(
+        vec![designwaraq_geom::Anchor::corner(Point::new(100.0, 300.0)), designwaraq_geom::Anchor::corner(Point::new(500.0, 300.0))],
         false,
     ));
     let mut it = Item::new(id, lid, Shape::GraphicLine, line);
-    let sid = designcraft_doc::StoryId(d.alloc());
-    let mut tf = designcraft_doc::TextFrame { story: sid, options: Default::default() };
+    let sid = designwaraq_doc::StoryId(d.alloc());
+    let mut tf = designwaraq_doc::TextFrame { story: sid, options: Default::default() };
     // The default brackets: on the first and last anchors.
-    tf.options.path = Some(designcraft_doc::PathType::default());
-    it.content = designcraft_doc::Content::Text(tf);
-    let mut st = designcraft_doc::Story::with_text(sid, "On the line", Default::default());
+    tf.options.path = Some(designwaraq_doc::PathType::default());
+    it.content = designwaraq_doc::Content::Text(tf);
+    let mut st = designwaraq_doc::Story::with_text(sid, "On the line", Default::default());
     st.frames = vec![id];
     d.stories.insert(sid, Arc::new(st));
     d.insert_item(SpreadRef::Doc(0), it, None).unwrap();
@@ -2336,7 +2336,7 @@ fn a_selected_graphics_own_handles_resize_it_and_leave_the_frame() {
 
 #[test]
 fn eyedropper_ignores_inactive_states_of_a_multi_state_object() {
-    use designcraft_doc::{Asset, AssetId, Content, Graphic};
+    use designwaraq_doc::{Asset, AssetId, Content, Graphic};
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
     d.assets.insert(
@@ -2346,7 +2346,7 @@ fn eyedropper_ignores_inactive_states_of_a_multi_state_object() {
             name: "photo.png".into(),
             mime: "image/png".into(),
             link: None,
-            data: designcraft_doc::AssetData::embedded(vec![]),
+            data: designwaraq_doc::AssetData::embedded(vec![]),
             pixels: Some((100, 100)),
             ..Default::default()
         }),
@@ -2358,7 +2358,7 @@ fn eyedropper_ignores_inactive_states_of_a_multi_state_object() {
             layer_options: None,
             asset: AssetId(1),
             size: (100.0, 100.0),
-            xf: designcraft_geom::Affine::translate((0.0, 0.0)),
+            xf: designwaraq_geom::Affine::translate((0.0, 0.0)),
             clip: None,
             auto_fit: Default::default(),
             fit_align: 4,
@@ -2403,7 +2403,7 @@ fn loaded_text_cursor_threads_into_a_frame_inside_a_group() {
     td.d.remove_item(inner).unwrap();
     let gid = ItemId(td.d.alloc());
     let mut group = Item::new(gid, lid, Shape::Group, shapes::rectangle(rect));
-    group.content = designcraft_doc::item::Content::Group { items: vec![std::sync::Arc::new(frame_item)] };
+    group.content = designwaraq_doc::item::Content::Group { items: vec![std::sync::Arc::new(frame_item)] };
     td.d.insert_item(SpreadRef::Doc(0), group, None).unwrap();
     td.l = CanvasLayout::new(&td.d, false);
 
@@ -2427,7 +2427,7 @@ fn loaded_text_cursor_threads_into_a_frame_inside_a_group() {
     let child = Item::new(plain, lid, Shape::Rectangle, shapes::rectangle(r2));
     let g2 = ItemId(td2.d.alloc());
     let mut group2 = Item::new(g2, lid, Shape::Group, shapes::rectangle(r2));
-    group2.content = designcraft_doc::item::Content::Group { items: vec![std::sync::Arc::new(child)] };
+    group2.content = designwaraq_doc::item::Content::Group { items: vec![std::sync::Arc::new(child)] };
     td2.d.insert_item(SpreadRef::Doc(0), group2, None).unwrap();
     td2.l = CanvasLayout::new(&td2.d, false);
     let cx2 = td2.cx();
@@ -2439,12 +2439,12 @@ fn loaded_text_cursor_threads_into_a_frame_inside_a_group() {
 }
 
 /// A text frame holding a 24 × 40 inline box after "Before": (document, story, the box's canvas rect).
-fn inline_box_doc() -> (Document, designcraft_doc::StoryId) {
+fn inline_box_doc() -> (Document, designwaraq_doc::StoryId) {
     let mut d = Document::new(&NewDocument::default());
     let lid = d.default_layer();
     let (_, sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 100.0, 400.0, 400.0), lid, "Before after", ParaFormat::default()).unwrap();
     let item = Item::new(ItemId(d.alloc()), lid, Shape::Rectangle, shapes::rectangle(Rect::new(0.0, 0.0, 24.0, 40.0)));
-    let obj = designcraft_doc::AnchoredObject::new(item, designcraft_doc::AnchorPosition::Inline { y_offset: 0.0 });
+    let obj = designwaraq_doc::AnchoredObject::new(item, designwaraq_doc::AnchorPosition::Inline { y_offset: 0.0 });
     d.story_mut(sid).unwrap().insert_object(7, obj);
     (d, sid)
 }
@@ -2469,14 +2469,14 @@ fn selection_tool_selects_an_inline_object_and_resizes_it_by_a_handle() {
     assert!(t.pointer(&cx, &PointerEvent::new(PointerKind::Up, c0.x + 30.0, c0.y)).is_empty());
     // Selected, its left handle drags an outline (the object stays as it is while dragging, as in
     // InDesign); on release it resizes in its own space and the text places it again.
-    let s = Selection { anchored: Some(designcraft_doc::AnchoredSel { story: sid, index: 0 }), ..Default::default() };
+    let s = Selection { anchored: Some(designwaraq_doc::AnchoredSel { story: sid, index: 0 }), ..Default::default() };
     let cx = ctx(&d, &s, &c, &l);
     let mut t = create("selection");
     let left = Point::new(r.x0, r.center().y);
     assert_eq!(t.pointer(&cx, &PointerEvent::new(PointerKind::Down, left.x, left.y)), vec![Action::Handled]);
     assert_eq!(t.pointer(&cx, &PointerEvent::new(PointerKind::Drag, left.x + 6.0, left.y)), vec![Action::Handled]);
     let ov = t.overlays(&cx);
-    assert!(ov.iter().any(|o| matches!(o, Overlay::Path { path, .. } if (designcraft_geom::Shape::bounding_box(path).x0 - (r.x0 + 6.0)).abs() < 1e-6 && (designcraft_geom::Shape::bounding_box(path).x1 - r.x1).abs() < 1e-6)), "{ov:?}");
+    assert!(ov.iter().any(|o| matches!(o, Overlay::Path { path, .. } if (designwaraq_geom::Shape::bounding_box(path).x0 - (r.x0 + 6.0)).abs() < 1e-6 && (designwaraq_geom::Shape::bounding_box(path).x1 - r.x1).abs() < 1e-6)), "{ov:?}");
     // A new document measures in picas: 18 pt is 1p6.
     assert!(ov.iter().any(|o| matches!(o, Overlay::Measure { text, .. } if text.starts_with("W: 1p6"))), "{ov:?}");
     // The readout is in the document's units (inches here), not the tool's default.
@@ -2530,7 +2530,7 @@ fn an_item_above_the_text_frame_keeps_a_click_on_an_anchored_object() {
     let box_id = ItemId(d.alloc());
     let mut cover =
         Item::new(box_id, lid, Shape::Rectangle, shapes::rectangle(Rect::new(spread.x - 30.0, spread.y - 30.0, spread.x + 30.0, spread.y + 30.0)));
-    cover.fill = designcraft_doc::Fill::swatch("Black");
+    cover.fill = designwaraq_doc::Fill::swatch("Black");
     d.insert_item(SpreadRef::Doc(0), cover, None).unwrap();
     let l = CanvasLayout::new(&d, false);
     let mut t = create("selection");
@@ -2545,7 +2545,7 @@ fn an_item_above_the_text_frame_keeps_a_click_on_an_anchored_object() {
 fn keys_act_on_a_selected_anchored_object() {
     let (d, sid) = inline_box_doc();
     let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
-    let s = Selection { anchored: Some(designcraft_doc::AnchoredSel { story: sid, index: 0 }), ..Default::default() };
+    let s = Selection { anchored: Some(designwaraq_doc::AnchoredSel { story: sid, index: 0 }), ..Default::default() };
     let cx = ctx(&d, &s, &c, &l);
     let mut t = create("selection");
     for key in [ToolKey::Delete, ToolKey::Backspace] {
@@ -2582,7 +2582,7 @@ fn shift_on_an_anchored_handle_resizes_proportionally() {
     let (c, l) = (Cache::new(), CanvasLayout::new(&d, false));
     let r = crate::anchored::placed(&d, &c, &l, None)[0].canvas_rect;
     let shift = Mods { shift: true, ..Default::default() };
-    let s = Selection { anchored: Some(designcraft_doc::AnchoredSel { story: sid, index: 0 }), ..Default::default() };
+    let s = Selection { anchored: Some(designwaraq_doc::AnchoredSel { story: sid, index: 0 }), ..Default::default() };
     let cx = ctx(&d, &s, &c, &l);
     let mut t = create("selection");
     // The bottom-right corner, dragged 12 to the right with Shift: 24 × 40 becomes 36 × 60.
@@ -2625,7 +2625,7 @@ fn parent_resize_page_tool_targets_the_visible_parent() {
 #[test]
 fn parent_resize_selection_tracks_ids_and_never_crosses_canvas_modes() {
     let mut d = Document::new(&NewDocument::default());
-    let second = d.add_parent("B", "Parent", 1, 12.0, designcraft_doc::Margins::uniform(36.0));
+    let second = d.add_parent("B", "Parent", 1, 12.0, designwaraq_doc::Margins::uniform(36.0));
     let selection = Selection { page: Some(0), parent_page: Some((second, 1)), ..Default::default() };
     let l = CanvasLayout::new(&d, true);
     assert_eq!(l.selected_page(&d, &selection), Some((SpreadRef::Parent(1), 1)));
@@ -2776,7 +2776,7 @@ fn direct_selection_marquee_selects_points_of_several_frames_and_drags_them_toge
     let keys = t.key(&cxt, ToolKey::Right, Mods::default());
     let [Action::Exec(_, p)] = keys.as_slice() else { panic!("{keys:?}") };
     let inc = turned.settings.keyboard_increment;
-    let want = lt.delta_to_spread(SpreadRef::Doc(0), designcraft_geom::Vec2::new(inc, 0.0));
+    let want = lt.delta_to_spread(SpreadRef::Doc(0), designwaraq_geom::Vec2::new(inc, 0.0));
     assert!(want.x.abs() < 1e-9 && (want.y.abs() - inc).abs() < 1e-9, "a quarter turn: {want:?}");
     assert!(moves(p).iter().all(|&(x, y)| (x - want.x).abs() < 1e-9 && (y - want.y).abs() < 1e-9), "{p}");
 }
@@ -2982,13 +2982,13 @@ fn rotation_tools_keep_the_same_pivot_for_rotated_uneven_shapes() {
     let mut doc = Document::new(&NewDocument::default());
     let layer = doc.default_layer();
     let id = ItemId(doc.alloc());
-    let tri = designcraft_geom::PathData::single(designcraft_geom::SubPath::polyline(
+    let tri = designwaraq_geom::PathData::single(designwaraq_geom::SubPath::polyline(
         &[Point::new(100.0, 100.0), Point::new(200.0, 100.0), Point::new(100.0, 200.0)],
         true,
     ));
     let mut item = Item::new(id, layer, Shape::Path, tri);
     let spread_center = Point::new(150.0, 150.0);
-    item.xf = designcraft_geom::Affine::rotate_about(45f64.to_radians(), spread_center);
+    item.xf = designwaraq_geom::Affine::rotate_about(45f64.to_radians(), spread_center);
     doc.insert_item(SpreadRef::Doc(0), item, None).unwrap();
 
     let sel = Selection::items(vec![id]);

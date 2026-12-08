@@ -1,8 +1,8 @@
 //! Tabs panel (Type › Tabs), and the stop, alignment and glyph pieces its ruler page in Paragraph Style Options › Tabs
 //! shares (`dialogs::tab_forms` draws that page's ruler, from the left edge of the text column as composition does).
 
-use designcraft_doc::{TabAlign, TabStop};
-use designcraft_geom::{Point, Unit};
+use designwaraq_doc::{TabAlign, TabStop};
+use designwaraq_geom::{Point, Unit};
 #[cfg(test)]
 use egui::vec2;
 use egui::{Color32, Pos2, Rect, Ui, pos2};
@@ -69,14 +69,14 @@ fn column_on_screen(app: &DesignApp, frame: u64, col: [f64; 4]) -> Option<(Pos2,
     let v = app.view()?;
     let rect = app.canvas_rect?;
     let xf = crate::canvas::Xf::new(rect, v);
-    let id = designcraft_doc::ItemId(frame);
+    let id = designwaraq_doc::ItemId(frame);
     let loc = st.doc.find(id)?;
     let it = st.doc.item_at(&loc)?;
     let story = it.text_frame().and_then(|tf| st.doc.story(tf.story))?;
     if story.vertical {
         return None;
     }
-    let layout = designcraft_tools::CanvasLayout::new(&st.doc, st.editing_parents);
+    let layout = designwaraq_tools::CanvasLayout::new(&st.doc, st.editing_parents);
     let m = layout.xf(loc.spread) * st.doc.parent_xf(&loc) * st.doc.text_xf(it);
     let a = xf.to_screen(m * Point::new(col[0], col[1]));
     let b = xf.to_screen(m * Point::new(col[2], col[1]));
@@ -90,20 +90,20 @@ fn column_on_screen(app: &DesignApp, frame: u64, col: [f64; 4]) -> Option<(Pos2,
 
 // This panel's action faces only. The shared style-dialog alignment/text/ruler helpers above
 // remain unchanged; their separate migration is not implied by this panel's framework faces.
-#[derive(craft_ui::contract::MemoProps)]
+#[derive(waraq_ui::contract::MemoProps)]
 pub(crate) struct TabGlyph(pub(crate) &'static str);
 
-impl craft_ui_widgets::primitives::Glyph for TabGlyph {
-    fn paint(&self, painter: &egui::Painter, _tokens: &craft_ui_widgets::style::UiTokens, rect: Rect, color: Color32, _mirrored: bool) {
+impl waraq_ui_widgets::primitives::Glyph for TabGlyph {
+    fn paint(&self, painter: &egui::Painter, _tokens: &waraq_ui_widgets::style::UiTokens, rect: Rect, color: Color32, _mirrored: bool) {
         // The app's existing tab-foot, alignment-dot, magnet and menu artwork; no new provider.
         crate::icons::paint(painter, rect, self.0, color);
     }
 }
 
 fn panel_alignments(ui: &mut Ui, lang: &str, target: &Option<String>, current: TabAlign) -> Option<TabAlign> {
-    use craft_ui_widgets::buttons::IconButton;
-    use craft_ui_widgets::contract::{Props as _, Show as _};
-    use craft_ui_widgets::primitives::IconSpec;
+    use waraq_ui_widgets::buttons::IconButton;
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
+    use waraq_ui_widgets::primitives::IconSpec;
 
     let mut picked = None;
     for (align, label) in ALIGNS {
@@ -123,9 +123,9 @@ fn panel_alignments(ui: &mut Ui, lang: &str, target: &Option<String>, current: T
 }
 
 fn panel_snap(ui: &mut Ui, target: &Option<String>, label: &str, enabled: bool) -> bool {
-    use craft_ui_widgets::buttons::IconButton;
-    use craft_ui_widgets::contract::{Props as _, Show as _};
-    use craft_ui_widgets::primitives::IconSpec;
+    use waraq_ui_widgets::buttons::IconButton;
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
+    use waraq_ui_widgets::primitives::IconSpec;
 
     IconButton::new(IconSpec::glyph(&TabGlyph("tab-snap")))
         .id_salt(("tabs-snap", target))
@@ -137,10 +137,10 @@ fn panel_snap(ui: &mut Ui, target: &Option<String>, label: &str, enabled: bool) 
 }
 
 fn panel_menu(ui: &mut Ui, lang: &str, target: &Option<String>, selected: Option<usize>, cmds: &mut Vec<(&'static str, Value)>) {
-    use craft_ui_widgets::buttons::IconButton;
-    use craft_ui_widgets::contract::{PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::primitives::IconSpec;
+    use waraq_ui_widgets::buttons::IconButton;
+    use waraq_ui_widgets::contract::{PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::primitives::IconSpec;
 
     let tr = |s: &'static str| crate::i18n::tr(lang, s);
     let opener = IconButton::new(IconSpec::glyph(&TabGlyph("menu")))
@@ -166,14 +166,14 @@ fn panel_menu(ui: &mut Ui, lang: &str, target: &Option<String>, selected: Option
 /// The X field: a measure in the document's unit, committed with Enter or when the field is left. Points in, points out.
 fn measure_points(ui: &mut Ui, label: &str, points: Option<f64>, unit: Unit) -> Option<f64> {
     use crate::dialogs::text_forms::committed_text;
-    let shown = points.filter(|v| v.is_finite()).map(|v| designcraft_geom::format_measure(v, unit)).unwrap_or_default();
+    let shown = points.filter(|v| v.is_finite()).map(|v| designwaraq_geom::format_measure(v, unit)).unwrap_or_default();
     let text = committed_text(ui, "tabs_x", label, &shown, true)?;
-    designcraft_geom::units::parse_measure(&text, unit).ok().filter(|v| v.is_finite())
+    designwaraq_geom::units::parse_measure(&text, unit).ok().filter(|v| v.is_finite())
 }
 
 /// The Tabs panel. Numeric fields, draft text and the shared ruler remain future migration work.
 pub fn show(app: &mut DesignApp, ui: &mut Ui) {
-    use craft_ui_widgets::runtime::env::{Direction, with_env};
+    use waraq_ui_widgets::runtime::env::{Direction, with_env};
 
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     with_env(ui, |scope| scope.direction = Some(direction), |ui| show_contents(app, ui));
@@ -235,9 +235,9 @@ fn show_contents(app: &mut DesignApp, ui: &mut Ui) {
 
     use crate::dialogs::framework::style_forms::tab_forms::TabRuler;
     use crate::dialogs::text_forms::committed_text;
-    use craft_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::form::Field;
-    use craft_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::form::Field;
+    use waraq_ui_widgets::layout_components::{Row, Stack};
 
     let mut edit = None;
     let snap_scale = app.ui.tabs_panel.snap;
@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn shortcut_opens_the_panel_and_a_click_on_the_ruler_adds_a_stop() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [72, 72, 372, 300], "content": "text", "text": "Name\tPrice"})).unwrap();
         app.run("text.select", json!({"story": r["story"], "anchor": 0, "focus": 0})).unwrap();
@@ -345,7 +345,7 @@ mod tests {
 #[cfg(test)]
 mod framework_actions_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -360,7 +360,7 @@ mod framework_actions_tests {
     }
 
     fn text_app() -> (DesignApp, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 1, "facingPages": false})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [72, 72, 372, 300], "content": "text", "text": "first\trow\nsecond\trow"})).unwrap();
         app.run("text.select", json!({"story": frame["story"], "anchor": 0, "focus": 0})).unwrap();
@@ -381,7 +381,7 @@ mod framework_actions_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires already-installed {family}; no tofu, font installation or skipped locale");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family) && !face.is_placeholder(), "require the real {family}, not {}", face.family);
@@ -399,7 +399,7 @@ mod framework_actions_tests {
         ];
         let mut covered = std::collections::BTreeSet::new();
         for key in keys.into_iter().chain(ALIGNS.into_iter().map(|(_, label)| label)) {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| designwaraq_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
                 assert!(face.covers(c), "{family} lacks real Tabs glyph U+{:04X} from {key}", u32::from(c));
                 covered.insert(c);
             }
@@ -435,7 +435,7 @@ mod framework_actions_tests {
                     }
                 }
                 let region = ui.scope_id();
-                let (_, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
+                let (_, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| show(&mut state.app, ui));
                 state.parent = ui.min_rect();
                 if recorded.is_some() {
                     state.recorded = recorded;

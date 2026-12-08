@@ -12,11 +12,11 @@ use super::Form;
 use crate::DesignApp;
 use crate::dialogs::text_forms::{self, Attrs};
 use crate::dialogs::{CharFields, Dialog, paragraph_forms};
-use craft_ui_widgets::choice::{Radio, RadioGroup};
-use craft_ui_widgets::contract::{Bind, Gap, Props as _, Scroll, Show as _, ShowContainer as _};
-use craft_ui_widgets::display::Divider;
-use craft_ui_widgets::form::FieldGroup;
-use craft_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::choice::{Radio, RadioGroup};
+use waraq_ui_widgets::contract::{Bind, Gap, Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq_ui_widgets::display::Divider;
+use waraq_ui_widgets::form::FieldGroup;
+use waraq_ui_widgets::layout_components::{Row, Stack};
 use egui::Ui;
 use serde_json::{Value, json};
 use text_forms::{field, heading, line, message, pick, push, toggle};
@@ -85,7 +85,7 @@ fn paragraph_style_options(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> 
     let new = d.b("new");
     let doc = app.session.active().map(|s| s.doc.clone())?;
     let style = match doc.styles.para(&name) {
-        _ if new => designcraft_doc::ParagraphStyle {
+        _ if new => designwaraq_doc::ParagraphStyle {
             name: String::new(),
             based_on: None,
             next_style: None,
@@ -202,8 +202,8 @@ fn paragraph_general(
     app: &DesignApp,
     ui: &mut Ui,
     d: &mut Dialog,
-    doc: &designcraft_doc::Document,
-    style: &designcraft_doc::ParagraphStyle,
+    doc: &designwaraq_doc::Document,
+    style: &designwaraq_doc::ParagraphStyle,
     names: &[String],
     based_name: &str,
 ) {
@@ -229,7 +229,7 @@ fn paragraph_general(
         None => style.next_style.clone().filter(|n| *n != name).unwrap_or_default(),
     };
     let mut next_entries = vec![(String::new(), tr(app, "[Same style]"))];
-    next_entries.extend(entries.iter().filter(|(n, _)| n != designcraft_doc::NO_PARA_STYLE).cloned());
+    next_entries.extend(entries.iter().filter(|(n, _)| n != designwaraq_doc::NO_PARA_STYLE).cloned());
     let (name_label, based_label, next_label) = (tr(app, "Style Name:"), tr(app, "Based On:"), tr(app, "Next Style:"));
     Stack::new().id_salt("paragraph_general").fill_width().show(ui, |ui, _| {
         FieldGroup::new(tr(app, "General")).id_salt("paragraph_general_fields").show(ui, |ui, _| {
@@ -246,7 +246,7 @@ fn paragraph_general(
             });
         });
         // Reset To Base: the style keeps nothing of its own (the edits made here stay).
-        if !new && push(ui, "reset_to_base", &tr(app, "Reset To Base"), !based_name.is_empty() && based_name != designcraft_doc::NO_PARA_STYLE) {
+        if !new && push(ui, "reset_to_base", &tr(app, "Reset To Base"), !based_name.is_empty() && based_name != designwaraq_doc::NO_PARA_STYLE) {
             d.fields.insert("resetToBase".into(), json!(true));
         }
         heading(ui, &tr(app, "Style Settings:"));
@@ -258,11 +258,11 @@ fn paragraph_general(
 }
 
 /// Indents and Spacing: alignment, paragraph direction, the five distances, Align to Grid and Ignore Optical Margin.
-fn indents(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, units: designcraft_geom::Unit, show_direction: bool) {
-    use designcraft_doc::GridAlign;
+fn indents(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, units: designwaraq_geom::Unit, show_direction: bool) {
+    use designwaraq_doc::GridAlign;
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let aligns: Vec<(Value, String)> =
-        designcraft_doc::Align::ALL.iter().filter_map(|al| Some((serde_json::to_value(al).ok()?, tr(al.label())))).collect();
+        designwaraq_doc::Align::ALL.iter().filter_map(|al| Some((serde_json::to_value(al).ok()?, tr(al.label())))).collect();
     let grid: Vec<(Value, String)> = [(GridAlign::None, "None"), (GridAlign::AllLines, "All Lines"), (GridAlign::FirstLineOnly, "First Line Only")]
         .into_iter()
         .filter_map(|(value, caption)| Some((serde_json::to_value(value).ok()?, tr(caption))))
@@ -276,7 +276,7 @@ fn indents(lang: &str, ui: &mut Ui, d: &mut Dialog, a: &Attrs, units: designcraf
                 let current = usize::from(a.get(d, "direction").as_str() == Some("rightToLeft"));
                 text_forms::field(ui, &label, "direction", |ui| {
                     if let Some(picked) = text_forms::select_at(ui, "p.direction", &label, &choices, Some(current), None, true) {
-                        let direction = [designcraft_doc::TextDirection::LeftToRight, designcraft_doc::TextDirection::RightToLeft][picked];
+                        let direction = [designwaraq_doc::TextDirection::LeftToRight, designwaraq_doc::TextDirection::RightToLeft][picked];
                         let align = serde_json::from_value(a.get(d, "align")).unwrap_or_default();
                         a.set(d, "direction", json!(direction));
                         a.set(d, "align", json!(crate::panels::properties::mirrored_align(align)));
@@ -336,7 +336,7 @@ fn export_tagging(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, name: &str) {
 
 /// Tabs: the style's stops on a ruler as wide as the first page's column, edited in `p.tabs` (and the indents in
 /// `p.leftIndent` and the others) until OK.
-fn tabs_page(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value, doc: &designcraft_doc::Document) {
+fn tabs_page(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value, doc: &designwaraq_doc::Document) {
     tab_forms::tabs(app, ui, d, pv, doc);
 }
 
@@ -349,8 +349,8 @@ fn character_style_options(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> 
     let doc = app.session.active().map(|st| st.doc.clone())?;
     let styles = &doc.styles;
     let style = match styles.char_style(&name) {
-        _ if new => designcraft_doc::CharacterStyle { name: String::new(), based_on: None, chars: Default::default(), shortcut: String::new() },
-        Some(s) if name != designcraft_doc::NO_CHAR_STYLE => s.clone(),
+        _ if new => designwaraq_doc::CharacterStyle { name: String::new(), based_on: None, chars: Default::default(), shortcut: String::new() },
+        Some(s) if name != designwaraq_doc::NO_CHAR_STYLE => s.clone(),
         _ => {
             line(ui, &format!("No style named {name}"));
             return None;
@@ -365,7 +365,7 @@ fn character_style_options(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> 
         .and_then(Value::as_str)
         .map(str::to_string)
         .or(style.based_on.clone())
-        .unwrap_or_else(|| designcraft_doc::NO_CHAR_STYLE.into());
+        .unwrap_or_else(|| designwaraq_doc::NO_CHAR_STYLE.into());
     // The fields show the style's own attributes over those its Based On gives it.
     let mut shown = styles.char_style_attrs(&based);
     shown.merge(&style.chars);
@@ -417,8 +417,8 @@ fn character_general(
     app: &DesignApp,
     ui: &mut Ui,
     d: &mut Dialog,
-    styles: &designcraft_doc::Styles,
-    style: &designcraft_doc::CharacterStyle,
+    styles: &designwaraq_doc::Styles,
+    style: &designwaraq_doc::CharacterStyle,
     based: &str,
 ) {
     let none = Value::Null;
@@ -486,12 +486,12 @@ fn delete_style(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog, paragraph: boo
     } else {
         (
             st.doc.stories.values().any(|s| s.chars.iter().any(|r| r.format.style == name)),
-            std::iter::once(designcraft_doc::NO_CHAR_STYLE.to_owned())
+            std::iter::once(designwaraq_doc::NO_CHAR_STYLE.to_owned())
                 .chain(st.doc.styles.character.iter().map(|c| c.name.clone()).filter(|n| *n != name))
                 .collect(),
         )
     };
-    let default = if paragraph { designcraft_doc::BASIC_PARAGRAPH } else { designcraft_doc::NO_CHAR_STYLE };
+    let default = if paragraph { designwaraq_doc::BASIC_PARAGRAPH } else { designwaraq_doc::NO_CHAR_STYLE };
     if !d.fields.contains_key("replaceWith") {
         d.fields.insert("replaceWith".into(), json!(default));
     }
@@ -523,7 +523,7 @@ fn delete_character_style(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> O
 /// The path of the file the styles come from, Select All and Deselect All, the styles to bring in (each marked where
 /// it differs from the document's) and, when a chosen one conflicts, what to do about the conflict.
 fn load_styles(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
-    use craft_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::choice::Checkbox;
     let (select_all, deselect_all) = (tr(app, "Select All"), tr(app, "Deselect All"));
     let lang = app.ui.language.clone();
     let rows_of = |d: &Dialog, key: &str| -> Vec<(String, bool, bool)> {
@@ -627,7 +627,7 @@ mod tests {
     type Window = Harness<'static, DesignApp>;
 
     fn app_of() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({})).unwrap();
         app
@@ -752,7 +752,7 @@ mod tests {
         h.state().session.journal.iter().filter(|(id, _)| id == command).map(|(_, params)| params.clone()).collect()
     }
 
-    fn para_style(h: &Window, name: &str) -> designcraft_doc::ParagraphStyle {
+    fn para_style(h: &Window, name: &str) -> designwaraq_doc::ParagraphStyle {
         h.state().session.active().unwrap().doc.styles.para(name).cloned().unwrap_or_else(|| panic!("no paragraph style {name}"))
     }
 
@@ -810,7 +810,7 @@ mod tests {
             app
         };
         let mut h = open(setup());
-        assert_eq!(dialog(&h).s("replaceWith"), designcraft_doc::NO_CHAR_STYLE, "the default replacement");
+        assert_eq!(dialog(&h).s("replaceWith"), designwaraq_doc::NO_CHAR_STYLE, "the default replacement");
         assert!(shows(&h, "Replace with:"));
         click(&mut h, Role::Button, "OK");
         assert!(h.state().ui.dialog.is_none());
@@ -907,7 +907,7 @@ mod tests {
         app.ui.dialog = Some(Dialog::new(
             "loadStyles",
             json!({
-                "path": "/tmp/book.designcraft",
+                "path": "/tmp/book.designwaraq",
                 "paragraph": [{"name": "Alpha", "on": true, "conflict": false}, {"name": "Beta", "on": true, "conflict": true}],
                 "character": [{"name": "Gamma", "on": true}],
                 "conflicts": "redefine",
@@ -919,7 +919,7 @@ mod tests {
     #[test]
     fn load_styles_toggles_styles_marks_conflicts_and_chooses_how_to_resolve_them() {
         let mut h = open(load_dialog());
-        assert!(shows(&h, "/tmp/book.designcraft") && shows(&h, "Differs from this document"));
+        assert!(shows(&h, "/tmp/book.designwaraq") && shows(&h, "Differs from this document"));
         let on = |h: &Window, key: &str, at: usize| dialog(h).fields[key][at]["on"] != json!(false);
         click(&mut h, Role::CheckBox, "Alpha");
         assert!(!on(&h, "paragraph", 0) && on(&h, "paragraph", 1) && on(&h, "character", 0));
@@ -1034,7 +1034,7 @@ mod tests {
         click(&mut h, Role::Button, "OK");
         let style = para_style(&h, "Body");
         assert_eq!(style.chars.kenten, Some(true));
-        assert_eq!(style.para.kinsoku_hang, Some(designcraft_doc::cjk::KinsokuHang::Regular));
+        assert_eq!(style.para.kinsoku_hang, Some(designwaraq_doc::cjk::KinsokuHang::Regular));
     }
 
     /// Successor, under the framework host, of `ruby_dialog_applies_its_settings_with_type_ruby`.

@@ -39,8 +39,8 @@ fn separations(s: &mut Session, p: &Value) -> Result<Value> {
         Some(v) => Some(v.as_f64().filter(|v| v.is_finite() && *v >= 0.0).ok_or_else(|| bad(ID, "`inkLimit`: a percentage"))? as f32),
     };
     let standard = match super::str_param(p, "standard") {
-        Some(v) => designcraft_pdf::Standard::parse(v).ok_or_else(|| bad(ID, format!("unknown standard `{v}` (none, x4, a2b)")))?,
-        None => designcraft_pdf::Standard::None,
+        Some(v) => designwaraq_pdf::Standard::parse(v).ok_or_else(|| bad(ID, format!("unknown standard `{v}` (none, x4, a2b)")))?,
+        None => designwaraq_pdf::Standard::None,
     };
     let print = crate::separations::Print {
         standard,
@@ -57,10 +57,10 @@ fn separations(s: &mut Session, p: &Value) -> Result<Value> {
         .map(|((_, ink), st)| json!({"name": ink.name(), "spot": ink.is_spot(), "max": st.max, "mean": st.mean, "area": st.area}))
         .collect();
     let conversion = match &pl.conversion {
-        craft_prepress::Conversion::OutputIntent { profile, .. } => format!("output intent: {profile}"),
-        craft_prepress::Conversion::Fallback { profile } => profile.clone(),
-        craft_prepress::Conversion::DeviceFormulas => "device formulas".into(),
-        // `Conversion` is non-exhaustive; a later craft-prepress conversion reports its debug form.
+        waraq_prepress::Conversion::OutputIntent { profile, .. } => format!("output intent: {profile}"),
+        waraq_prepress::Conversion::Fallback { profile } => profile.clone(),
+        waraq_prepress::Conversion::DeviceFormulas => "device formulas".into(),
+        // `Conversion` is non-exhaustive; a later waraq-prepress conversion reports its debug form.
         other => format!("{other:?}"),
     };
     let pt = |x: u32, y: u32| {

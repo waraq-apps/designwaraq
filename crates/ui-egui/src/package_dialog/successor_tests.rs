@@ -12,11 +12,11 @@ use serde_json::{Value, json};
 
 /// A document with a text frame and an image whose file has gone, in a temporary folder.
 fn app_with_missing_link(dir: &std::path::Path) -> DesignApp {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".to_owned();
     app.run("file.new", json!({"title": "Packed"})).unwrap();
     app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "Hello"})).unwrap();
-    let png = designcraft_render::Rendered { width: 4, height: 3, pixels: [30, 90, 180, 255].repeat(12) }.to_png();
+    let png = designwaraq_render::Rendered { width: 4, height: 3, pixels: [30, 90, 180, 255].repeat(12) }.to_png();
     let img = dir.join("gone.png");
     std::fs::write(&img, &png).unwrap();
     app.run("file.place", json!({"path": img.to_string_lossy(), "x": 40, "y": 260, "width": 40})).unwrap();

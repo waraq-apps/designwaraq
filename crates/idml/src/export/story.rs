@@ -3,31 +3,31 @@ use super::{CHAR_BUILTINS, CharFormat, El, Ex, ListType, NO_CHAR_ID, Node, PARA_
 
 impl<'a> Ex<'a> {
     /// `<GraphicLayerOption>` of a placed graphic: its layer attributes and nested layer tree.
-    pub(super) fn layer_option_el(&mut self, options: &designcraft_doc::GraphicLayerOptions) -> El {
-        let model = craft_idml::model::GraphicLayerOptions {
+    pub(super) fn layer_option_el(&mut self, options: &designwaraq_doc::GraphicLayerOptions) -> El {
+        let model = waraq_idml::model::GraphicLayerOptions {
             attributes: options.attributes.iter().map(|(key, value)| (key.clone(), value.clone())).collect(),
             layers: options.layers.iter().map(|layer| layer.iter().map(|(key, value)| (key.clone(), value.clone())).collect()).collect(),
             parents: options.parents.clone(),
         };
         let self_id = self.fresh();
-        crate::xml::from_craft(model.to_el(&self_id, || self.fresh()))
+        crate::xml::from_waraq(model.to_el(&self_id, || self.fresh()))
     }
 
     /// `<Index>`: nested topics with their See / See also cross-references.
     pub(super) fn index_el(&mut self) -> El {
-        let model = craft_idml::model::IndexValues {
+        let model = waraq_idml::model::IndexValues {
             topics: self.index_topics.clone(),
             cross_references: self
                 .index_xrefs
                 .iter()
-                .map(|(from, reference_type, target)| craft_idml::model::IndexCrossReferenceValues {
+                .map(|(from, reference_type, target)| waraq_idml::model::IndexCrossReferenceValues {
                     from: from.clone(),
                     reference_type: (*reference_type).into(),
                     target: target.clone(),
                 })
                 .collect(),
         };
-        crate::xml::from_craft(model.to_el(|| self.fresh()))
+        crate::xml::from_waraq(model.to_el(|| self.fresh()))
     }
 
     pub(super) fn footnote_option_el(&self) -> El {
@@ -39,7 +39,7 @@ impl<'a> Ex<'a> {
         };
         let restart = names::NOTE_RESTART.iter().find(|r| r.0 == o.restart).map_or("DontRestart", |r| r.1);
         let affix = names::NOTE_AFFIX.iter().find(|r| r.0 == o.affix_in).map_or("NoPrefixSuffix", |r| r.1);
-        let values = craft_idml::model::FootnotePreferences {
+        let values = waraq_idml::model::FootnotePreferences {
             start_at: Some(f64::from(o.start_at)),
             prefix: Some(o.prefix.clone()),
             suffix: Some(o.suffix.clone()),
@@ -63,7 +63,7 @@ impl<'a> Ex<'a> {
             show_prefix_suffix: Some(affix.into()),
             marker_positioning: Some(names::note_marker_out(o.ref_position).into()),
         };
-        crate::xml::from_craft(values.to_el())
+        crate::xml::from_waraq(values.to_el())
     }
 
     /// `<Footnote>`: the footnote's paragraphs, the first starting with the footnote number marker
@@ -104,13 +104,13 @@ impl<'a> Ex<'a> {
             .attr("AppliedTOCStyle", if toc { TOC_STYLE_ID } else { "n" })
             .attr("TrackChanges", "false")
             .attr("StoryTitle", "$ID/");
-        el.push(crate::xml::from_craft(
-            craft_idml::model::StoryPreference {
+        el.push(crate::xml::from_waraq(
+            waraq_idml::model::StoryPreference {
                 optical_margin_alignment: s.optical_margin.on,
-                optical_margin_size: designcraft_doc::OpticalMargin::clamp_size(s.optical_margin.size)
-                    .unwrap_or(designcraft_doc::OpticalMargin::DEFAULT_SIZE),
+                optical_margin_size: designwaraq_doc::OpticalMargin::clamp_size(s.optical_margin.size)
+                    .unwrap_or(designwaraq_doc::OpticalMargin::DEFAULT_SIZE),
                 vertical: s.vertical,
-                right_to_left: s.direction == designcraft_doc::TextDirection::RightToLeft,
+                right_to_left: s.direction == designwaraq_doc::TextDirection::RightToLeft,
             }
             .to_el(),
         ));
@@ -123,7 +123,7 @@ impl<'a> Ex<'a> {
     /// Write an index reference and record any cross-reference it declares.
     fn index_reference(&mut self, s: &Story, k: usize) -> Option<El> {
         if let Some(r) = s.index_refs.get(k).filter(|r| !r.topics.is_empty()) {
-            use designcraft_doc::index::IndexRange as R;
+            use designwaraq_doc::index::IndexRange as R;
             for n in 1..=r.topics.len() {
                 // A shared topic has one key: keep the first reference's
                 // value (even empty), rather than inventing a merged key.
@@ -144,14 +144,14 @@ impl<'a> Ex<'a> {
                 }
             };
             if let Some(kind) = kind {
-                let model = craft_idml::model::PageReference::to_el(
+                let model = waraq_idml::model::PageReference::to_el(
                     &self.fresh(),
                     kind,
-                    &craft_idml::model::IndexValues::topic_self(&r.topics),
+                    &waraq_idml::model::IndexValues::topic_self(&r.topics),
                     k + 1,
                     limit,
                 );
-                return Some(crate::xml::from_craft(model));
+                return Some(crate::xml::from_waraq(model));
             }
         }
         None
@@ -160,11 +160,11 @@ impl<'a> Ex<'a> {
     fn anchored_object(&mut self, s: &Story, k: usize) -> Option<El> {
         if let Some(o) = s.objects.get(k) {
             let mut e = self.item_el(&o.item, o.item.xf);
-            use designcraft_doc::anchored::AnchorAlign as A;
+            use designwaraq_doc::anchored::AnchorAlign as A;
             let setting = match &o.position {
-                designcraft_doc::AnchorPosition::Inline { y_offset } => craft_idml::model::AnchoredObjectSetting::inline_position(*y_offset).to_el(),
-                designcraft_doc::AnchorPosition::AboveLine { align, space_before, space_after } => {
-                    craft_idml::model::AnchoredObjectSetting::above_line(
+                designwaraq_doc::AnchorPosition::Inline { y_offset } => waraq_idml::model::AnchoredObjectSetting::inline_position(*y_offset).to_el(),
+                designwaraq_doc::AnchorPosition::AboveLine { align, space_before, space_after } => {
+                    waraq_idml::model::AnchoredObjectSetting::above_line(
                         match align {
                             A::Left => "LeftAlign",
                             A::Center => "CenterAlign",
@@ -175,7 +175,7 @@ impl<'a> Ex<'a> {
                     )
                     .to_el()
                 }
-                designcraft_doc::AnchorPosition::Custom {
+                designwaraq_doc::AnchorPosition::Custom {
                     x_relative,
                     y_relative,
                     x_offset,
@@ -184,7 +184,7 @@ impl<'a> Ex<'a> {
                     ref_point,
                     keep_within_column,
                     spine_relative,
-                } => craft_idml::model::AnchoredObjectSetting::anchored(
+                } => waraq_idml::model::AnchoredObjectSetting::anchored(
                     names::anchor_out(*object_point),
                     names::anchor_rel_out(*x_relative, false),
                     names::anchor_rel_out(*y_relative, true),
@@ -198,7 +198,7 @@ impl<'a> Ex<'a> {
                 )
                 .to_el(),
             };
-            e.push(crate::xml::from_craft(setting));
+            e.push(crate::xml::from_waraq(setting));
             return Some(e);
         }
         None
@@ -215,7 +215,7 @@ impl<'a> Ex<'a> {
         // Tracked changes wrap the text they mark.
         if let Some(kind) = change_type(f.over.change) {
             for c in csrs.iter_mut().filter(|c| c.name == "CharacterStyleRange" && !c.children.is_empty()) {
-                let mut ch = crate::xml::from_craft(craft_idml::model::tracked_change_el(&self.fresh(), kind, Vec::new()));
+                let mut ch = crate::xml::from_waraq(waraq_idml::model::tracked_change_el(&self.fresh(), kind, Vec::new()));
                 ch.children = std::mem::take(&mut c.children);
                 c.push(ch);
             }
@@ -230,7 +230,7 @@ impl<'a> Ex<'a> {
                 Some(kind) => match c.children.last_mut() {
                     Some(Node::El(ch)) if ch.name == "Change" && ch.get("ChangeType") == Some(kind) => ch.push(El::new("Br")),
                     _ => {
-                        let mut ch = crate::xml::from_craft(craft_idml::model::tracked_change_el(&self.fresh(), kind, Vec::new()));
+                        let mut ch = crate::xml::from_waraq(waraq_idml::model::tracked_change_el(&self.fresh(), kind, Vec::new()));
                         ch.push(El::new("Br"));
                         c.push(ch);
                     }
@@ -276,15 +276,15 @@ impl<'a> Ex<'a> {
     /// A cross-reference source's text: what its format generates, or the text typed over it, its
     /// page numbers as InDesign's live cross-reference page number (as InDesign writes them, so
     /// generated text reads back as generated).
-    fn xref_content(&mut self, c: &mut El, x: &designcraft_doc::CrossRef) {
+    fn xref_content(&mut self, c: &mut El, x: &designwaraq_doc::CrossRef) {
         let t = match &x.text {
             Some(t) => t.clone(),
             None => self.d.generated_xref_text(x.target, &x.format).unwrap_or_else(|| "??".into()),
         };
         let page = x.page.clone().unwrap_or_else(|| "?".into());
-        for (n, part) in t.split(designcraft_doc::xref::PAGE_NUM_BLOCK).enumerate() {
+        for (n, part) in t.split(designwaraq_doc::xref::PAGE_NUM_BLOCK).enumerate() {
             if n > 0 {
-                c.push(crate::xml::from_craft(craft_idml::model::text_variable_instance_el(
+                c.push(crate::xml::from_waraq(waraq_idml::model::text_variable_instance_el(
                     &self.fresh(),
                     "<?AID 001b?>TV XRefPageNumber",
                     &page,
@@ -364,14 +364,14 @@ impl<'a> Ex<'a> {
                     if let Some(t) = s.para_table(pi) {
                         out.push(Node::El(self.table_el(t)));
                     }
-                } else if ch == designcraft_doc::ANCHOR_MARK {
+                } else if ch == designwaraq_doc::ANCHOR_MARK {
                     flush_text(&mut cur, &mut pending);
                     flush_content(&mut pending, &mut out);
                     let k = marks.anchor.partition_point(|&at| at < seg_start + ci);
                     if let Some(a) = s.anchors.get(k) {
-                        out.push(Node::El(crate::xml::from_craft(craft_idml::model::StoryAnchor::destination_el(a.id, &a.name))));
+                        out.push(Node::El(crate::xml::from_waraq(waraq_idml::model::StoryAnchor::destination_el(a.id, &a.name))));
                     }
-                } else if ch == designcraft_doc::OBJECT_MARK {
+                } else if ch == designwaraq_doc::OBJECT_MARK {
                     // An anchored object: the item inside the range with its anchoring settings.
                     flush_text(&mut cur, &mut pending);
                     flush_content(&mut pending, &mut out);
@@ -379,14 +379,14 @@ impl<'a> Ex<'a> {
                     if let Some(el) = self.anchored_object(s, k) {
                         out.push(Node::El(el));
                     }
-                } else if ch == designcraft_doc::INDEX_MARK {
+                } else if ch == designwaraq_doc::INDEX_MARK {
                     flush_text(&mut cur, &mut pending);
                     flush_content(&mut pending, &mut out);
                     let k = marks.index.partition_point(|&at| at < seg_start + ci);
                     if let Some(el) = self.index_reference(s, k) {
                         out.push(Node::El(el));
                     }
-                } else if ch == designcraft_doc::XREF_MARK {
+                } else if ch == designwaraq_doc::XREF_MARK {
                     // A source wrapping its current text (InDesign regenerates it on update).
                     flush_text(&mut cur, &mut pending);
                     flush_content(&mut pending, &mut out);
@@ -401,30 +401,30 @@ impl<'a> Ex<'a> {
                         let fmt = self.d.xref_formats.iter().position(|ff| ff.name == x.format).map_or("n".to_string(), xref_format_self);
                         let mut c = self.csr_el(&f);
                         self.xref_content(&mut c, x);
-                        let src = crate::xml::from_craft(craft_idml::model::CrossReferenceSource::to_el(
+                        let src = crate::xml::from_waraq(waraq_idml::model::CrossReferenceSource::to_el(
                             &me,
                             &fmt,
                             &format!("Cross-Reference {}", self.xref_sources.len() + 1),
-                            crate::xml::to_craft(&c),
+                            crate::xml::to_waraq(&c),
                         ));
                         csrs.push(src);
                         self.xref_sources.push((me, x.target));
                     }
-                } else if let Some(vi) = designcraft_doc::vars::var_index(ch) {
+                } else if let Some(vi) = designwaraq_doc::vars::var_index(ch) {
                     flush_text(&mut cur, &mut pending);
                     flush_content(&mut pending, &mut out);
                     if let Some(v) = self.d.text_variables.get(vi) {
                         let result = self.d.variable_value(vi, None).unwrap_or_else(|| format!("{}{}", v.before, v.after));
-                        out.push(Node::El(crate::xml::from_craft(craft_idml::model::text_variable_instance_el(
+                        out.push(Node::El(crate::xml::from_waraq(waraq_idml::model::text_variable_instance_el(
                             &self.fresh(),
                             &v.name,
                             &result,
                             &format!("dTextVariablen{}", v.name),
                         ))));
                     }
-                } else if ch == designcraft_doc::NOTE_MARK {
+                } else if ch == designwaraq_doc::NOTE_MARK {
                     // Editorial notes aren't written to IDML yet.
-                } else if ch == designcraft_doc::ENDNOTE_REF {
+                } else if ch == designwaraq_doc::ENDNOTE_REF {
                     // Endnote structures aren't written to IDML yet: the endnote frame keeps their
                     // text (numbers included), and the reference keeps its number as superscript
                     // text, so the endnote's place isn't lost (#2753).
@@ -438,12 +438,12 @@ impl<'a> Ex<'a> {
                     let k = u32::try_from(s.endnotes_before(seg_start + ci)).unwrap_or(u32::MAX);
                     let n = self.d.endnote_start(s.id).saturating_add(k);
                     let mut c = self.csr_el(&f);
-                    c.set("Position", names::position_out(designcraft_doc::Position::Superscript));
+                    c.set("Position", names::position_out(designwaraq_doc::Position::Superscript));
                     let mut content = El::new("Content");
                     content.children.push(Node::Text(self.d.endnote_options.label(n)));
                     c.push(content);
                     csrs.push(c);
-                } else if ch == designcraft_doc::FOOTNOTE_REF {
+                } else if ch == designwaraq_doc::FOOTNOTE_REF {
                     // The reference: its own range carrying the reference position.
                     flush_text(&mut cur, &mut pending);
                     flush_content(&mut pending, &mut out);
@@ -455,7 +455,7 @@ impl<'a> Ex<'a> {
                     if let Some(n) = s.notes.get(s.notes_before(seg_start + ci)) {
                         let mut c = self.csr_el(&f);
                         let pos = self.d.footnote_options.ref_position;
-                        if pos != designcraft_doc::Position::Normal {
+                        if pos != designwaraq_doc::Position::Normal {
                             c.set("Position", names::position_out(pos));
                         }
                         c.push(self.footnote_el(&n.text));
@@ -512,7 +512,7 @@ impl<'a> Ex<'a> {
             .iter()
             .enumerate()
             .filter_map(|(i, h)| match &h.source {
-                designcraft_doc::HyperlinkSource::Text { story, start, end } if *story == s.id => {
+                designwaraq_doc::HyperlinkSource::Text { story, start, end } if *story == s.id => {
                     let (a, b) = ((*start).max(r.start), (*end).min(r.end));
                     (a < b).then_some((i, a..b))
                 }
@@ -588,7 +588,7 @@ impl<'a> Ex<'a> {
 }
 
 /// The left stop the composer adds for a list's Tab Position, if it adds one.
-fn list_tab_stop(pp: &designcraft_doc::ParaProps) -> Option<f64> {
+fn list_tab_stop(pp: &designwaraq_doc::ParaProps) -> Option<f64> {
     if !matches!(pp.list_type, ListType::Bullets | ListType::Numbers) {
         return None;
     }
@@ -599,7 +599,7 @@ fn list_tab_stop(pp: &designcraft_doc::ParaProps) -> Option<f64> {
 /// stop the composer adds for it, in the TabList of each level (style or paragraph) that sets the
 /// list type, the tab position or the tabs. `resolved` gives this level's resolved attributes and
 /// those it inherits; the stop comes back on import as an ordinary tab stop.
-pub(super) fn with_list_tab(mut a: ParaAttrs, resolved: impl FnOnce() -> (designcraft_doc::ParaProps, designcraft_doc::ParaProps)) -> ParaAttrs {
+pub(super) fn with_list_tab(mut a: ParaAttrs, resolved: impl FnOnce() -> (designwaraq_doc::ParaProps, designwaraq_doc::ParaProps)) -> ParaAttrs {
     if a.list_tab.is_none() && a.tabs.is_none() && a.list_type.is_none() {
         return a;
     }
@@ -611,7 +611,7 @@ pub(super) fn with_list_tab(mut a: ParaAttrs, resolved: impl FnOnce() -> (design
     }
     let mut tabs = here.tabs;
     if let Some(t) = stop {
-        tabs.push(designcraft_doc::TabStop { position: t, align: designcraft_doc::TabAlign::Left, leader: String::new(), align_on: String::new() });
+        tabs.push(designwaraq_doc::TabStop { position: t, align: designwaraq_doc::TabAlign::Left, leader: String::new(), align_on: String::new() });
         tabs.sort_by(|a, b| a.position.total_cmp(&b.position));
     }
     a.tabs = Some(tabs);
@@ -630,10 +630,10 @@ impl Marks {
     fn of(s: &Story) -> Self {
         let at = |c: char| s.text.match_indices(c).map(|(i, _)| i).collect::<Vec<_>>();
         Marks {
-            anchor: at(designcraft_doc::ANCHOR_MARK),
-            object: at(designcraft_doc::OBJECT_MARK),
-            index: at(designcraft_doc::INDEX_MARK),
-            xref: at(designcraft_doc::XREF_MARK),
+            anchor: at(designwaraq_doc::ANCHOR_MARK),
+            object: at(designwaraq_doc::OBJECT_MARK),
+            index: at(designwaraq_doc::INDEX_MARK),
+            xref: at(designwaraq_doc::XREF_MARK),
         }
     }
 }

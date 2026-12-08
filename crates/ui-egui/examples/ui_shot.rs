@@ -1,15 +1,15 @@
-//! Headless UI screenshots: renders the whole DesignCraft window offscreen (wgpu) — works with a
+//! Headless UI screenshots: renders the whole DesignWaraq window offscreen (wgpu) — works with a
 //! locked screen or a hidden window, unlike `ui.screenshot`.
 //!
-//! `cargo run -p designcraft-ui-egui --example ui_shot -- script.jsonl`
+//! `cargo run -p designwaraq-ui-egui --example ui_shot -- script.jsonl`
 //!
 //! The script is JSON lines. Each line is a control-channel request (`{"method": …, "params": …}`,
 //! see `docs/control-protocol.md`), or `{"shot": "/abs/out.png"}` to save the window as PNG, or
 //! `{"steps": n}` to run extra frames. The window is 1440×900 pt at 2× and opens `file.newSample`
 //! (unless the first line is `{"empty": true}`).
 
-use designcraft_engine::Session;
-use designcraft_ui_egui::{ControlRequest, DesignApp, Services};
+use designwaraq_engine::Session;
+use designwaraq_ui_egui::{ControlRequest, DesignApp, Services};
 
 static READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -30,7 +30,7 @@ fn main() {
     if lines.first().is_none_or(|l| l.get("empty").is_none()) {
         let _ = app.run("file.newSample", serde_json::json!({}));
     }
-    // The craft UI framework's runtime goes on the context before its first pass, as the desktop shell does.
+    // The waraq UI framework's runtime goes on the context before its first pass, as the desktop shell does.
     let ctx = egui::Context::default();
     app.install_framework(&ctx);
     let mut harness = egui_kittest::Harness::builder()

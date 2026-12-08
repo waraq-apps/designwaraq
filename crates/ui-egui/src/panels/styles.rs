@@ -13,22 +13,22 @@ pub fn character(app: &mut DesignApp, ui: &mut egui::Ui) {
 /// The Paragraph, Character and Object Styles panels: rows, menus, commands and Undo steps, drawn with the framework's
 /// components. Each pass collects what the user asked for and runs it after the components are shown.
 mod framework {
-    use craft_ui_panels::sections::Section;
-    use craft_ui_widgets::buttons::{Button, IconButton};
-    use craft_ui_widgets::contract::{Bind, PopupKind, Props as _, Show as _, ShowContainer as _, Sizing, Trigger};
-    use craft_ui_widgets::display::{Divider, Picture, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::list::ThumbAspect;
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::primitives::{HAlign, IconSpec};
-    use craft_ui_widgets::style::{TypeRole, Variant};
-    use craft_ui_widgets::text::TextField;
+    use waraq_ui_panels::sections::Section;
+    use waraq_ui_widgets::buttons::{Button, IconButton};
+    use waraq_ui_widgets::contract::{Bind, PopupKind, Props as _, Show as _, ShowContainer as _, Sizing, Trigger};
+    use waraq_ui_widgets::display::{Divider, Picture, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::list::ThumbAspect;
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::primitives::{HAlign, IconSpec};
+    use waraq_ui_widgets::style::{TypeRole, Variant};
+    use waraq_ui_widgets::text::TextField;
     use serde_json::{Value, json};
 
     use super::{object_style_of_selection, selection_overrides_styles};
 
     /// The look of the row of the current style: a tinted accent fill, which reads as the selected row.
-    const CURRENT: Variant = Variant::look(craft_theme::variant::Emphasis::Soft, craft_theme::variant::Tone::Accent);
+    const CURRENT: Variant = Variant::look(waraq_theme::variant::Emphasis::Soft, waraq_theme::variant::Tone::Accent);
     use crate::DesignApp;
     use crate::panels::tabs::TabGlyph;
     use crate::theme::Tokens;
@@ -80,7 +80,7 @@ mod framework {
         label: &str,
         enabled: bool,
         menu: bool,
-    ) -> craft_ui_widgets::buttons::ButtonOutput {
+    ) -> waraq_ui_widgets::buttons::ButtonOutput {
         let face = TabGlyph(glyph);
         let button =
             IconButton::new(IconSpec::glyph(&face)).id_salt(salt.to_owned()).label(label.to_owned()).tooltip(label.to_owned()).enabled(enabled);
@@ -127,7 +127,7 @@ mod framework {
             Stack::new().id_salt("styles").fill_width().show(ui, |ui, _| {
                 Text::new(summary.clone()).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
                 for n in names.iter().filter(|n| !n.contains('/')) {
-                    if para && n == designcraft_doc::NO_PARA_STYLE {
+                    if para && n == designwaraq_doc::NO_PARA_STYLE {
                         continue;
                     }
                     text_row(&lang, ui, para, n, state, &groups, &mut acts);
@@ -199,7 +199,7 @@ mod framework {
         let label = if n.contains('/') { shown } else { crate::i18n::style_name(lang, shown) };
         let is_current = current == Some(n);
         let row_label = format!("{label}{}", if is_current && overridden { "+" } else { "" });
-        let editable = n != if para { designcraft_doc::NO_PARA_STYLE } else { designcraft_doc::NO_CHAR_STYLE };
+        let editable = n != if para { designwaraq_doc::NO_PARA_STYLE } else { designwaraq_doc::NO_CHAR_STYLE };
         let apply = if para { "style.paragraph.apply" } else { "style.character.apply" };
         let kind = if para { "paragraph" } else { "character" };
         let out = Button::new(row_label.clone())
@@ -290,7 +290,7 @@ mod framework {
                 for n in &names {
                     let is_current = current.as_ref().is_some_and(|(c, _)| c == n);
                     let label = shown(n, is_current && current.as_ref().is_some_and(|c| c.1));
-                    let editable = n != designcraft_doc::NO_OBJECT_STYLE;
+                    let editable = n != designwaraq_doc::NO_OBJECT_STYLE;
                     let (graphic, text) = (*n == default_graphic, *n == default_text);
                     Row::new().id_salt(("object_style_row", n.clone())).fill_width().show(ui, |ui, _| {
                         let out = Button::new(label.clone())
@@ -334,7 +334,7 @@ mod framework {
                             if item(ui, "new", tr("New Object Style…"), true) {
                                 acts.push(Act::ObjectNew);
                             }
-                            if let Some((n, _)) = current.as_ref().filter(|(n, _)| n != designcraft_doc::NO_OBJECT_STYLE)
+                            if let Some((n, _)) = current.as_ref().filter(|(n, _)| n != designwaraq_doc::NO_OBJECT_STYLE)
                                 && item(ui, "options", tr("Object Style Options…"), true)
                             {
                                 acts.push(Act::ObjectOptions(n.clone()));
@@ -371,7 +371,7 @@ fn object_style_of_selection(app: &DesignApp) -> Option<(String, bool)> {
 
 /// Whether `it` differs from its object style: its own attributes, or a text frame's paragraphs
 /// in other styles than the object style gives them.
-fn overrides_its_style(doc: &designcraft_doc::Document, it: &designcraft_doc::Item) -> bool {
+fn overrides_its_style(doc: &designwaraq_doc::Document, it: &designwaraq_doc::Item) -> bool {
     let Some(os) = doc.styles.object_style(&it.object_style) else { return false };
     let mut styled = it.clone();
     os.apply_to(&mut styled);
@@ -404,7 +404,7 @@ mod tests {
     /// mark, and Clear Overrides puts them back.
     #[test]
     fn a_paragraph_style_change_is_an_object_style_override() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", serde_json::json!({})).unwrap();
         app.run("style.paragraph.create", serde_json::json!({"name": "Caption"})).unwrap();
         app.run("style.object.create", serde_json::json!({"name": "Captioned", "fromSelection": false, "paragraphStyle": "Caption"})).unwrap();
@@ -413,7 +413,7 @@ mod tests {
         app.run("selection.set", serde_json::json!({"ids": [f["id"]]})).unwrap();
         assert_eq!(object_style_of_selection(&app), Some(("Captioned".into(), false)));
         app.run("text.select", serde_json::json!({"story": f["story"], "anchor": 0, "focus": 3})).unwrap();
-        app.run("style.paragraph.apply", serde_json::json!({"name": designcraft_doc::BASIC_PARAGRAPH})).unwrap();
+        app.run("style.paragraph.apply", serde_json::json!({"name": designwaraq_doc::BASIC_PARAGRAPH})).unwrap();
         app.run("selection.set", serde_json::json!({"ids": [f["id"]]})).unwrap();
         assert_eq!(object_style_of_selection(&app), Some(("Captioned".into(), true)), "the + mark");
         app.run("style.object.clearOverrides", serde_json::json!({})).unwrap();
@@ -422,7 +422,7 @@ mod tests {
 
     #[test]
     fn selected_style_context_menu_redefines_its_format() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect":[36,36,300,200],"content":"text","text":"Headline"})).unwrap();
         app.run("text.select", json!({"story":frame["story"],"anchor":0,"focus":8})).unwrap();
@@ -451,7 +451,7 @@ mod tests {
     /// click applies a style, the eraser clears the overrides, + makes a style from the selection.
     #[test]
     fn object_styles_panel_applies_marks_overrides_and_creates() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("frame.create", json!({"rect": [36, 36, 136, 136], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
         app.run("selection.set", json!({"ids": [id]})).unwrap();
@@ -462,7 +462,7 @@ mod tests {
         text_style_steps(&mut h, 3);
         // The style on top and its row.
         assert_eq!(h.get_all_by_label("Framed").count(), 2);
-        let style = |h: &Harness<DesignApp>| h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().clone();
+        let style = |h: &Harness<DesignApp>| h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().clone();
         assert_eq!((style(&h).object_style.as_str(), style(&h).stroke.weight), ("Framed", 3.0));
         h.state_mut().run("object.stroke", json!({"weight": 1})).unwrap();
         text_style_steps(&mut h, 3);
@@ -481,7 +481,7 @@ mod tests {
     /// the label on top describes the first.
     #[test]
     fn clear_overrides_is_on_when_a_later_selected_frame_is_overridden() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = |app: &mut DesignApp, x: f64| {
             app.run("frame.create", json!({"rect": [x, 36, x + 100.0, 136], "content": "graphic"})).unwrap()["id"].as_u64().unwrap()
@@ -496,13 +496,13 @@ mod tests {
         assert_eq!(h.get_all_by_label("Framed").count(), 2, "the first frame follows its style");
         text_style_click(&mut h, "Clear Overrides");
         text_style_steps(&mut h, 3);
-        let weight = |h: &Harness<DesignApp>| h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(b)).unwrap().stroke.weight;
+        let weight = |h: &Harness<DesignApp>| h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(b)).unwrap().stroke.weight;
         assert_eq!(weight(&h), 3.0);
     }
 
     #[test]
     fn paragraph_color_override_is_marked_and_cleared_from_the_row_menu() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect": [36,36,300,200], "content": "text", "text": "Header"})).unwrap();
         app.run("text.select", json!({"story": f["story"], "anchor": 0, "focus": 6})).unwrap();
@@ -537,7 +537,7 @@ mod tests {
 
     #[test]
     fn named_character_styles_and_redundant_local_values_are_not_paragraph_overrides() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect": [36,36,300,200], "content": "text", "text": "Body text"})).unwrap();
         app.run("text.select", json!({"story": f["story"], "anchor": 0, "focus": 4})).unwrap();
@@ -557,7 +557,7 @@ mod tests {
 
     #[test]
     fn character_style_plus_captures_selection_for_reuse() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "alpha beta"})).unwrap();
         app.run("text.select", json!({"story": frame["story"], "anchor": 0, "focus": 5})).unwrap();
@@ -570,7 +570,7 @@ mod tests {
         text_style_steps(&mut h, 3);
         let app = h.state_mut();
         let style = app.session.doc().unwrap().doc.styles.char_style("Character Style 1").unwrap();
-        assert_eq!(style.chars, designcraft_doc::CharAttrs { underline: Some(true), ..Default::default() });
+        assert_eq!(style.chars, designwaraq_doc::CharAttrs { underline: Some(true), ..Default::default() });
         assert_eq!(app.session.doc().unwrap().selection, selection);
         assert_eq!(app.session.doc().unwrap().history.undo.len(), undo_len + 1);
         app.run("text.select", json!({"story": frame["story"], "anchor": 6, "focus": 10})).unwrap();
@@ -580,7 +580,7 @@ mod tests {
 
     #[test]
     fn character_style_override_is_marked_and_cleared_from_the_row_menu() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "Italic text"})).unwrap();
         app.run("text.select", json!({"story": f["story"], "anchor": 0, "focus": 6})).unwrap();
@@ -619,7 +619,7 @@ mod tests {
 
     #[test]
     fn character_style_click_and_alt_click_apply_and_clear_overrides() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "Italic text"})).unwrap();
         app.run("text.select", json!({"story": f["story"], "anchor": 0, "focus": 6})).unwrap();
@@ -735,17 +735,17 @@ mod tests {
         h.state().session.doc().unwrap().history.undo.len()
     }
 
-    fn text_style_select(app: &mut DesignApp, story: designcraft_doc::StoryId, anchor: usize, focus: usize) {
+    fn text_style_select(app: &mut DesignApp, story: designwaraq_doc::StoryId, anchor: usize, focus: usize) {
         app.run("text.select", json!({"story": story.0, "anchor": anchor, "focus": focus})).unwrap();
     }
 
-    fn text_style_fixture(para: bool) -> (DesignApp, designcraft_doc::StoryId, designcraft_doc::StoryId) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+    fn text_style_fixture(para: bool) -> (DesignApp, designwaraq_doc::StoryId, designwaraq_doc::StoryId) {
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let source = app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "source\nunchanged"})).unwrap();
         let target = app.run("frame.create", json!({"rect": [36, 220, 300, 400], "content": "text", "text": "zero béta tail\nother"})).unwrap();
-        let source = designcraft_doc::StoryId(source["story"].as_u64().unwrap());
-        let target = designcraft_doc::StoryId(target["story"].as_u64().unwrap());
+        let source = designwaraq_doc::StoryId(source["story"].as_u64().unwrap());
+        let target = designwaraq_doc::StoryId(target["story"].as_u64().unwrap());
         text_style_select(&mut app, source, 0, 6);
         if para {
             app.run("type.char", json!({"size": 23, "tracking": 42, "underline": true})).unwrap();
@@ -802,7 +802,7 @@ mod tests {
             assert_eq!(style.para.space_after, Some(9.0));
         } else {
             let style = h.state().session.doc().unwrap().doc.styles.char_style(name).unwrap();
-            assert_eq!(style.chars, designcraft_doc::CharAttrs { tracking: Some(37.0), underline: Some(true), ..Default::default() });
+            assert_eq!(style.chars, designwaraq_doc::CharAttrs { tracking: Some(37.0), underline: Some(true), ..Default::default() });
         }
     }
 
@@ -811,8 +811,8 @@ mod tests {
         h: &mut Harness<'_, DesignApp>,
         para: bool,
         name: &str,
-        target: designcraft_doc::StoryId,
-        target_before: &designcraft_doc::Story,
+        target: designwaraq_doc::StoryId,
+        target_before: &designwaraq_doc::Story,
         target_attrs: &serde_json::Value,
     ) {
         let attrs = h.state_mut().run("type.selectionAttrs", json!({})).unwrap();
@@ -843,8 +843,8 @@ mod tests {
         h: &mut Harness<'_, DesignApp>,
         para: bool,
         name: &str,
-        target: designcraft_doc::StoryId,
-        target_before: &designcraft_doc::Story,
+        target: designwaraq_doc::StoryId,
+        target_before: &designwaraq_doc::Story,
         before: usize,
     ) {
         h.state_mut().run("edit.undo", json!({})).unwrap();
@@ -873,7 +873,7 @@ mod tests {
     #[test]
     fn sdk_text_style_create_no_selection_unique_names_keyboard_and_no_replay() {
         for para in [true, false] {
-            let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+            let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
             app.run("file.new", json!({})).unwrap();
             let mut h = text_style_harness(app, para, true);
             let before = text_style_undo_len(&h);
@@ -917,10 +917,10 @@ mod tests {
             );
             let styles = &h.state().session.doc().unwrap().doc.styles;
             if para {
-                assert_eq!(styles.para(name).unwrap().chars, designcraft_doc::CharAttrs::default());
+                assert_eq!(styles.para(name).unwrap().chars, designwaraq_doc::CharAttrs::default());
                 assert!(styles.para(&format!("{name} 2")).is_some());
             } else {
-                assert_eq!(styles.char_style(name).unwrap().chars, designcraft_doc::CharAttrs::default());
+                assert_eq!(styles.char_style(name).unwrap().chars, designwaraq_doc::CharAttrs::default());
                 assert!(styles.char_style(&format!("{name} 2")).is_some());
             }
             let commands = text_style_commands(&h);
@@ -962,7 +962,7 @@ mod tests {
     fn sdk_text_style_create_compact_localized_disabled() {
         for para in [true, false] {
             for enabled in [true, false] {
-                let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+                let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
                 app.run("file.new", json!({})).unwrap();
                 app.ui.language = "ja".into();
                 let mut h = text_style_harness(app, para, enabled);
@@ -986,7 +986,7 @@ mod tests {
     #[test]
     fn sdk_text_style_create_document_identity_rejects_old_pointer_release() {
         for para in [true, false] {
-            let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+            let mut app = DesignApp::new(designwaraq_engine::Session::new(), Default::default());
             app.run("file.new", json!({})).unwrap();
             app.run("file.new", json!({})).unwrap();
             app.run("file.activate", json!({"index": 0})).unwrap();

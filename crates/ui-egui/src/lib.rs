@@ -1,4 +1,4 @@
-//! DesignCraft's egui frontend: an InDesign-style UI over `designcraft-engine`.
+//! DesignWaraq's egui frontend: an InDesign-style UI over `designwaraq-engine`.
 //!
 //! The UI is thin: every action goes through [`DesignApp::run`], which dispatches UI commands
 //! (view/window) here and everything else to the engine. Menus, shortcuts, the ⌘K palette and
@@ -6,16 +6,16 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
-/// DesignCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// DesignWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.designcraft.png")),
+pub const UPDATE_APP: waraq_update::app::App = waraq_update::app::App {
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.designwaraq.png")),
     accent: Some([0x7b, 0xb5, 0x1c]),
     name: "DesignWaraq",
     repo: "waraq-apps/designwaraq",
     developer: "Waraq",
-    ..craft_update::suite::DESIGNCRAFT
+    ..waraq_update::suite::DESIGNWARAQ
 };
 
 pub mod about;
@@ -62,8 +62,8 @@ pub mod widgets;
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender};
 
-use designcraft_engine::{Session, SnapView, UiRequest, ViewInfo};
-use designcraft_geom::{Point, Unit};
+use designwaraq_engine::{Session, SnapView, UiRequest, ViewInfo};
+use designwaraq_geom::{Point, Unit};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -165,14 +165,14 @@ struct ShotRequest {
     epoch: u64,
     geometry: ScreenshotGeometry,
     reserved_bytes: usize,
-    slot: Option<craft_ui::runtime::windows::ScreenshotSlot>,
+    slot: Option<waraq_ui::runtime::windows::ScreenshotSlot>,
 }
 
 /// A save that waits for the checks of document `uid`'s linked files ([`DesignApp::waiting_save`]).
 pub(crate) struct WaitingSave {
     pub(crate) uid: u64,
     /// The folders in force when the save was asked for (an agent's): it runs inside them later.
-    pub(crate) roots: Option<std::sync::Arc<designcraft_engine::file_access::AutomationRoots>>,
+    pub(crate) roots: Option<std::sync::Arc<designwaraq_engine::file_access::AutomationRoots>>,
     pub(crate) save: Box<dyn FnOnce(&mut DesignApp) -> Result<Value, String>>,
 }
 
@@ -218,7 +218,7 @@ pub struct DesignApp {
     pub focus_pane: u8,
     pub other_pane: Option<(CanvasCache, Option<egui::Rect>)>,
     /// Power Zoom in progress: the zoom to return to and the canvas point it will centre on.
-    pub power_zoom: Option<(f64, designcraft_geom::Point)>,
+    pub power_zoom: Option<(f64, designwaraq_geom::Point)>,
     /// The persisted colour settings have been applied this session.
     pub color_applied: bool,
     pub perf: Perf,
@@ -241,7 +241,7 @@ pub struct DesignApp {
     agents: Option<agents::Agents>,
     /// The folders of the agent whose queued input is still being applied: what that input runs is
     /// the agent's, and stays inside them ([`DesignApp::logic`], [`DesignApp::ui`]).
-    agent_input_roots: Option<std::sync::Arc<designcraft_engine::file_access::AutomationRoots>>,
+    agent_input_roots: Option<std::sync::Arc<designwaraq_engine::file_access::AutomationRoots>>,
     pending_shots: Vec<ShotRequest>,
     queued_shots: Vec<(u64, f64, u32)>,
     shot_token: u64,
@@ -297,12 +297,12 @@ pub struct DesignApp {
     /// shortcut handler leaves that key to the bar and runs the command's other bindings itself.
     pub native_shortcuts: std::collections::HashMap<String, String>,
     /// Every command's shortcuts, with the user's changes (`ui.shortcuts`) applied.
-    pub keymap: craft_keymap::Keymap,
+    pub keymap: waraq_keymap::Keymap,
     pub(crate) key_dispatcher: key_dispatch::Dispatcher,
     /// The open Keyboard Shortcuts dialog.
     pub(crate) shortcut_dialog: Option<Box<shortcuts_dialog::Host>>,
     /// Answers the user gave in an import review (item → command, or none for "No equivalent"), for later imports.
-    pub(crate) shortcut_answers: std::collections::BTreeMap<String, Option<craft_keymap::CommandRef>>,
+    pub(crate) shortcut_answers: std::collections::BTreeMap<String, Option<waraq_keymap::CommandRef>>,
     /// The key codes the user answered in an import review (`key:N` / `mods:N` → chord text, or none), for later imports.
     pub(crate) shortcut_codes: std::collections::BTreeMap<String, Option<String>>,
     last_time: f64,
@@ -442,7 +442,7 @@ pub(crate) mod test_window {
         ready: bool,
     }
 
-    /// A context with the craft UI runtime installed, as the shipping window's is: the whole UI is the framework's.
+    /// A context with the waraq UI runtime installed, as the shipping window's is: the whole UI is the framework's.
     pub fn context() -> egui::Context {
         let ctx = egui::Context::default();
         // Floating panels stay in the test window, where the accessibility tree and the pointer reach them, as they do
@@ -452,9 +452,9 @@ pub(crate) mod test_window {
         crate::cursors::install(&ctx);
         // The framework's services get a frame to route keys and focus in, as `DesignApp::raw_input_hook` gives them
         // each frame in the shipping window; a test that calls the hook replaces it each frame.
-        craft_ui_widgets::runtime::frame::set_input(
+        waraq_ui_widgets::runtime::frame::set_input(
             &ctx,
-            craft_ui_widgets::runtime::frame::FrameInput::new(craft_ui_widgets::runtime::env::RootEnv::new()),
+            waraq_ui_widgets::runtime::frame::FrameInput::new(waraq_ui_widgets::runtime::env::RootEnv::new()),
         );
         // From then on each frame is set from the app's own state, as `DesignApp::raw_input_hook` does in the shipping window
         // (its command catalog, host and root values): the window's frame leaves them in the slot for the next frame's input hook.
@@ -465,7 +465,7 @@ pub(crate) mod test_window {
     }
 
     /// What the window's last frame left for the next frame's input hook.
-    type FrameSlot = std::sync::Arc<std::sync::Mutex<Option<craft_ui_widgets::runtime::frame::FrameInput>>>;
+    type FrameSlot = std::sync::Arc<std::sync::Mutex<Option<waraq_ui_widgets::runtime::frame::FrameInput>>>;
 
     fn frame_slot_id() -> egui::Id {
         egui::Id::unique("test_window_frame_input")
@@ -482,8 +482,8 @@ pub(crate) mod test_window {
         fn input_hook(&mut self, ctx: &egui::Context, _: &mut egui::RawInput) {
             let input = self.0.lock().ok().and_then(|slot| slot.clone());
             if let Some(input) = input {
-                let _fired = craft_ui_widgets::runtime::frame::take_output(ctx);
-                craft_ui_widgets::runtime::frame::set_input(ctx, input);
+                let _fired = waraq_ui_widgets::runtime::frame::take_output(ctx);
+                waraq_ui_widgets::runtime::frame::set_input(ctx, input);
             }
         }
     }
@@ -558,16 +558,16 @@ pub(crate) mod test_window {
 
     /// Ensure a Hebrew face is available for the interface's glyph assertions.
     ///
-    /// Canonical craft-fonts builds bundle the face. Optional-input builds can pass
-    /// `DESIGNCRAFT_TEST_HEBREW_FONT=/abs/path/NotoSansHebrew.ttf` (the pinned OFL fixture)
+    /// Canonical waraq-fonts builds bundle the face. Optional-input builds can pass
+    /// `DESIGNWARAQ_TEST_HEBREW_FONT=/abs/path/NotoSansHebrew.ttf` (the pinned OFL fixture)
     /// and otherwise skip their Hebrew-only assertions explicitly.
     pub fn install_test_hebrew_face() -> bool {
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         if db.has_family("Noto Sans Hebrew") {
             return true;
         }
-        let Ok(path) = std::env::var("DESIGNCRAFT_TEST_HEBREW_FONT") else { return false };
-        designcraft_engine::io::read(path).is_ok_and(|bytes| db.add_font(bytes) > 0)
+        let Ok(path) = std::env::var("DESIGNWARAQ_TEST_HEBREW_FONT") else { return false };
+        designwaraq_engine::io::read(path).is_ok_and(|bytes| db.add_font(bytes) > 0)
     }
 
     /// The outer rect of a side or top panel, from egui's memory.

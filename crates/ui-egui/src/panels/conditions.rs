@@ -27,16 +27,16 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 /// App-owned mapping only: the framework supplies input and focus; the engine still owns eligibility,
 /// text-range interpretation, refusals and Undo. Condition names are identities, never row indices.
 fn show_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::buttons::Button;
-    use craft_ui_widgets::choice::Checkbox;
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Picture, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::list::ThumbAspect;
-    use craft_ui_widgets::menu::{Menu, MenuItem};
-    use craft_ui_widgets::primitives::HAlign;
-    use craft_ui_widgets::style::TypeRole;
-    use craft_ui_widgets::text::TextField;
+    use waraq_ui_widgets::buttons::Button;
+    use waraq_ui_widgets::choice::Checkbox;
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Picture, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::list::ThumbAspect;
+    use waraq_ui_widgets::menu::{Menu, MenuItem};
+    use waraq_ui_widgets::primitives::HAlign;
+    use waraq_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::text::TextField;
 
     let t = Tokens::get(ui.ctx());
     let Some(st) = app.session.active() else { return };
@@ -145,7 +145,7 @@ fn show_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use designcraft_doc::StoryId;
+    use designwaraq_doc::StoryId;
     use egui::vec2;
     use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
     use egui_kittest::{
@@ -157,7 +157,7 @@ mod tests {
     const REMOVE: &str = "Remove Conditions from Selection";
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app
     }

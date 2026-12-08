@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 /// A document of `pages` pages with its canvas laid out, in English.
 pub(crate) fn app(pages: u64, facing: bool) -> DesignApp {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".to_owned();
     app.run("file.new", json!({"pages": pages, "facingPages": facing})).unwrap();
     app.canvas_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 900.0)));

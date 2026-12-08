@@ -20,7 +20,7 @@ pub fn fit(app: &mut DesignApp, rect: Rect, what: &str) {
     }
     if what == "selection" {
         // Fit Selection in Window: the selected objects (on their spread's slot).
-        let sel: Vec<designcraft_geom::Rect> = st
+        let sel: Vec<designwaraq_geom::Rect> = st
             .selection
             .items
             .iter()
@@ -159,7 +159,7 @@ pub struct PageBox {
     pub current: usize,
     /// How many of `names` are pages; the parents follow.
     pub pages: usize,
-    parents: Vec<designcraft_doc::SpreadId>,
+    parents: Vec<designwaraq_doc::SpreadId>,
 }
 
 impl PageBox {
@@ -248,10 +248,10 @@ pub(crate) fn follow_caret(app: &mut DesignApp, ctx: &egui::Context, rect: Rect)
     let Some(st) = app.session.active() else { return };
     // Where the caret is, not the whole selection: Select All moves only the anchor, and the caret
     // that did not move keeps the view where it is.
-    let caret = st.selection.text.map(|t| designcraft_doc::TextSel { anchor: t.focus, ..t });
+    let caret = st.selection.text.map(|t| designwaraq_doc::TextSel { anchor: t.focus, ..t });
     let now = (st.uid, st.editing_parents, caret);
     let key = egui::Id::unique("canvas-caret-seen").with(app.pane);
-    let seen = ctx.data(|d| d.get_temp::<(u64, bool, Option<designcraft_doc::TextSel>)>(key));
+    let seen = ctx.data(|d| d.get_temp::<(u64, bool, Option<designwaraq_doc::TextSel>)>(key));
     if seen == Some(now) {
         return;
     }
@@ -289,13 +289,13 @@ pub(crate) fn follow_caret(app: &mut DesignApp, ctx: &egui::Context, rect: Rect)
 }
 
 /// The document's pages by id, in page order.
-fn page_ids(doc: &Document) -> Vec<designcraft_doc::ids::PageId> {
+fn page_ids(doc: &Document) -> Vec<designwaraq_doc::ids::PageId> {
     doc.spreads.iter().flat_map(|s| s.pages.iter().map(|p| p.id)).collect()
 }
 
 /// The page in view and the view centre's offset from that page's centre. Parent pages have none,
 /// nor has a view still waiting to be fitted (leaving parent pages for a document page).
-pub(crate) fn page_in_view(app: &DesignApp) -> Option<(designcraft_doc::ids::PageId, DVec2)> {
+pub(crate) fn page_in_view(app: &DesignApp) -> Option<(designwaraq_doc::ids::PageId, DVec2)> {
     let st = app.session.active().filter(|st| !st.editing_parents)?;
     let (v, r) = (app.view().filter(|v| v.fitted)?, app.canvas_rect?);
     let abs = current_page(app)?;

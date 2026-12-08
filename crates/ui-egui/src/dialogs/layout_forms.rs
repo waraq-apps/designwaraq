@@ -2,14 +2,14 @@
 //! the native bodies (`margins_and_columns_dialog`, `create_guides_dialog`) edit, and the live preview is the same
 //! `layout_dialog_preview`: Preview shows the change on the page without an undo step and OK makes it once.
 
-use craft_ui_panels::sections::GroupBox;
-use craft_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
-use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft_ui_widgets::display::{Shade, Text};
-use craft_ui_widgets::form::{Field, FieldGroup};
-use craft_ui_widgets::layout_components::{Row, Stack};
-use craft_ui_widgets::pickers::Select;
-use craft_ui_widgets::text::{TextField, link_toggle};
+use waraq_ui_panels::sections::GroupBox;
+use waraq_ui_widgets::choice::{Checkbox, Radio, RadioGroup};
+use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq_ui_widgets::display::{Shade, Text};
+use waraq_ui_widgets::form::{Field, FieldGroup};
+use waraq_ui_widgets::layout_components::{Row, Stack};
+use waraq_ui_widgets::pickers::Select;
+use waraq_ui_widgets::text::{TextField, link_toggle};
 use egui::Ui;
 use serde_json::{Value, json};
 

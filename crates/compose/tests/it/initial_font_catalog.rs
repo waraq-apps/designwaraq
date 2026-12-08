@@ -1,25 +1,25 @@
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, ParaFormat, SpreadRef};
-use designcraft_fonts::{FALLBACK_FAMILY, FontDb, FontSource};
-use designcraft_geom::Rect;
+use designwaraq_compose::Cache;
+use designwaraq_doc::build::NewDocument;
+use designwaraq_doc::{Document, ParaFormat, SpreadRef};
+use designwaraq_fonts::{FALLBACK_FAMILY, FontDb, FontSource};
+use designwaraq_geom::Rect;
 
 /// This integration binary owns a fresh global database; other font tests cannot complete
 /// its initial scan first. All font bytes are synthesized from the bundled OFL test font.
 #[test]
 fn cached_composition_retries_the_style_after_initial_catalog_publication() {
     let db = FontDb::global();
-    let dir = std::env::temp_dir().join(format!("designcraft-initial-compose-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("designwaraq-initial-compose-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let bytes = designcraft_fonts::testing::font_with_names(
+    let bytes = designwaraq_fonts::testing::font_with_names(
         &[(1, FALLBACK_FAMILY), (2, "Catalog Only"), (16, FALLBACK_FAMILY), (17, "Catalog Only")],
         &['X'],
     )
     .unwrap();
-    let bytes = designcraft_fonts::testing::with_empty_glyph(bytes, 'X').unwrap();
+    let bytes = designwaraq_fonts::testing::with_empty_glyph(bytes, 'X').unwrap();
     std::fs::write(dir.join("Later.ttf"), &bytes).unwrap();
     let mut doc = Document::new(&NewDocument::default());
     let layer = doc.default_layer();

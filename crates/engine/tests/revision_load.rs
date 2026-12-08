@@ -1,6 +1,6 @@
 //! Cold-load compatibility for extreme story revisions and linked-story freshness.
-use designcraft_doc::StoryId;
-use designcraft_engine::Session;
+use designwaraq_doc::StoryId;
+use designwaraq_engine::Session;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -35,7 +35,7 @@ fn revision_load_setup() -> Session {
 
 fn revision_load_reopen(s: &mut Session, legacy_json: bool) -> Session {
     let encoded = if legacy_json {
-        designcraft_engine::cmd::base64_encode(&serde_json::to_vec(s.doc().unwrap().doc.as_ref()).unwrap())
+        designwaraq_engine::cmd::base64_encode(&serde_json::to_vec(s.doc().unwrap().doc.as_ref()).unwrap())
     } else {
         s.execute("file.serialize", &json!({})).unwrap()["base64"].as_str().unwrap().to_string()
     };

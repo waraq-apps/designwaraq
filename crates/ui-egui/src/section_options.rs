@@ -2,7 +2,7 @@
 //! numbering of the section that starts at the current page, then the document's chapter
 //! numbering. OK applies `layout.section` and `layout.chapterNumbering`.
 
-use designcraft_doc::{ChapterSource, NumberStyle};
+use designwaraq_doc::{ChapterSource, NumberStyle};
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -28,7 +28,7 @@ const STYLES: [(NumberStyle, &str); 8] = [
 
 /// Open the dialog for the section at the page in view.
 pub(crate) fn open(app: &mut DesignApp) {
-    let Ok(chapter) = designcraft_engine::cmd::chapter_numbering(&app.session) else { return };
+    let Ok(chapter) = designwaraq_engine::cmd::chapter_numbering(&app.session) else { return };
     let current = crate::canvas::current_page(app).unwrap_or(0);
     let Some(st) = app.session.active() else { return };
     let doc = &st.doc;
@@ -84,9 +84,9 @@ pub(crate) fn confirm(app: &mut DesignApp, d: &Dialog) -> Result<Value, String> 
 
 /// A text field over the draft text of `key`, `chars` characters wide (the old window's narrow fields: a prefix, a marker).
 fn text(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str, chars: u16) -> bool {
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
     let mut s = d.s(key);
-    let out = craft_ui_widgets::text::TextField::new(label.to_owned(), Bind::given(s.clone()))
+    let out = waraq_ui_widgets::text::TextField::new(label.to_owned(), Bind::given(s.clone()))
         .width_chars(chars)
         .id_salt(("section_text", key))
         .limit(None::<usize>)
@@ -110,15 +110,15 @@ struct NumberDraft<M> {
 #[derive(Clone)]
 struct NumberDraftCodec<M>(M);
 
-impl<M: craft_behavior::Value> craft_behavior::Codec for NumberDraftCodec<M> {
+impl<M: waraq_behavior::Value> waraq_behavior::Codec for NumberDraftCodec<M> {
     type Value = NumberDraft<M>;
     const DRAFTS_ARE_VALUES: bool = true;
 
     fn format(&self, value: &Self::Value) -> String {
-        craft_behavior::Codec::format(&craft_behavior::PlainText, &value.text)
+        waraq_behavior::Codec::format(&waraq_behavior::PlainText, &value.text)
     }
 
-    fn parse(&self, text: &str, start: &Self::Value) -> Result<Self::Value, craft_behavior::NotAValue> {
+    fn parse(&self, text: &str, start: &Self::Value) -> Result<Self::Value, waraq_behavior::NotAValue> {
         // Focus and an unchanged blur are not a numbering choice. The SDK may parse
         // the initial text before any edit; keep that transaction's original mode.
         let mode = if text == start.text { start.mode.clone() } else { self.0.clone() };
@@ -126,20 +126,20 @@ impl<M: craft_behavior::Value> craft_behavior::Codec for NumberDraftCodec<M> {
     }
 
     fn applies_as_typed(&self, text: &str) -> bool {
-        craft_behavior::Codec::applies_as_typed(&craft_behavior::PlainText, text)
+        waraq_behavior::Codec::applies_as_typed(&waraq_behavior::PlainText, text)
     }
 
-    fn caret_on_focus(&self, text: &str) -> craft_behavior::Caret {
-        craft_behavior::Codec::caret_on_focus(&craft_behavior::PlainText, text)
+    fn caret_on_focus(&self, text: &str) -> waraq_behavior::Caret {
+        waraq_behavior::Codec::caret_on_focus(&waraq_behavior::PlainText, text)
     }
 
     fn sample(&self, value: &Self::Value) -> std::borrow::Cow<'_, str> {
-        craft_behavior::Codec::sample(&craft_behavior::PlainText, &value.text)
+        waraq_behavior::Codec::sample(&waraq_behavior::PlainText, &value.text)
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn number_draft<M: craft_behavior::Value + serde::Serialize>(
+fn number_draft<M: waraq_behavior::Value + serde::Serialize>(
     ui: &mut Ui,
     d: &mut Dialog,
     key: &str,
@@ -149,12 +149,12 @@ fn number_draft<M: craft_behavior::Value + serde::Serialize>(
     explicit: M,
     chars: u16,
 ) {
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
     // Number and choice belong to the same gesture: Cancel must restore both,
     // even after a previous Update already selected explicit numbering.
     let mut draft = NumberDraft { text: d.s(key), mode };
     let before = draft.clone();
-    let out = craft_ui_widgets::text::TextField::with_codec(label.to_owned(), Bind::given(draft.clone()), NumberDraftCodec(explicit))
+    let out = waraq_ui_widgets::text::TextField::with_codec(label.to_owned(), Bind::given(draft.clone()), NumberDraftCodec(explicit))
         .width_chars(chars)
         .id_salt(("section_text", key))
         .limit(None::<usize>)
@@ -183,10 +183,10 @@ fn number_text(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str) {
 }
 
 fn style_menu(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str) {
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
     let current: NumberStyle = d.fields.get(key).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
     let entries: Vec<_> = STYLES.into_iter().map(|(style, name)| Entry::new(style, name)).collect();
-    let out = craft_ui_widgets::pickers::Select::new(label.to_owned(), Bind::given(current), &entries)
+    let out = waraq_ui_widgets::pickers::Select::new(label.to_owned(), Bind::given(current), &entries)
         .keeps_name(true)
         .id_salt(("section_style", key))
         .show(ui);
@@ -200,9 +200,9 @@ fn style_menu(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str) {
 }
 
 fn checkbox(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str) {
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
     let mut on = d.b(key);
-    let out = craft_ui_widgets::choice::Checkbox::new(Bind::given(on)).label(label.to_owned()).id_salt(("section_check", key)).show(ui);
+    let out = waraq_ui_widgets::choice::Checkbox::new(Bind::given(on)).label(label.to_owned()).id_salt(("section_check", key)).show(ui);
     for event in out.events {
         event.apply(&mut on);
     }
@@ -223,12 +223,12 @@ pub(crate) fn show_framework(app: &mut DesignApp, ctx: &egui::Context) {
     settle_framework(app, draft, shown.inner);
 }
 
-fn framework_dialog(app: &DesignApp, ui: &mut Ui, draft: &mut Dialog) -> craft_ui_panels::dialog::DialogOutput {
-    use craft_ui_panels::dialog::Dialog as FrameworkDialog;
-    use craft_ui_panels::sections::{DialogRole, FooterButton};
-    use craft_ui_widgets::contract::{Bind, Props as _, ShowContainer as _};
-    use craft_ui_widgets::runtime::focus::Initial;
-    use craft_ui_widgets::runtime::overlay::Backdrop;
+fn framework_dialog(app: &DesignApp, ui: &mut Ui, draft: &mut Dialog) -> waraq_ui_panels::dialog::DialogOutput {
+    use waraq_ui_panels::dialog::Dialog as FrameworkDialog;
+    use waraq_ui_panels::sections::{DialogRole, FooterButton};
+    use waraq_ui_widgets::contract::{Bind, Props as _, ShowContainer as _};
+    use waraq_ui_widgets::runtime::focus::Initial;
+    use waraq_ui_widgets::runtime::overlay::Backdrop;
 
     let mut opened = true;
     let lang = app.ui.language.as_str();
@@ -245,7 +245,7 @@ fn framework_dialog(app: &DesignApp, ui: &mut Ui, draft: &mut Dialog) -> craft_u
         .enabled(ui.is_enabled())
         .backdrop(Backdrop::None)
         .closable(false)
-        .button_place(craft_ui_panels::dialog::ButtonPlace::Side)
+        .button_place(waraq_ui_panels::dialog::ButtonPlace::Side)
         .outer_gesture(false)
         .close_on_enter(true)
         .buttons([
@@ -258,7 +258,7 @@ fn framework_dialog(app: &DesignApp, ui: &mut Ui, draft: &mut Dialog) -> craft_u
         .output
 }
 
-fn settle_framework(app: &mut DesignApp, draft: Dialog, out: craft_ui_panels::dialog::DialogOutput) {
+fn settle_framework(app: &mut DesignApp, draft: Dialog, out: waraq_ui_panels::dialog::DialogOutput) {
     app.ui.dialog = Some(draft);
     if out.picked == Some(0) {
         let _ = crate::dialogs::confirm(app);
@@ -268,12 +268,12 @@ fn settle_framework(app: &mut DesignApp, draft: Dialog, out: craft_ui_panels::di
 }
 
 fn framework_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
-    use craft_ui_widgets::choice::{Radio, RadioGroup};
-    use craft_ui_widgets::contract::{Bind, Gap, Pad, Props as _, Show as _, ShowContainer as _};
-    use craft_ui_widgets::display::Text;
-    use craft_ui_widgets::form::{Field, FieldGroup};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::style::{SurfaceKind, TypeRole};
+    use waraq_ui_widgets::choice::{Radio, RadioGroup};
+    use waraq_ui_widgets::contract::{Bind, Gap, Pad, Props as _, Show as _, ShowContainer as _};
+    use waraq_ui_widgets::display::Text;
+    use waraq_ui_widgets::form::{Field, FieldGroup};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::style::{SurfaceKind, TypeRole};
 
     let lang = app.ui.language.as_str();
     let tr = |s: &'static str| crate::i18n::tr(lang, s);
@@ -370,7 +370,7 @@ fn framework_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
 mod tests {
     use super::*;
 
-    use craft_ui_widgets::runtime::inspect::{Recorded, record};
+    use waraq_ui_widgets::runtime::inspect::{Recorded, record};
     use egui::accesskit::Role;
     use egui::{Event, Key, Modifiers, PointerButton, vec2};
     use egui_kittest::Harness;
@@ -378,19 +378,19 @@ mod tests {
     use std::sync::Arc;
 
     type Window = (DesignApp, Option<Arc<Recorded>>, bool, bool, bool);
-    type HistoryState = Vec<(String, Arc<designcraft_doc::Document>, designcraft_doc::Selection)>;
+    type HistoryState = Vec<(String, Arc<designwaraq_doc::Document>, designwaraq_doc::Selection)>;
     #[derive(Clone)]
     struct Effects {
         revision: u64,
         undo: usize,
         redo: usize,
-        document: Arc<designcraft_doc::Document>,
-        saved: Arc<designcraft_doc::Document>,
+        document: Arc<designwaraq_doc::Document>,
+        saved: Arc<designwaraq_doc::Document>,
         journal: Vec<(String, Value)>,
         undo_entries: HistoryState,
         redo_entries: HistoryState,
         history_limit: usize,
-        selection: designcraft_doc::Selection,
+        selection: designwaraq_doc::Selection,
         uid: u64,
         epoch: u64,
         saved_revision: u64,
@@ -398,7 +398,7 @@ mod tests {
     }
     fn app_effects(app: &DesignApp) -> Effects {
         let st = app.session.active().unwrap();
-        let history = |entries: &[designcraft_engine::HistoryEntry]| -> HistoryState {
+        let history = |entries: &[designwaraq_engine::HistoryEntry]| -> HistoryState {
             entries.iter().map(|entry| (entry.label.clone(), entry.doc.clone(), entry.selection.clone())).collect()
         };
         Effects {
@@ -445,7 +445,7 @@ mod tests {
         assert_eq!(app.session.documents().len(), 1);
         assert!(app.session.book.is_none());
         assert!(app.session.active().unwrap().doc.settings.primary_story.is_none());
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         session.prefs = app.session.prefs.clone();
         session.cache = app.session.cache.clone();
         session.add_document(app.session.active().unwrap().clone());
@@ -593,7 +593,7 @@ mod tests {
 
     /// A four-page document with Numbering & Section Options open (on page 1).
     fn open_app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 4})).unwrap();
         crate::menus::activate(&mut app, "layout.section", &Value::Null);
         app
@@ -668,7 +668,7 @@ mod tests {
 
     #[test]
     fn framework_number_drafts_choose_explicit_modes_before_blur_and_apply_atomically() {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({"pages": 4})).unwrap();
         crate::menus::activate(&mut app, "layout.section", &Value::Null);
@@ -736,7 +736,7 @@ mod tests {
             .filter(|e| e.facts.as_ref().is_some_and(|f| f.role == "Dialog" && f.name.as_deref() == Some("Numbering & Section Options")))
             .collect();
         assert_eq!(dialogs.len(), 1, "the real SDK986 Dialog");
-        assert!(craft_ui_widgets::runtime::overlay::any_open(&h.ctx, craft_ui_widgets::runtime::overlay::OpenFilter::Modal));
+        assert!(waraq_ui_widgets::runtime::overlay::any_open(&h.ctx, waraq_ui_widgets::runtime::overlay::OpenFilter::Modal));
         let initial = effects(&h);
         let initial_fields = h.state().0.ui.dialog.as_ref().unwrap().fields.clone();
         idle_and_inert_passes_keep_the_draft(&mut h, &initial, initial_fields);
@@ -797,7 +797,7 @@ mod tests {
     fn focus_and_page_cancel_keep_the_draft(
         h: &mut Harness<'_, Window>,
         source: ChapterSource,
-    ) -> (Effects, Arc<designcraft_doc::Document>, usize, Dialog) {
+    ) -> (Effects, Arc<designwaraq_doc::Document>, usize, Dialog) {
         let app = &mut h.state_mut().0;
         app.run("layout.chapterNumbering", json!({"source": source})).unwrap();
         open(app);
@@ -826,7 +826,7 @@ mod tests {
         assert_quiet(h, &quiet);
         type_draft(h, "Start Page Numbering at:", "9");
         assert!(!h.state().0.ui.dialog.as_ref().unwrap().b("automatic"), "Update selects explicit page numbering");
-        // craft's dialogs, like InDesign's, cancel on one Escape: the typed draft and the mode it chose go with it.
+        // waraq's dialogs, like InDesign's, cancel on one Escape: the typed draft and the mode it chose go with it.
         for pressed in [true, false] {
             event(h, Event::Key { key: Key::Escape, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE });
         }
@@ -846,7 +846,7 @@ mod tests {
         h: &mut Harness<'_, Window>,
         source: ChapterSource,
         quiet: &Effects,
-        unchanged: &Arc<designcraft_doc::Document>,
+        unchanged: &Arc<designwaraq_doc::Document>,
         history: usize,
         opening: &Dialog,
     ) {
@@ -890,7 +890,7 @@ mod tests {
     /// Redo take both numbering choices back and forward. The state after the redo, and the Undo length.
     fn atomic_edits_accept_undo_and_redo(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<designwaraq_doc::Document>,
     ) -> (Effects, DesignApp, Effects, usize) {
         let app = &mut h.state_mut().0;
         app.run("layout.chapterNumbering", json!({"source": ChapterSource::Automatic})).unwrap();
@@ -932,7 +932,7 @@ mod tests {
             step(h);
         }
         assert!(!style_popup(h));
-        assert!(craft_ui_widgets::runtime::overlay::any_open(&h.ctx, craft_ui_widgets::runtime::overlay::OpenFilter::Modal));
+        assert!(waraq_ui_widgets::runtime::overlay::any_open(&h.ctx, waraq_ui_widgets::runtime::overlay::OpenFilter::Modal));
         assert_eq!(h.state().0.ui.dialog.as_ref().unwrap().fields, atomic_opening.fields);
         assert_quiet(h, prior);
         type_draft(h, "Start Page Numbering at:", "0");
@@ -953,7 +953,7 @@ mod tests {
     /// drafts. The draft an accepted OK would send.
     fn refused_drafts_keep_the_modal(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<designwaraq_doc::Document>,
         prior: &Effects,
         atomic_opening: &Dialog,
         invalid_page: &Dialog,
@@ -966,7 +966,7 @@ mod tests {
         click_control(h, egui::accesskit::Role::Button, "OK");
         assert!(h.state().0.ui.dialog.is_some(), "the real SDK Accept must retain the modal after validation refusal");
         assert!(
-            craft_ui_widgets::runtime::overlay::any_open(&h.ctx, craft_ui_widgets::runtime::overlay::OpenFilter::Modal),
+            waraq_ui_widgets::runtime::overlay::any_open(&h.ctx, waraq_ui_widgets::runtime::overlay::OpenFilter::Modal),
             "refusal keeps the SDK modal, not a close/reopen shim"
         );
         assert_quiet(h, prior);
@@ -996,7 +996,7 @@ mod tests {
         assert_eq!(refused_native.ui.dialog.as_ref().unwrap().fields, invalid_chapter.fields);
         click_control(h, egui::accesskit::Role::Button, "OK");
         assert!(h.state().0.ui.dialog.is_some());
-        assert!(craft_ui_widgets::runtime::overlay::any_open(&h.ctx, craft_ui_widgets::runtime::overlay::OpenFilter::Modal));
+        assert!(waraq_ui_widgets::runtime::overlay::any_open(&h.ctx, waraq_ui_widgets::runtime::overlay::OpenFilter::Modal));
         assert_eq!(h.state().0.ui.dialog.as_ref().unwrap().fields, invalid_chapter.fields);
         assert_eq!(h.state().0.ui.status, chapter_error);
         assert_quiet(h, prior);
@@ -1016,7 +1016,7 @@ mod tests {
     /// The native expectation app and the state after the redo.
     fn accept_undo_and_redo(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<designwaraq_doc::Document>,
         prior: &Effects,
         history: usize,
         intended: &Dialog,
@@ -1073,7 +1073,7 @@ mod tests {
     /// populated redo entry exactly, through the real footer button and one Escape.
     fn cancels_keep_the_checkpoint(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<designwaraq_doc::Document>,
         prior: &Effects,
         native: &mut DesignApp,
         redone: &Effects,
@@ -1119,12 +1119,12 @@ mod tests {
             draft_with(&cancel_opening, json!({"chapterSource": "userDefined", "chapterStart": "9"})).fields
         );
         assert_quiet(h, &canceled);
-        // One Escape cancels the field's draft and the dialog with it (craft's dialog rule, as in InDesign).
+        // One Escape cancels the field's draft and the dialog with it (waraq's dialog rule, as in InDesign).
         for pressed in [true, false] {
             event(h, Event::Key { key: Key::Escape, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE });
         }
         assert!(h.state().0.ui.dialog.is_none(), "one Escape cancels the draft and the actual SDK dialog host");
-        assert!(!craft_ui_widgets::runtime::overlay::any_open(&h.ctx, craft_ui_widgets::runtime::overlay::OpenFilter::Modal));
+        assert!(!waraq_ui_widgets::runtime::overlay::any_open(&h.ctx, waraq_ui_widgets::runtime::overlay::OpenFilter::Modal));
         assert_eq!(h.state().0.session.active().unwrap().doc.as_ref(), before.as_ref(), "Cancel never edits either numbering part");
         assert_eq!(
             h.state().0.session.active().unwrap().doc.as_ref(),
@@ -1138,7 +1138,7 @@ mod tests {
     }
 
     fn section_app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({"pages": 4})).unwrap();
         open(&mut app);
@@ -1169,7 +1169,7 @@ mod tests {
         h.input_mut().max_texture_side = Some(8192);
         section_steps(&mut h, 3);
         let _ = h.get_by_role_and_label(Role::Dialog, "Numbering & Section Options");
-        assert!(craft_ui_widgets::runtime::overlay::any_open(&h.ctx, craft_ui_widgets::runtime::overlay::OpenFilter::Modal));
+        assert!(waraq_ui_widgets::runtime::overlay::any_open(&h.ctx, waraq_ui_widgets::runtime::overlay::OpenFilter::Modal));
         h
     }
 
@@ -1514,10 +1514,10 @@ mod tests {
         let opening_fields = section_dialog(&h).fields.clone();
         assert!(!opening_fields.is_empty());
         section_type(&mut h, "Section Marker:", "Draft to cancel");
-        // craft's dialogs, like InDesign's, cancel on one Escape: the field's typing goes with the dialog.
+        // waraq's dialogs, like InDesign's, cancel on one Escape: the field's typing goes with the dialog.
         section_key(&mut h, Key::Escape, Modifiers::NONE);
         assert!(h.state().ui.dialog.is_none(), "one real Escape over a field draft cancels the SDK modal");
-        assert!(!craft_ui_widgets::runtime::overlay::any_open(&h.ctx, craft_ui_widgets::runtime::overlay::OpenFilter::Modal));
+        assert!(!waraq_ui_widgets::runtime::overlay::any_open(&h.ctx, waraq_ui_widgets::runtime::overlay::OpenFilter::Modal));
         assert_eq!(h.state().session.doc().unwrap().doc, before);
         assert_eq!(numbering_undo(&h), undo);
         assert!(numbering_commands(&h).is_empty());

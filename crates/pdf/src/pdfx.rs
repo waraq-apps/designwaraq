@@ -5,14 +5,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use craft_pdf::syntax::content::UntypedIter;
-use craft_pdf::syntax::object::{Array, Dict, Name, Object, ObjectIdentifier, Stream};
-use craft_pdf::syntax::page::Resources;
-use craft_pdf::syntax::reader::ReaderExt;
+use waraq_pdf::syntax::content::UntypedIter;
+use waraq_pdf::syntax::object::{Array, Dict, Name, Object, ObjectIdentifier, Stream};
+use waraq_pdf::syntax::page::Resources;
+use waraq_pdf::syntax::reader::ReaderExt;
 
-use craft_pdf::write::WriteError;
-use craft_pdf::write::backend as krilla;
-use craft_pdf::write::print::{self, PrintColor};
+use waraq_pdf::write::WriteError;
+use waraq_pdf::write::backend as krilla;
+use waraq_pdf::write::print::{self, PrintColor};
 
 use crate::transitions::{find, int_after, object, rfind};
 
@@ -20,7 +20,7 @@ mod fonts;
 
 /// [`print_settings_and_profile`] without the ICC bytes, kept for tests.
 #[cfg(test)]
-pub(crate) fn print_settings_with(cms: &designcraft_color::cms::Cms, intent: bool) -> crate::Result<(krilla::SerializeSettings, Option<String>)> {
+pub(crate) fn print_settings_with(cms: &designwaraq_color::cms::Cms, intent: bool) -> crate::Result<(krilla::SerializeSettings, Option<String>)> {
     let (settings, _, warning) = print_settings_and_profile_with(cms, intent)?;
     Ok((settings, warning))
 }
@@ -31,17 +31,17 @@ pub(crate) fn print_settings_with(cms: &designcraft_color::cms::Cms, intent: boo
 /// the working space is also the `GTS_PDFX` output intent, with `/Trapped /False`. The third
 /// value is a warning when the working space's profile was replaced.
 pub(crate) fn print_settings_and_profile(intent: bool) -> crate::Result<(krilla::SerializeSettings, Vec<u8>, Option<String>)> {
-    print_settings_and_profile_with(&designcraft_color::cms::active(), intent)
+    print_settings_and_profile_with(&designwaraq_color::cms::active(), intent)
 }
 
 /// [`print_settings_and_profile`] for the working spaces of `cms`.
 pub(crate) fn print_settings_and_profile_with(
-    cms: &designcraft_color::cms::Cms,
+    cms: &designwaraq_color::cms::Cms,
     intent: bool,
 ) -> crate::Result<(krilla::SerializeSettings, Vec<u8>, Option<String>)> {
     let write = |color: PrintColor<'_>| if intent { print::settings(color) } else { print::cmyk_blending(color.profile) };
     let fogra39 = || {
-        let profile = craft_cms::builtin::COATED_FOGRA39_ICC;
+        let profile = waraq_cms::builtin::COATED_FOGRA39_ICC;
         Ok::<_, crate::PdfError>((write(PrintColor::fogra39(profile))?, profile.to_vec()))
     };
     let Ok(space) = cms.output_intent() else {
@@ -69,10 +69,10 @@ pub(crate) fn print_settings_and_profile_with(
 /// The CMYK profile [`print_settings_with`] writes as the output intent for `cms`: the working
 /// space's, else Coated FOGRA39 (also when `replaced`: its warning said the working space's
 /// profile couldn't be written).
-pub(crate) fn output_profile(cms: &designcraft_color::cms::Cms, replaced: bool) -> std::borrow::Cow<'static, [u8]> {
+pub(crate) fn output_profile(cms: &designwaraq_color::cms::Cms, replaced: bool) -> std::borrow::Cow<'static, [u8]> {
     match cms.output_intent() {
         Ok(space) if !replaced => space.icc,
-        _ => std::borrow::Cow::Borrowed(craft_cms::builtin::COATED_FOGRA39_ICC),
+        _ => std::borrow::Cow::Borrowed(waraq_cms::builtin::COATED_FOGRA39_ICC),
     }
 }
 
@@ -144,7 +144,7 @@ pub fn has_rgb_groups(pdf: &[u8]) -> bool {
 pub fn check_pdfx4(pdf: &[u8]) -> Vec<String> {
     let mut issues = Vec::new();
     let text = String::from_utf8_lossy(pdf);
-    let file = craft_pdf::syntax::Pdf::new(pdf.to_vec()).ok();
+    let file = waraq_pdf::syntax::Pdf::new(pdf.to_vec()).ok();
     if !pdf.starts_with(b"%PDF-1.") || pdf.get(7).is_none_or(|v| *v > b'6') {
         issues.push("the PDF version must be 1.6 or lower".into());
     }
@@ -205,8 +205,8 @@ pub fn check_pdfx4(pdf: &[u8]) -> Vec<String> {
 /// the TrimBox and ArtBox within the BleedBox (else the MediaBox), and within the CropBox, which
 /// is the visible page (the MediaBox when there is none). Each problem is named once, however
 /// many pages have it. The MediaBox and CropBox are the page's own or inherited ones.
-fn box_nesting(file: &craft_pdf::syntax::Pdf) -> Vec<String> {
-    use craft_pdf::syntax::object::Rect;
+fn box_nesting(file: &waraq_pdf::syntax::Pdf) -> Vec<String> {
+    use waraq_pdf::syntax::object::Rect;
     let mut found: Vec<String> = Vec::new();
     let mut add = |what: String| {
         if !found.contains(&what) {
@@ -256,15 +256,15 @@ fn box_nesting(file: &craft_pdf::syntax::Pdf) -> Vec<String> {
 
 /// Whether `key` in a page dictionary is a rectangle: an array of exactly four numbers (a
 /// reference to one will do). `Rect` alone reads the first four and ignores any more.
-fn is_rect(page: &craft_pdf::syntax::object::Dict<'_>, key: &[u8]) -> bool {
-    use craft_pdf::syntax::object::{Array, Rect};
+fn is_rect(page: &waraq_pdf::syntax::object::Dict<'_>, key: &[u8]) -> bool {
+    use waraq_pdf::syntax::object::{Array, Rect};
     page.get::<Array<'_>>(key).is_some_and(|a| a.raw_iter().count() == 4 && a.iter::<f64>().count() == 4) && page.get::<Rect>(key).is_some()
 }
 
 /// The document information's `GTS_PDFXVersion` (`PDF/X-4`, `PDF/X-1:2003`, …), read as an
 /// object; `None` when the file can't be read or doesn't name one.
 pub fn pdfx_version(pdf: &[u8]) -> Option<String> {
-    info_text(pdf, &craft_pdf::syntax::Pdf::new(pdf.to_vec()).ok()?, b"GTS_PDFXVersion")
+    info_text(pdf, &waraq_pdf::syntax::Pdf::new(pdf.to_vec()).ok()?, b"GTS_PDFXVersion")
 }
 
 /// The XMP namespaces the PDF/X-4 check reads, by URI, with the prefixes it names them by.
@@ -274,17 +274,17 @@ const XMP_NAMESPACES: &[(&str, &str)] =
 /// The catalog's XMP metadata packet as XML, its names in [`XMP_NAMESPACES`] given those
 /// prefixes whatever prefix the packet binds them to and wherever it declares them. Read
 /// strictly: a packet that isn't well-formed (an undefined entity included) names nothing.
-fn xmp_metadata(file: &craft_pdf::syntax::Pdf) -> Option<craft_xml::El> {
+fn xmp_metadata(file: &waraq_pdf::syntax::Pdf) -> Option<waraq_xml::El> {
     let xref = file.xref();
     let catalog = xref.get::<Dict<'_>>(xref.root_id())?;
     let data = catalog.get::<Stream<'_>>(b"Metadata")?.decoded().ok()?;
-    let names = craft_xml::Canonical::new(XMP_NAMESPACES);
-    craft_xml::Options::canonical(&names).strict().parse(&data).ok()
+    let names = waraq_xml::Canonical::new(XMP_NAMESPACES);
+    waraq_xml::Options::canonical(&names).strict().parse(&data).ok()
 }
 
 /// The value of the XMP property `name` (`prefix:local`, a prefix of [`XMP_NAMESPACES`]),
 /// trimmed: written as an element, or as an attribute (the shorthand on `rdf:Description`).
-fn xmp_property(xmp: &craft_xml::El, name: &str) -> Option<String> {
+fn xmp_property(xmp: &waraq_xml::El, name: &str) -> Option<String> {
     std::iter::once(xmp)
         .chain(xmp.descendants())
         .find_map(|el| if el.name == name { Some(el.text().trim().to_string()) } else { el.attr(name).map(|v| v.trim().to_string()) })
@@ -292,7 +292,7 @@ fn xmp_property(xmp: &craft_xml::El, name: &str) -> Option<String> {
 
 /// The catalog's `GTS_PDFX` output intents, read as objects (whitespace and object streams
 /// don't matter).
-pub(crate) fn pdfx_intents<'a>(file: &'a craft_pdf::syntax::Pdf) -> Vec<Dict<'a>> {
+pub(crate) fn pdfx_intents<'a>(file: &'a waraq_pdf::syntax::Pdf) -> Vec<Dict<'a>> {
     let xref = file.xref();
     let Some(catalog) = xref.get::<Dict<'_>>(xref.root_id()) else { return Vec::new() };
     let Some(intents) = catalog.get::<Array<'_>>(b"OutputIntents") else { return Vec::new() };
@@ -302,13 +302,13 @@ pub(crate) fn pdfx_intents<'a>(file: &'a craft_pdf::syntax::Pdf) -> Vec<Dict<'a>
 /// The text entry `key` of the document information dictionary, trimmed: the `/Info` of the
 /// newest trailer that has one (classic or cross-reference stream, following `/Prev` a bounded
 /// number of times), else of the last `trailer` keyword in the file.
-pub(crate) fn info_text(pdf: &[u8], file: &craft_pdf::syntax::Pdf, key: &[u8]) -> Option<String> {
+pub(crate) fn info_text(pdf: &[u8], file: &waraq_pdf::syntax::Pdf, key: &[u8]) -> Option<String> {
     let lookup = |trailer: &Dict<'_>| -> Option<String> {
         let info = match trailer.get_ref(b"Info") {
             Some(r) => file.xref().get::<Dict<'_>>(r.into())?,
             None => trailer.get::<Dict<'_>>(b"Info")?,
         };
-        let value = info.get::<craft_pdf::syntax::object::String<'_>>(key)?;
+        let value = info.get::<waraq_pdf::syntax::object::String<'_>>(key)?;
         Some(String::from_utf8_lossy(value.as_bytes()).trim().to_string())
     };
     let tail = pdf.get(rfind(pdf, b"startxref")?..).unwrap_or_default();
@@ -324,7 +324,7 @@ pub(crate) fn info_text(pdf: &[u8], file: &craft_pdf::syntax::Pdf, key: &[u8]) -
     }
     // A damaged cross-reference offset: the dictionary after the last `trailer` keyword.
     let at = rfind(pdf, b"trailer")? + b"trailer".len();
-    let mut reader = craft_pdf::syntax::reader::Reader::new(pdf.get(at..)?);
+    let mut reader = waraq_pdf::syntax::reader::Reader::new(pdf.get(at..)?);
     reader.skip_white_spaces_and_comments();
     lookup(&reader.read_without_context::<Dict<'_>>()?)
 }
@@ -335,7 +335,7 @@ pub(crate) fn info_text(pdf: &[u8], file: &craft_pdf::syntax::Pdf, key: &[u8]) -
 /// This walks every page's content, the images, forms, patterns, shadings and soft masks it uses,
 /// and the transparency groups, and reports each kind of device RGB it finds with the pages it is
 /// on. Nothing is reported when the file has no CMYK PDF/X output intent.
-fn device_rgb(file: Option<&craft_pdf::syntax::Pdf>) -> Vec<String> {
+fn device_rgb(file: Option<&waraq_pdf::syntax::Pdf>) -> Vec<String> {
     let Some(file) = file else {
         return vec!["the file couldn't be read to check its colour spaces".into()];
     };
@@ -375,7 +375,7 @@ fn device_rgb(file: Option<&craft_pdf::syntax::Pdf>) -> Vec<String> {
 }
 
 /// Whether the file's PDF/X output intent has a four-channel (CMYK) destination profile.
-pub(crate) fn cmyk_output_intent(file: &craft_pdf::syntax::Pdf) -> bool {
+pub(crate) fn cmyk_output_intent(file: &waraq_pdf::syntax::Pdf) -> bool {
     pdfx_intents(file).iter().any(|oi| oi.get::<Stream<'_>>(b"DestOutputProfile").and_then(|p| p.dict().get::<i32>(b"N")) == Some(4))
 }
 

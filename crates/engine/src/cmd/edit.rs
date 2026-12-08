@@ -2,14 +2,14 @@
 
 use std::sync::Arc;
 
-use designcraft_doc::{ItemId, Selection, SpreadRef};
+use designwaraq_doc::{ItemId, Selection, SpreadRef};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bool_or, cmd, has_doc, has_selection, ids_param, ok};
 use crate::{HistoryEntry, Result, Session};
 
 /// `anchors` of `selection.set`: the points that exist, once each.
-fn anchors_param(doc: &designcraft_doc::Document, p: &Value) -> Vec<(ItemId, usize, usize)> {
+fn anchors_param(doc: &designwaraq_doc::Document, p: &Value) -> Vec<(ItemId, usize, usize)> {
     let mut out: Vec<(ItemId, usize, usize)> = Vec::new();
     for v in p.get("anchors").and_then(Value::as_array).into_iter().flatten() {
         let n = |i: usize| v.get(i).and_then(Value::as_u64);
@@ -43,7 +43,7 @@ fn has_selection_or_text(s: &Session) -> std::result::Result<(), String> {
 }
 
 /// Plain text of a story slice: markers and anchored objects dropped, footnote text omitted.
-fn plain(st: &designcraft_doc::Story) -> String {
+fn plain(st: &designwaraq_doc::Story) -> String {
     st.text.chars().filter(|c| !('\u{E000}'..='\u{E1FF}').contains(c)).map(|c| if c == '\u{2028}' { '\n' } else { c }).collect()
 }
 
@@ -63,11 +63,11 @@ fn copy_text(s: &mut Session) -> Result<Option<String>> {
 /// What pasting `slice` (text copied from `doc`) needs from `doc`, also in another document: the
 /// stories its anchored text frames show (and theirs) and the graphics it and those stories
 /// place. Nothing on spreads.
-fn text_source(doc: &designcraft_doc::Document, slice: &designcraft_doc::Story) -> designcraft_doc::Document {
+fn text_source(doc: &designwaraq_doc::Document, slice: &designwaraq_doc::Story) -> designwaraq_doc::Document {
     let mut d = doc.clone();
     d.stories = doc.anchored_stories(slice).into_iter().collect();
-    let used: std::collections::HashSet<designcraft_doc::AssetId> =
-        std::iter::once(slice).chain(d.stories.values().map(|st| &**st)).flat_map(designcraft_doc::story_asset_refs).collect();
+    let used: std::collections::HashSet<designwaraq_doc::AssetId> =
+        std::iter::once(slice).chain(d.stories.values().map(|st| &**st)).flat_map(designwaraq_doc::story_asset_refs).collect();
     d.assets.retain(|id, _| used.contains(id));
     for sp in d.spreads.iter_mut().chain(d.parents.iter_mut()) {
         Arc::make_mut(sp).items.clear();
@@ -78,17 +78,17 @@ fn text_source(doc: &designcraft_doc::Document, slice: &designcraft_doc::Story) 
 /// Copied text `slice` pasted into `d`: the graphics it places (from `src`, its
 /// [`text_source`]) under `d`'s ids, since `src`'s may name other files in another document;
 /// fresh ids for its anchored items and copies of the stories its anchored text frames show.
-fn adopt_text(d: &mut designcraft_doc::Document, slice: &mut designcraft_doc::Story, src: &designcraft_doc::Document) {
-    let refs: std::collections::BTreeSet<designcraft_doc::AssetId> = designcraft_doc::story_asset_refs(slice).into_iter().collect();
+fn adopt_text(d: &mut designwaraq_doc::Document, slice: &mut designwaraq_doc::Story, src: &designwaraq_doc::Document) {
+    let refs: std::collections::BTreeSet<designwaraq_doc::AssetId> = designwaraq_doc::story_asset_refs(slice).into_iter().collect();
     let mut map = std::collections::HashMap::new();
     for a in refs {
         // A graphic missing there stays missing: a fresh id, not one that may name a file here.
-        let here = d.adopt_asset(src, a).unwrap_or_else(|| designcraft_doc::AssetId(d.alloc()));
+        let here = d.adopt_asset(src, a).unwrap_or_else(|| designwaraq_doc::AssetId(d.alloc()));
         if here != a {
             map.insert(a, here);
         }
     }
-    designcraft_doc::remap_story_assets(slice, &map);
+    designwaraq_doc::remap_story_assets(slice, &map);
     d.adopt_anchored_from(slice, src);
 }
 
@@ -130,10 +130,10 @@ fn paste_text(s: &mut Session, text: Option<String>, formatted: bool) -> Result<
         && t.cell.is_none()
         && let Some(items) = s.clipboard.clone()
     {
-        let list: Vec<designcraft_doc::Item> = items.spreads.first().map(|sp| sp.items.iter().map(|i| (**i).clone()).collect()).unwrap_or_default();
+        let list: Vec<designwaraq_doc::Item> = items.spreads.first().map(|sp| sp.items.iter().map(|i| (**i).clone()).collect()).unwrap_or_default();
         if !list.is_empty() {
             return s.edit(|d, sel| {
-                let st = d.story_mut(t.story).ok_or(designcraft_doc::DocError::NoStory(t.story))?;
+                let st = d.story_mut(t.story).ok_or(designwaraq_doc::DocError::NoStory(t.story))?;
                 let r = t.range();
                 let del = r.start.min(st.len())..r.end.min(st.len());
                 st.delete(del.clone());
@@ -142,7 +142,7 @@ fn paste_text(s: &mut Session, text: Option<String>, formatted: bool) -> Result<
                 let mut stories = std::collections::HashMap::new();
                 let mut fresh = list.clone();
                 if !super::object::renumber_items(d, &items, &mut fresh, &mut stories) {
-                    return Err(designcraft_doc::DocError::Invalid("items nest too deeply to copy".into()).into());
+                    return Err(designwaraq_doc::DocError::Invalid("items nest too deeply to copy".into()).into());
                 }
                 for item in &mut fresh {
                     if d.layer(item.layer).is_none() {
@@ -151,7 +151,7 @@ fn paste_text(s: &mut Session, text: Option<String>, formatted: bool) -> Result<
                 }
                 super::object::retarget_copied_xrefs(d, &items, &stories);
                 let end = super::anchored::anchor_items(d, t.story, r.start, fresh, &Default::default())?;
-                sel.text = Some(designcraft_doc::TextSel { anchor: end, focus: end, ..t });
+                sel.text = Some(designwaraq_doc::TextSel { anchor: end, focus: end, ..t });
                 Ok(json!({"pos": end, "anchored": list.len()}))
             });
         }
@@ -164,7 +164,7 @@ fn paste_text(s: &mut Session, text: Option<String>, formatted: bool) -> Result<
             adopt_text(d, &mut slice, &source);
             let slice_len = slice.text.len();
             let (end, r) = {
-                let st = d.text_story_mut(t.story, t.cell).ok_or(designcraft_doc::DocError::NoStory(t.story))?;
+                let st = d.text_story_mut(t.story, t.cell).ok_or(designwaraq_doc::DocError::NoStory(t.story))?;
                 let r = t.range();
                 let r = r.start.min(st.len())..r.end.min(st.len());
                 st.delete(r.clone());
@@ -174,7 +174,7 @@ fn paste_text(s: &mut Session, text: Option<String>, formatted: bool) -> Result<
             if t.cell.is_none() {
                 d.adjust_text_ranges(t.story, r, slice_len);
             }
-            sel.text = Some(designcraft_doc::TextSel { anchor: end, focus: end, ..t });
+            sel.text = Some(designwaraq_doc::TextSel { anchor: end, focus: end, ..t });
             Ok(json!({"pos": end, "formatted": true}))
         });
     }
@@ -198,8 +198,8 @@ fn outside_text(text: &str) -> Result<String> {
 /// on `at` (spread coordinates) or else on the margin area. The frame ends up selected. With
 /// `slice` (the text copied here, with its [`text_source`]), the frame's story is that formatted
 /// copy.
-fn paste_text_frame(s: &mut Session, p: &Value, text: &str, slice: Option<(&designcraft_doc::Story, &designcraft_doc::Document)>) -> Result<Value> {
-    use designcraft_geom::{Point, Rect, shapes};
+fn paste_text_frame(s: &mut Session, p: &Value, text: &str, slice: Option<(&designwaraq_doc::Story, &designwaraq_doc::Document)>) -> Result<Value> {
+    use designwaraq_geom::{Point, Rect, shapes};
     const LIMIT: f64 = 1.0e5;
     let sr = super::spread_param(p, "edit.paste")?;
     let at = super::point_param(p, "at")
@@ -219,14 +219,14 @@ fn paste_text_frame(s: &mut Session, p: &Value, text: &str, slice: Option<(&desi
         let c = at.unwrap_or(Point::new(column.center().x, margins.center().y));
         let rect = |h: f64| Rect::new(c.x - w / 2.0, c.y - h / 2.0, c.x + w / 2.0, c.y + h / 2.0);
         let para = match slice.and_then(|(sl, _)| sl.paras.first()) {
-            Some(pf) => designcraft_doc::ParaFormat { table: None, ..pf.clone() },
-            None => designcraft_doc::ParaFormat { style: d.styles.default_paragraph.clone(), ..Default::default() },
+            Some(pf) => designwaraq_doc::ParaFormat { table: None, ..pf.clone() },
+            None => designwaraq_doc::ParaFormat { style: d.styles.default_paragraph.clone(), ..Default::default() },
         };
         let (id, sid) = d.add_text_frame(sr, rect(max_h), lid, &text, para)?;
         if let Some((sl, source)) = slice {
             let mut sl = sl.clone();
             adopt_text(d, &mut sl, source);
-            d.story_mut(sid).ok_or(designcraft_doc::DocError::NoStory(sid))?.insert_story(0, &sl);
+            d.story_mut(sid).ok_or(designwaraq_doc::DocError::NoStory(sid))?.insert_story(0, &sl);
         }
         // Shrink to the composed text unless it already fills the frame.
         let composed = cache.get(d, sid, None);
@@ -253,14 +253,14 @@ fn paste_text_frame(s: &mut Session, p: &Value, text: &str, slice: Option<(&desi
     })
 }
 
-fn strip_objects(st: &designcraft_doc::Story) -> designcraft_doc::Story {
+fn strip_objects(st: &designwaraq_doc::Story) -> designwaraq_doc::Story {
     let mut out = st.clone();
     let marks = [
-        designcraft_doc::FOOTNOTE_REF,
-        designcraft_doc::ENDNOTE_REF,
-        designcraft_doc::NOTE_MARK,
-        designcraft_doc::XREF_MARK,
-        designcraft_doc::TABLE_ANCHOR,
+        designwaraq_doc::FOOTNOTE_REF,
+        designwaraq_doc::ENDNOTE_REF,
+        designwaraq_doc::NOTE_MARK,
+        designwaraq_doc::XREF_MARK,
+        designwaraq_doc::TABLE_ANCHOR,
     ];
     while let Some(i) = out.text.find(marks) {
         let n = out.text[i..].chars().next().map_or(1, char::len_utf8);
@@ -389,7 +389,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let st = s.doc_mut()?;
             if let Some(t) = st.selection.text {
                 let len = st.doc.text_story(t.story, t.cell).map(|x| x.len()).unwrap_or(0);
-                st.selection.text = Some(designcraft_doc::TextSel { anchor: 0, focus: len, ..t });
+                st.selection.text = Some(designwaraq_doc::TextSel { anchor: 0, focus: len, ..t });
             } else {
                 let mut ids = Vec::new();
                 let parents = st.editing_parents;
@@ -446,8 +446,8 @@ pub fn specs() -> Vec<CommandSpec> {
                 s.edit(|d, sel| {
                     let mut kept = Vec::new();
                     for id in &ids {
-                        if let Some(it) = d.item_mut(*id).filter(|it| content && matches!(it.content, designcraft_doc::Content::Graphic(_))) {
-                            it.content = designcraft_doc::Content::Unassigned;
+                        if let Some(it) = d.item_mut(*id).filter(|it| content && matches!(it.content, designwaraq_doc::Content::Graphic(_))) {
+                            it.content = designwaraq_doc::Content::Unassigned;
                             kept.push(*id);
                         } else {
                             let _ = d.remove_item(*id);
@@ -521,7 +521,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 s.edit(|d, sel| {
                     // The same place on another spread is the same distance from its spine or left edge.
                     let dx = d.spread(to).map_or(0.0, |sp| paste_origin(sp) - from);
-                    let new = super::object::duplicate_from(d, &clip, &ids, to, designcraft_geom::Vec2::new(dx + off, off))?;
+                    let new = super::object::duplicate_from(d, &clip, &ids, to, designwaraq_geom::Vec2::new(dx + off, off))?;
                     *sel = Selection::items(new.clone());
                     Ok(json!({"ids": new.iter().map(|i| i.0).collect::<Vec<_>>()}))
                 })
@@ -574,8 +574,8 @@ fn copy_items(s: &mut Session) -> Result<()> {
 
 /// The x a pasted object keeps its distance from: the spine, or the left edge of single-sided
 /// pages, which have none.
-fn paste_origin(sp: &designcraft_doc::Spread) -> f64 {
-    if sp.pages.iter().all(|p| p.side == designcraft_doc::PageSide::Single) { sp.bounds().x0 } else { sp.spine_x() }
+fn paste_origin(sp: &designwaraq_doc::Spread) -> f64 {
+    if sp.pages.iter().all(|p| p.side == designwaraq_doc::PageSide::Single) { sp.bounds().x0 } else { sp.spine_x() }
 }
 
 /// `edit.preview`: open the preview (unless one of the same name is open) and show `command` on it.
@@ -607,7 +607,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// A document holding copies of the selected items (and their stories) on spread 0.
-pub(crate) fn clip_doc(s: &Session) -> Result<designcraft_doc::Document> {
+pub(crate) fn clip_doc(s: &Session) -> Result<designwaraq_doc::Document> {
     let st = s.doc()?;
     let mut d = (*st.doc).clone();
     let keep: Vec<ItemId> = st.selection.items.clone();
@@ -617,8 +617,8 @@ pub(crate) fn clip_doc(s: &Session) -> Result<designcraft_doc::Document> {
         let (Some(it), Some(loc)) = (st.doc.item(*id), st.doc.find(*id)) else { continue };
         let parent = st.doc.parent_xf(&loc);
         items.push(Arc::new(match &it.content {
-            designcraft_doc::Content::Graphic(g) if st.selection.content => graphic_alone(it, g, parent),
-            _ => designcraft_doc::Item { xf: parent * it.xf, ..it.clone() },
+            designwaraq_doc::Content::Graphic(g) if st.selection.content => graphic_alone(it, g, parent),
+            _ => designwaraq_doc::Item { xf: parent * it.xf, ..it.clone() },
         }));
     }
     for sp in d.spreads.iter_mut() {
@@ -628,7 +628,7 @@ pub(crate) fn clip_doc(s: &Session) -> Result<designcraft_doc::Document> {
     let mut frames = std::collections::HashSet::new();
     for it in &items {
         it.walk(&mut |i| {
-            if let designcraft_doc::Content::Text(_) = &i.content {
+            if let designwaraq_doc::Content::Text(_) = &i.content {
                 frames.insert(i.id);
             }
         });
@@ -639,7 +639,7 @@ pub(crate) fn clip_doc(s: &Session) -> Result<designcraft_doc::Document> {
     // A text frame anchored in a copied frame's text (as IDML import makes them) is in its host's
     // story, not among the items: keep it, and the ones anchored in its text in turn, or the copy
     // pointed at a story the clipping didn't have and pasted the anchored frame empty.
-    let mut kept: std::collections::HashSet<designcraft_doc::StoryId> =
+    let mut kept: std::collections::HashSet<designwaraq_doc::StoryId> =
         d.stories.iter().filter(|(_, st)| st.frames.iter().any(|f| frames.contains(f))).map(|(id, _)| *id).collect();
     // Nothing to scan when no story is kept (a copied graphic).
     while !kept.is_empty() {
@@ -649,7 +649,7 @@ pub(crate) fn clip_doc(s: &Session) -> Result<designcraft_doc::Document> {
             if !kept.contains(&owner) {
                 continue;
             }
-            if let designcraft_doc::Content::Text(tf) = &it.content {
+            if let designwaraq_doc::Content::Text(tf) = &it.content {
                 found.push((it.id, tf.story));
             }
         }
@@ -682,13 +682,13 @@ pub(crate) fn clip_doc(s: &Session) -> Result<designcraft_doc::Document> {
 /// A placed graphic on its own, as InDesign copies one selected with Direct Selection: a frame of
 /// the whole graphic's bounds (uncropped), where the graphic sits on the spread (`parent` is the
 /// frame's parent transform), without the frame's fill, stroke or effects.
-fn graphic_alone(frame: &designcraft_doc::Item, g: &designcraft_doc::Graphic, parent: designcraft_geom::Affine) -> designcraft_doc::Item {
-    let r = designcraft_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1);
-    let mut it = designcraft_doc::Item::new(frame.id, frame.layer, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+fn graphic_alone(frame: &designwaraq_doc::Item, g: &designwaraq_doc::Graphic, parent: designwaraq_geom::Affine) -> designwaraq_doc::Item {
+    let r = designwaraq_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1);
+    let mut it = designwaraq_doc::Item::new(frame.id, frame.layer, designwaraq_doc::Shape::Rectangle, designwaraq_geom::shapes::rectangle(r));
     it.xf = parent * frame.xf * g.xf;
-    it.content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
-        xf: designcraft_geom::Affine::IDENTITY,
-        auto_fit: designcraft_doc::Fitting::None,
+    it.content = designwaraq_doc::Content::Graphic(designwaraq_doc::Graphic {
+        xf: designwaraq_geom::Affine::IDENTITY,
+        auto_fit: designwaraq_doc::Fitting::None,
         crop: [0.0; 4],
         ..g.clone()
     });
@@ -718,14 +718,14 @@ fn paste_into(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(super::bad("edit.pasteInto", "the clipboard holds no objects"));
     }
     s.edit(|d, sel| {
-        let loc = d.find(target).ok_or(designcraft_doc::DocError::NoItem(target))?;
-        let frame = d.item_at(&loc).ok_or(designcraft_doc::DocError::NoItem(target))?.clone();
+        let loc = d.find(target).ok_or(designwaraq_doc::DocError::NoItem(target))?;
+        let frame = d.item_at(&loc).ok_or(designwaraq_doc::DocError::NoItem(target))?.clone();
         if frame.is_group() || frame.is_text_frame() {
             return Err(super::bad("edit.pasteInto", "paste into a graphic or empty frame (not a group or text frame)"));
         }
         let world = d.parent_xf(&loc) * frame.xf;
         // Copies on the frame's spread (stories and images come along), then nested in the frame.
-        let new = super::object::duplicate_from(d, &clip, &ids, loc.spread, designcraft_geom::Vec2::ZERO)?;
+        let new = super::object::duplicate_from(d, &clip, &ids, loc.spread, designwaraq_geom::Vec2::ZERO)?;
         let mut kids = Vec::new();
         for id in &new {
             kids.push(d.remove_item_keep_story(*id)?);
@@ -733,17 +733,17 @@ fn paste_into(s: &mut Session, p: &Value) -> Result<Value> {
         // Centre the content on the frame when it doesn't overlap it (like InDesign).
         let fb = frame.bounds();
         let cb = kids.iter().map(|k| k.bounds()).reduce(|a, b| a.union(b)).unwrap_or(fb);
-        let shift = if cb.intersect(fb).area() > 0.0 { designcraft_geom::Vec2::ZERO } else { fb.center().to_vec2() - cb.center().to_vec2() };
+        let shift = if cb.intersect(fb).area() > 0.0 { designwaraq_geom::Vec2::ZERO } else { fb.center().to_vec2() - cb.center().to_vec2() };
         let inv = world.inverse();
-        let kids: Vec<Arc<designcraft_doc::Item>> = kids
+        let kids: Vec<Arc<designwaraq_doc::Item>> = kids
             .into_iter()
             .map(|mut k| {
-                k.xf = inv * designcraft_geom::Affine::translate(shift) * k.xf;
+                k.xf = inv * designwaraq_geom::Affine::translate(shift) * k.xf;
                 Arc::new(k)
             })
             .collect();
-        let it = d.item_mut(target).ok_or(designcraft_doc::DocError::NoItem(target))?;
-        it.content = designcraft_doc::Content::Group { items: kids };
+        let it = d.item_mut(target).ok_or(designwaraq_doc::DocError::NoItem(target))?;
+        it.content = designwaraq_doc::Content::Group { items: kids };
         *sel = Selection::items(vec![target]);
         Ok(json!({"id": target.0, "items": new.len()}))
     })
@@ -768,10 +768,10 @@ mod paste_into_tests {
         assert_eq!(d.spreads[0].items.len(), 1, "the black square is inside the frame now");
         let f = d.item(ItemId(frame)).unwrap();
         assert!(f.has_nested_items() && !f.is_group());
-        assert_eq!(f.bounds(), designcraft_geom::Rect::new(150.0, 150.0, 250.0, 250.0), "bounds stay the frame's");
+        assert_eq!(f.bounds(), designwaraq_geom::Rect::new(150.0, 150.0, 250.0, 250.0), "bounds stay the frame's");
         // Rendered clipped: black inside the frame, nothing outside it.
-        let cache = designcraft_compose::Cache::new();
-        let mut r = designcraft_render::Renderer::new();
+        let cache = designwaraq_compose::Cache::new();
+        let mut r = designwaraq_render::Renderer::new();
         let img = r.render_page(&d, &cache, 0, 1.0, false, &Default::default()).unwrap();
         assert!(img.pixel(200, 200)[0] < 90, "{:?}", img.pixel(200, 200));
         assert!(img.pixel(120, 120)[0] > 200, "{:?}", img.pixel(120, 120));
@@ -783,7 +783,7 @@ mod paste_into_tests {
         let dir = std::env::temp_dir().join(format!("dc-graphic-alone-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let png = dir.join("photo.png");
-        std::fs::write(&png, designcraft_render::Rendered { width: 200, height: 100, pixels: vec![40u8; 200 * 100 * 4] }.to_png()).unwrap();
+        std::fs::write(&png, designwaraq_render::Rendered { width: 200, height: 100, pixels: vec![40u8; 200 * 100 * 4] }.to_png()).unwrap();
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         // A square frame showing the middle of a wide photo (cropped left and right).
@@ -796,8 +796,8 @@ mod paste_into_tests {
         s.execute("edit.copy", &json!({})).unwrap();
         let clip = s.clipboard.clone().unwrap();
         let it = &clip.spreads[0].items[0];
-        assert!(matches!(&it.content, designcraft_doc::Content::Graphic(g) if g.crop == [0.0; 4]));
-        assert_eq!(it.bounds(), designcraft_geom::Rect::new(50.0, 100.0, 250.0, 200.0));
+        assert!(matches!(&it.content, designwaraq_doc::Content::Graphic(g) if g.crop == [0.0; 4]));
+        assert_eq!(it.bounds(), designwaraq_geom::Rect::new(50.0, 100.0, 250.0, 200.0));
         assert!(it.stroke.weight == 0.0 || it.stroke.swatch == "[None]", "{:?}", it.stroke);
         // Paste Into a shape over it: the photo lands in place, inside the shape.
         let shape = s.execute("frame.create", &json!({"rect": [60, 90, 240, 210], "shape": "ellipse"})).unwrap()["id"].as_u64().unwrap();
@@ -806,13 +806,13 @@ mod paste_into_tests {
         let d = s.doc().unwrap().doc.clone();
         let kid = d.item(ItemId(shape)).unwrap().children()[0].clone();
         let at = d.parent_xf(&d.find(kid.id).unwrap()) * kid.xf;
-        assert!((at * designcraft_geom::Point::new(0.0, 0.0) - designcraft_geom::Point::new(50.0, 100.0)).hypot() < 1e-6);
-        assert!((at * designcraft_geom::Point::new(200.0, 100.0) - designcraft_geom::Point::new(250.0, 200.0)).hypot() < 1e-6);
+        assert!((at * designwaraq_geom::Point::new(0.0, 0.0) - designwaraq_geom::Point::new(50.0, 100.0)).hypot() < 1e-6);
+        assert!((at * designwaraq_geom::Point::new(200.0, 100.0) - designwaraq_geom::Point::new(250.0, 200.0)).hypot() < 1e-6);
         // Delete with the photo selected: the frame stays, empty.
         s.execute("selection.set", &json!({"ids": [frame], "content": true})).unwrap();
         assert_eq!(s.execute("edit.clear", &json!({})).unwrap()["deleted"], 1);
         let d = s.doc().unwrap().doc.clone();
-        assert!(matches!(d.item(ItemId(frame)).unwrap().content, designcraft_doc::Content::Unassigned));
+        assert!(matches!(d.item(ItemId(frame)).unwrap().content, designwaraq_doc::Content::Unassigned));
         assert_eq!(s.doc().unwrap().selection, Selection::items(vec![ItemId(frame)]));
         d.check().unwrap();
         let _ = std::fs::remove_dir_all(&dir);
@@ -822,7 +822,7 @@ mod paste_into_tests {
 #[cfg(test)]
 mod paste_tests {
     use super::*;
-    use designcraft_geom::Rect;
+    use designwaraq_geom::Rect;
 
     fn pasted(s: &mut Session, id: &str, p: Value) -> (SpreadRef, Rect) {
         let new = ItemId(s.execute(id, &p).unwrap()["ids"][0].as_u64().unwrap());
@@ -888,7 +888,7 @@ mod paste_tests {
     /// in that one's text, if `nested`, another with `Deepest`, as IDML import makes them (the
     /// commands don't anchor text frames). Returns the host frame.
     fn host_with_anchored_text_frames(s: &mut Session, nested: bool) -> ItemId {
-        use designcraft_doc::{AnchoredObject, ParaFormat, SpreadRef};
+        use designwaraq_doc::{AnchoredObject, ParaFormat, SpreadRef};
         s.execute("file.new", &json!({})).unwrap();
         let host =
             s.execute("frame.create", &json!({"rect": [36, 36, 400, 400], "content": "text", "text": "Host"})).unwrap()["id"].as_u64().unwrap();
@@ -896,9 +896,9 @@ mod paste_tests {
             let layer = d.default_layer();
             let host_sid = d.item(ItemId(host)).and_then(|i| i.text_frame()).map(|t| t.story).unwrap();
             // Anchor a new text frame holding `text` in story `into`, and give back its story.
-            let anchor_frame = |d: &mut designcraft_doc::Document, into: designcraft_doc::StoryId, text: &str| {
+            let anchor_frame = |d: &mut designwaraq_doc::Document, into: designwaraq_doc::StoryId, text: &str| {
                 let (id, sid) = d
-                    .add_text_frame(SpreadRef::Doc(0), designcraft_geom::Rect::new(0.0, 0.0, 80.0, 40.0), layer, text, ParaFormat::default())
+                    .add_text_frame(SpreadRef::Doc(0), designwaraq_geom::Rect::new(0.0, 0.0, 80.0, 40.0), layer, text, ParaFormat::default())
                     .unwrap();
                 let item = d.item(id).unwrap().clone();
                 let story = d.stories.get(&sid).unwrap().clone();
@@ -923,7 +923,7 @@ mod paste_tests {
     fn anchored_texts(s: &Session, host: ItemId) -> Vec<String> {
         let d = &s.doc().unwrap().doc;
         // Without the marks the text holds for what is anchored in it.
-        let text = |x: &designcraft_doc::Story| -> String { x.text.chars().filter(|c| !('\u{E000}'..='\u{E1FF}').contains(c)).collect() };
+        let text = |x: &designwaraq_doc::Story| -> String { x.text.chars().filter(|c| !('\u{E000}'..='\u{E1FF}').contains(c)).collect() };
         let mut out = Vec::new();
         let mut todo = vec![d.item(host).unwrap().text_frame().unwrap().story];
         while let Some(sid) = todo.pop() {
@@ -972,7 +972,7 @@ mod paste_tests {
     /// import anchors an InDesign group: the group's members are anchored items too.
     #[test]
     fn a_text_frame_in_an_anchored_group_keeps_its_text() {
-        use designcraft_doc::{AnchoredObject, Content, Item, ParaFormat, Shape, SpreadRef};
+        use designwaraq_doc::{AnchoredObject, Content, Item, ParaFormat, Shape, SpreadRef};
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let host = ItemId(
@@ -982,7 +982,7 @@ mod paste_tests {
             let layer = d.default_layer();
             let host_sid = d.item(host).and_then(|i| i.text_frame()).map(|t| t.story).unwrap();
             let (id, sid) = d
-                .add_text_frame(SpreadRef::Doc(0), designcraft_geom::Rect::new(0.0, 0.0, 80.0, 40.0), layer, "Grouped", ParaFormat::default())
+                .add_text_frame(SpreadRef::Doc(0), designwaraq_geom::Rect::new(0.0, 0.0, 80.0, 40.0), layer, "Grouped", ParaFormat::default())
                 .unwrap();
             let child = d.item(id).unwrap().clone();
             let story = d.stories.get(&sid).unwrap().clone();
@@ -1024,13 +1024,13 @@ mod paste_tests {
     fn copied_text_frames_keep_the_graphics_anchored_in_their_text() {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
-        let png = designcraft_render::Rendered { width: 4, height: 4, pixels: vec![200u8; 64] }.to_png();
+        let png = designwaraq_render::Rendered { width: 4, height: 4, pixels: vec![200u8; 64] }.to_png();
         let placed = s.execute("file.place", &json!({"base64": super::super::file::base64_encode(&png), "name": "a.png", "x": 72, "y": 72})).unwrap();
-        let (g, aid) = (ItemId(placed["id"].as_u64().unwrap()), designcraft_doc::AssetId(placed["asset"].as_u64().unwrap()));
+        let (g, aid) = (ItemId(placed["id"].as_u64().unwrap()), designwaraq_doc::AssetId(placed["asset"].as_u64().unwrap()));
         let f = ItemId(s.execute("frame.create", &json!({"rect": [36, 200, 300, 400], "content": "text"})).unwrap()["id"].as_u64().unwrap());
         s.edit(|d, _| {
-            let it = d.item(g).cloned().ok_or(designcraft_doc::DocError::NoItem(g))?;
-            let sid = d.item(f).and_then(|i| i.text_frame()).map(|t| t.story).ok_or(designcraft_doc::DocError::NoItem(f))?;
+            let it = d.item(g).cloned().ok_or(designwaraq_doc::DocError::NoItem(g))?;
+            let sid = d.item(f).and_then(|i| i.text_frame()).map(|t| t.story).ok_or(designwaraq_doc::DocError::NoItem(f))?;
             super::super::anchored::anchor_items(d, sid, 0, vec![it], &Default::default())?;
             Ok(())
         })

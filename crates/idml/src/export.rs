@@ -2,12 +2,12 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use designcraft_color::{Color, ColorType, GradientKind, SwatchValue, swatch};
-use designcraft_doc::{
+use designwaraq_color::{Color, ColorType, GradientKind, SwatchValue, swatch};
+use designwaraq_doc::{
     CharAttrs, CharFormat, ColumnsKind, Content, Document, Item, ListType, PageSide, ParaAttrs, ParaFormat, Rule, Shape, SpanColumns, Spread, Story,
     TextFrameOptions, story as st,
 };
-use designcraft_geom::{Affine, PathData};
+use designwaraq_geom::{Affine, PathData};
 
 use crate::base64_encode;
 use crate::names::{self, CHAR_BUILTINS, OBJECT_BUILTINS, PARA_BUILTINS, escape_id, num, pt};
@@ -80,7 +80,7 @@ pub(crate) fn export_with_limit(doc: &Document, opts: &ExportOptions, embed_limi
 }
 
 fn zip_parts(parts: &[(String, Vec<u8>)]) -> Vec<u8> {
-    craft_idml::write_package(parts).unwrap_or_default()
+    waraq_idml::write_package(parts).unwrap_or_default()
 }
 
 struct Ex<'a> {

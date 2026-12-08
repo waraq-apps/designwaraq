@@ -1,6 +1,6 @@
 //! Spreads, pages, margins, columns, guides; parent ("master") spreads; sections.
 
-use designcraft_geom::Rect;
+use designwaraq_geom::Rect;
 use serde::{Deserialize, Serialize};
 
 use crate::attrs::NumberStyle;

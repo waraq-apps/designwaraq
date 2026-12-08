@@ -35,11 +35,11 @@ const PARA_SPACING_ROWS: [((&str, &str, &str), (&str, &str, &str)); 3] = [
     (("space-before", "Space Before", "spaceBefore"), ("space-after", "Space After", "spaceAfter")),
 ];
 /// The vertical justification buttons of Properties › Text Frame.
-const VERTICAL_JUSTIFICATIONS: [(designcraft_doc::VerticalJustification, &str, &str); 4] = [
-    (designcraft_doc::VerticalJustification::Top, "vjust-top", "Top"),
-    (designcraft_doc::VerticalJustification::Center, "vjust-center", "Center"),
-    (designcraft_doc::VerticalJustification::Bottom, "vjust-bottom", "Bottom"),
-    (designcraft_doc::VerticalJustification::Justify, "vjust-justify", "Justify"),
+const VERTICAL_JUSTIFICATIONS: [(designwaraq_doc::VerticalJustification, &str, &str); 4] = [
+    (designwaraq_doc::VerticalJustification::Top, "vjust-top", "Top"),
+    (designwaraq_doc::VerticalJustification::Center, "vjust-center", "Center"),
+    (designwaraq_doc::VerticalJustification::Bottom, "vjust-bottom", "Bottom"),
+    (designwaraq_doc::VerticalJustification::Justify, "vjust-justify", "Justify"),
 ];
 /// The text frame inset fields: the inset's index in `[top, left, bottom, right]`, its key, icon and name, and where
 /// its icon sits in the block.
@@ -82,9 +82,9 @@ pub(super) fn quick_actions_text(app: &mut DesignApp, ui: &mut Ui) {
 /// frame, the frame that shows the caret, or the first frame holding selected text. Its id, its
 /// options, and whether its outline is not its own rectangle (an oval, a polygon or corner
 /// options), where the text keeps one inset from the outline. Type on a path is not shaped.
-pub(super) fn text_frame_target(app: &DesignApp) -> Option<(designcraft_doc::ItemId, designcraft_doc::TextFrameOptions, bool)> {
+pub(super) fn text_frame_target(app: &DesignApp) -> Option<(designwaraq_doc::ItemId, designwaraq_doc::TextFrameOptions, bool)> {
     let st = app.session.active()?;
-    let fid = designcraft_engine::cmd::text_frame_options_frames(&app.session).first().copied()?;
+    let fid = designwaraq_engine::cmd::text_frame_options_frames(&app.session).first().copied()?;
     let item = st.doc.item(fid)?;
     let opts = item.text_frame()?.options.clone();
     Some((fid, opts, is_shaped(item)))
@@ -92,8 +92,8 @@ pub(super) fn text_frame_target(app: &DesignApp) -> Option<(designcraft_doc::Ite
 
 /// Whether a text frame's outline is not its own rectangle, where its text keeps one inset from
 /// the outline. Type on a path is not shaped.
-fn is_shaped(item: &designcraft_doc::Item) -> bool {
-    item.text_frame().is_some_and(|tf| tf.options.path.is_none()) && designcraft_compose::FrameOutline::of_item(item, 0.0).is_some()
+fn is_shaped(item: &designwaraq_doc::Item) -> bool {
+    item.text_frame().is_some_and(|tf| tf.options.path.is_none()) && designwaraq_compose::FrameOutline::of_item(item, 0.0).is_some()
 }
 
 /// Text Frame section: columns, gutter, [Options]; Inset Spacing (Top and Bottom, the link that
@@ -109,7 +109,7 @@ pub(super) fn text_frame_section(app: &mut DesignApp, ui: &mut Ui) {
 /// them (part of the same selected text), only the top inset changes and each frame keeps its other sides.
 fn shaped_inset(app: &DesignApp, v: f64) -> Value {
     let all_shaped = app.session.active().is_some_and(|st| {
-        designcraft_engine::cmd::text_frame_options_frames(&app.session)
+        designwaraq_engine::cmd::text_frame_options_frames(&app.session)
             .iter()
             .filter_map(|id| st.doc.item(*id))
             .filter(|it| it.text_frame().is_some_and(|tf| tf.options.path.is_none()))
@@ -122,9 +122,9 @@ fn shaped_inset(app: &DesignApp, v: f64) -> Value {
 /// frames the field changes in this document state: other frames, or frames with the same ids in another document or
 /// after Revert, start linked when every one of them has four equal insets, so a frame with uneven sides keeps them
 /// when one side changes.
-fn inset_link(app: &DesignApp, fid: designcraft_doc::ItemId, inset: &[f64; 4]) -> (egui::Id, bool) {
+fn inset_link(app: &DesignApp, fid: designwaraq_doc::ItemId, inset: &[f64; 4]) -> (egui::Id, bool) {
     let doc_epoch = app.session.active().map_or(0, |st| st.identity_epoch);
-    let targets = designcraft_engine::cmd::text_frame_options_frames(&app.session);
+    let targets = designwaraq_engine::cmd::text_frame_options_frames(&app.session);
     let target_ids: Vec<u64> = targets.iter().map(|id| id.0).collect();
     let link_id = egui::Id::unique(("prop_tf_inset_linked", doc_epoch, fid.0, target_ids));
     let even = |i: &[f64; 4]| i.iter().all(|v| (v - i[0]).abs() < 1e-9);
@@ -195,7 +195,7 @@ pub(crate) const LANGUAGES: &[&str] = &[
     "Esperanto",
 ];
 
-/// The text sections on the craft UI framework: every control a framework component over the engine commands.
+/// The text sections on the waraq UI framework: every control a framework component over the engine commands.
 pub(crate) mod framework {
     use super::{
         Align, CHANGE_CASE, DesignApp, FIELD_H, INSET_FIELDS, LANGUAGES, PARA_ALIGN_BUTTONS, PARA_SPACING_ROWS, Rect, SCALES, TEXT_STROKE_WEIGHTS,
@@ -207,12 +207,12 @@ pub(crate) mod framework {
         letters_button, menu, more_options, number_field,
     };
     use crate::panels::properties::object::framework::{SwatchFor, swatch_chip};
-    use craft_behavior::Mixed;
-    use craft_ui_widgets::choice::Segmented;
-    use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
-    use craft_ui_widgets::pickers::Select;
-    use craft_ui_widgets::primitives::ContentPainterCx;
-    use craft_ui_widgets::text::{NamedOr, NumberField, NumberName, NumberPick, link_toggle};
+    use waraq_behavior::Mixed;
+    use waraq_ui_widgets::choice::Segmented;
+    use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+    use waraq_ui_widgets::pickers::Select;
+    use waraq_ui_widgets::primitives::ContentPainterCx;
+    use waraq_ui_widgets::text::{NamedOr, NumberField, NumberName, NumberPick, link_toggle};
 
     /// The id of the control `key` of the text sections the panel's `ui` shows.
     fn cid(ui: &Ui, key: impl std::hash::Hash + std::fmt::Debug) -> egui::Id {
@@ -249,7 +249,7 @@ pub(crate) mod framework {
             let Some(st) = app.session.active() else { return };
             if tab == 0 {
                 (
-                    st.doc.styles.paragraph.iter().map(|p| p.name.clone()).filter(|n| n != designcraft_doc::NO_PARA_STYLE).collect(),
+                    st.doc.styles.paragraph.iter().map(|p| p.name.clone()).filter(|n| n != designwaraq_doc::NO_PARA_STYLE).collect(),
                     a["paragraphStyle"].as_str().unwrap_or("").to_string(),
                 )
             } else {
@@ -329,14 +329,14 @@ pub(crate) mod framework {
         let tr = |s: &'static str| crate::i18n::tr(&lang, s).to_owned();
         let c = &a["chars"];
         for (k, (key, label)) in [("fill", "Fill"), ("stroke", "Stroke")].into_iter().enumerate() {
-            let sw = c[key].as_str().unwrap_or(designcraft_color::swatch::NONE).to_string();
+            let sw = c[key].as_str().unwrap_or(designwaraq_color::swatch::NONE).to_string();
             let b = block(ui, FIELD_H);
             swatch_chip(app, ui, sub(b, 4.0, 2.0, 17.0, 17.0), &doc, &sw, k != 0, SwatchFor::Text);
             if k == 0 {
                 crate::framework_transform::caption(ui, Some(sub(b, 34.0, 0.0, 56.0, FIELD_H)), &tr(label));
             } else {
                 let id = cid(ui, "stroke-link");
-                if craft_ui_widgets::buttons::Link::new(tr(label)).id(id).show_at(ui, sub(b, 34.0, 0.0, 56.0, FIELD_H)).clicked() {
+                if waraq_ui_widgets::buttons::Link::new(tr(label)).id(id).show_at(ui, sub(b, 34.0, 0.0, 56.0, FIELD_H)).clicked() {
                     show_panel(app, "stroke");
                 }
                 let id = cid(ui, "stroke-weight");
@@ -554,8 +554,8 @@ pub(crate) mod framework {
         }
         let y = 3.0 * (FIELD_H + 5.0);
         for (right, artwork, tip, key, max) in [
-            (false, "drop-lines", "Drop Cap Number of Lines", "dropCapLines", designcraft_compose::MAX_DROP_CAP_LINES),
-            (true, "drop-chars", "Drop Cap One or More Characters", "dropCapChars", designcraft_compose::MAX_DROP_CAP_CHARS),
+            (false, "drop-lines", "Drop Cap Number of Lines", "dropCapLines", designwaraq_compose::MAX_DROP_CAP_LINES),
+            (true, "drop-chars", "Drop Cap One or More Characters", "dropCapChars", designwaraq_compose::MAX_DROP_CAP_CHARS),
         ] {
             let (icon_at, field_at) = at(right, y);
             let id = cid(ui, key);
@@ -587,7 +587,7 @@ pub(crate) mod framework {
         }
         let lang = app.ui.language.clone();
         let b = block(ui, FIELD_H);
-        use designcraft_doc::ListType;
+        use designwaraq_doc::ListType;
         for (k, (artwork, kind, cmd, tip)) in
             [("bullets", ListType::Bullets, "list.bullets", "Bulleted List"), ("numbering", ListType::Numbers, "list.numbers", "Numbered List")]
                 .into_iter()
@@ -680,7 +680,7 @@ pub(crate) mod framework {
     }
 
     /// Inset Spacing under the columns, as the native body lays it out.
-    fn text_frame_insets(app: &mut DesignApp, ui: &mut Ui, fid: designcraft_doc::ItemId, opts: &designcraft_doc::TextFrameOptions, shaped: bool) {
+    fn text_frame_insets(app: &mut DesignApp, ui: &mut Ui, fid: designwaraq_doc::ItemId, opts: &designwaraq_doc::TextFrameOptions, shaped: bool) {
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_owned();
         let u = units(app);
@@ -846,9 +846,9 @@ mod framework_tests {
         // Text Appearance is the text selection's section.
         select_text(&mut app, story, 5);
         let mut h = open(app, properties);
-        let center = designcraft_doc::Align::Center.label();
+        let center = designwaraq_doc::Align::Center.label();
         click(&mut h, Role::Button, center);
-        assert_eq!(text_attrs(&mut h)["para"]["align"], json!(designcraft_doc::Align::Center));
+        assert_eq!(text_attrs(&mut h)["para"]["align"], json!(designwaraq_doc::Align::Center));
         let steps = undo_steps(&h);
         click(&mut h, Role::CheckBox, "Stroke Behind Fill");
         assert_eq!(journal(&h, "type.char").last(), Some(&json!({"attrs": {"strokeBehindFill": true}})));
@@ -864,7 +864,7 @@ mod framework_tests {
         let mut h = open(app, properties);
         click(&mut h, Role::Button, "Bulleted List");
         assert_eq!(journal(&h, "list.bullets").last(), Some(&json!({"on": true})));
-        assert!(h.state().session.selection_has_list(designcraft_doc::ListType::Bullets));
+        assert!(h.state().session.selection_has_list(designwaraq_doc::ListType::Bullets));
     }
 
     #[test]
@@ -890,7 +890,7 @@ mod framework_tests {
         assert_eq!(journal(&h, "object.fit").last(), Some(&json!({"mode": "fitProportionally"})));
         click(&mut h, Role::CheckBox, "Auto-Fit");
         assert_eq!(journal(&h, "object.fittingOptions").last(), Some(&json!({"autoFit": true})));
-        assert!(item(&h, id).graphic().is_some_and(|g| g.auto_fit != designcraft_doc::Fitting::None));
+        assert!(item(&h, id).graphic().is_some_and(|g| g.auto_fit != designwaraq_doc::Fitting::None));
         assert!(undo_steps(&h) > steps, "the edits are undoable");
         assert!(has(&h, Role::Button, "Options"), "Frame Fitting Options… is beside the buttons");
     }

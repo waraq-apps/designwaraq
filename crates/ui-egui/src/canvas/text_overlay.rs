@@ -10,8 +10,8 @@ pub(super) fn draw_text_selection(
     xf: &Xf,
     doc: &Document,
     layout: &CanvasLayout,
-    ts: designcraft_doc::TextSel,
-    cells: Option<designcraft_doc::TableSel>,
+    ts: designwaraq_doc::TextSel,
+    cells: Option<designwaraq_doc::TableSel>,
 ) {
     let cs = app.session.cache.get(doc, ts.story, None);
     let range = ts.range();
@@ -125,8 +125,8 @@ fn draw_cell_selection(
     doc: &Document,
     layout: &CanvasLayout,
     cs: &compose::ComposedStory,
-    ts: designcraft_doc::TextSel,
-    cell: designcraft_doc::CellAddr,
+    ts: designwaraq_doc::TextSel,
+    cell: designwaraq_doc::CellAddr,
 ) {
     // Footnote text or a cell: its composed story and where it sits in the frame.
     let found = match cell.footnote_id() {
@@ -136,7 +136,7 @@ fn draw_cell_selection(
     let Some((fi, origin, text)) = found else { return };
     let Some(ft) = cs.frames.get(fi) else { return };
     let (Some((a, _)), Some(it)) = (item_canvas_xf(doc, layout, ft.frame), doc.item(ft.frame)) else { return };
-    let m = a * doc.text_xf(it) * designcraft_geom::Affine::translate(origin.to_vec2());
+    let m = a * doc.text_xf(it) * designwaraq_geom::Affine::translate(origin.to_vec2());
     let range = ts.range();
     if !range.is_empty()
         && let Some(cft) = text.frames.first()
@@ -165,12 +165,12 @@ fn draw_cell_selection(
 
 thread_local! {
     /// Renders what lies under a text highlight, apart from the canvas renderer and its worker.
-    static HIGHLIGHT_RENDERER: std::cell::RefCell<Option<designcraft_render::Renderer>> = const { std::cell::RefCell::new(None) };
+    static HIGHLIGHT_RENDERER: std::cell::RefCell<Option<designwaraq_render::Renderer>> = const { std::cell::RefCell::new(None) };
 }
 
 /// The `w` × `h` premultiplied pixels of `img` from (`x0`, `y0`), the pasteboard colour `back`
 /// where that reaches past the image.
-fn crop(img: &designcraft_render::Rendered, x0: i64, y0: i64, w: u32, h: u32, back: [u8; 3]) -> Vec<u8> {
+fn crop(img: &designwaraq_render::Rendered, x0: i64, y0: i64, w: u32, h: u32, back: [u8; 3]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w as usize * h as usize * 4);
     for y in 0..i64::from(h) {
         for x in 0..i64::from(w) {
@@ -197,10 +197,10 @@ fn draw_inverse_highlight(
     xf: &Xf,
     doc: &Document,
     layout: &CanvasLayout,
-    story: designcraft_doc::StoryId,
+    story: designwaraq_doc::StoryId,
     runs: &[(Affine, Vec<[Point; 4]>)],
 ) {
-    use designcraft_render::vello_cpu::{self, kurbo, peniko};
+    use designwaraq_render::vello_cpu::{self, kurbo, peniko};
     let ctx = painter.ctx();
     let ppp = ctx.pixels_per_point();
     let to_screen = |m: Affine, p: Point| xf.to_screen(m * p);
@@ -299,20 +299,20 @@ fn draw_inverse_highlight(
                 None => {
                     // Rendered with the canvas's own options and colours, on this thread only (a
                     // pool per frame of a drag would cost more than the render).
-                    let placed: Vec<designcraft_render::Placed> =
-                        layout.slots.iter().map(|s| designcraft_render::Placed { spread: s.spread, xf: s.xf }).collect();
+                    let placed: Vec<designwaraq_render::Placed> =
+                        layout.slots.iter().map(|s| designwaraq_render::Placed { spread: s.spread, xf: s.xf }).collect();
                     let opts = screen_options(app, layout, preview, ppp as f64);
                     let mut under = HIGHLIGHT_RENDERER.with(|r| {
                         let mut r = r.borrow_mut();
                         r.get_or_insert_with(|| {
-                            let mut r = designcraft_render::Renderer::new();
+                            let mut r = designwaraq_render::Renderer::new();
                             r.threads = 0;
                             r
                         })
                         .render(doc, &app.session.cache, &placed, (w, h), view, &opts)
                     });
                     if app.ui.proof_colors {
-                        designcraft_render::proof_view(&mut under, &app.ui.proof_setup);
+                        designwaraq_render::proof_view(&mut under, &app.ui.proof_setup);
                     }
                     under.pixels
                 }
@@ -379,7 +379,7 @@ pub(super) fn draw_hidden_characters(app: &DesignApp, painter: &egui::Painter, x
 }
 
 /// Resolve a visible frame once for both the visibility check and painting, including its groups.
-fn hidden_characters_frame(doc: &Document, frame: designcraft_doc::ItemId) -> Option<(designcraft_doc::ItemLoc, &designcraft_doc::Item)> {
+fn hidden_characters_frame(doc: &Document, frame: designwaraq_doc::ItemId) -> Option<(designwaraq_doc::ItemLoc, &designwaraq_doc::Item)> {
     let loc = doc.find(frame)?;
     let spread = doc.spread(loc.spread)?;
     let (&first, rest) = loc.path.split_first()?;
@@ -461,7 +461,7 @@ pub(super) fn draw_dynamic_spelling(app: &DesignApp, ctx: &egui::Context, painte
         let bad: std::sync::Arc<Vec<std::ops::Range<usize>>> = match ctx.data(|d| d.get_temp(key)) {
             Some(v) => v,
             None => {
-                let v = std::sync::Arc::new(designcraft_engine::cmd::spelling::misspellings(doc, story, &doc.user_words));
+                let v = std::sync::Arc::new(designwaraq_engine::cmd::spelling::misspellings(doc, story, &doc.user_words));
                 ctx.data_mut(|d| d.insert_temp(key, v.clone()));
                 v
             }
@@ -516,7 +516,7 @@ pub fn selected_text(app: &DesignApp) -> Option<String> {
     if s.is_empty() {
         return None;
     }
-    Some(s.replace(designcraft_doc::story::FORCED_LINE_BREAK, "\n"))
+    Some(s.replace(designwaraq_doc::story::FORCED_LINE_BREAK, "\n"))
 }
 
 #[cfg(test)]

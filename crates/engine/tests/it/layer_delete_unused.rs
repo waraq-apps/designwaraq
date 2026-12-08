@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use designcraft_doc::{AnchoredObject, Document, ItemId, LayerId, Story, StoryId, Table};
-use designcraft_engine::Session;
-use designcraft_render::Renderer;
+use designwaraq_doc::{AnchoredObject, Document, ItemId, LayerId, Story, StoryId, Table};
+use designwaraq_engine::Session;
+use designwaraq_render::Renderer;
 use serde_json::json;
 
 fn new_session() -> Session {
@@ -68,7 +68,7 @@ fn a_layer_used_only_by_a_grouped_object_is_kept() {
     assert!(dark_coverage(&s) >= baseline * 3 / 4, "the large grouped rectangle must still draw");
 
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("delete-unused.designcraft");
+    let path = dir.path().join("delete-unused.designwaraq");
     s.execute("file.saveAs", &json!({"path": path})).unwrap();
     let mut reopened = Session::new();
     reopened.execute("file.open", &json!({"path": path})).unwrap();
@@ -112,7 +112,7 @@ fn layers_used_only_by_anchored_objects_are_kept() {
     assert!(d.layer(nested_layer).is_some(), "the nested anchored object's layer is in use");
     assert!(d.layer(unused).is_none(), "a layer nothing is on still goes");
     assert_every_object_on_a_live_layer(&d);
-    let reopened = designcraft_format::load(&designcraft_format::save(&d).unwrap()).unwrap();
+    let reopened = designwaraq_format::load(&designwaraq_format::save(&d).unwrap()).unwrap();
     assert_every_object_on_a_live_layer(&reopened);
 }
 

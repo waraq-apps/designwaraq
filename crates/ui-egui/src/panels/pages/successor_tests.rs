@@ -11,7 +11,7 @@ use serde_json::json;
 /// drawn again per frame, and the thumbnails of deleted pages are dropped.
 #[test]
 fn the_framework_panel_redraws_one_thumbnail_per_frame_after_an_edit_and_drops_deleted_pages() {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.canvas_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1000.0, 800.0)));
     app.run("file.new", json!({"pages": 60, "facingPages": false})).unwrap();
     let ctx = egui::Context::default();

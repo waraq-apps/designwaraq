@@ -1,4 +1,4 @@
-//! Keyboard shortcuts on `craft-keymap`: the catalog (UI commands, engine commands, panels and
+//! Keyboard shortcuts on `waraq-keymap`: the catalog (UI commands, engine commands, panels and
 //! tools with their default keys and menu paths), shortcut text, and the edits that
 //! `window.setShortcut` and the shortcut-set importer make.
 
@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use craft_keymap::{
+use waraq_keymap::{
     AssignError, Binding, Chord, CommandDef, CommandKind, CommandRef, Key, Keymap, Mods, Overrides, Platform, Policy, Scope, Scopes, Trigger,
 };
 use serde_json::{Value, json};
@@ -29,7 +29,7 @@ const PANEL_PREFIX: &str = "window.panel.show.";
 /// The id prefix of a tool's command in the keymap.
 const TOOL_PREFIX: &str = "tool.select.";
 
-/// InDesign's default keys for the panels DesignCraft has, where DesignCraft's own defaults leave
+/// InDesign's default keys for the panels DesignWaraq has, where DesignWaraq's own defaults leave
 /// the key free.
 const PANEL_KEYS: &[(&str, &str)] = &[
     ("swatches", "F5"),
@@ -215,7 +215,7 @@ pub fn platform() -> Platform {
 /// Records the platform egui reports, which the web build reads from the browser's user agent.
 pub fn note_platform(ctx: &egui::Context) {
     if cfg!(target_arch = "wasm32") {
-        WEB_PLATFORM.store(platform_code(craft_keymap::egui::platform(ctx)), Ordering::Relaxed);
+        WEB_PLATFORM.store(platform_code(waraq_keymap::egui::platform(ctx)), Ordering::Relaxed);
     }
 }
 
@@ -228,7 +228,7 @@ pub fn new_keymap(overrides: Overrides) -> Keymap {
 /// imported set can take them.
 pub fn keymap_for(platform: Platform, overrides: Overrides) -> Keymap {
     Keymap::new(catalog().to_vec(), Scopes::new().with_context(TEXT_CONTEXT), platform)
-        .with_reserved(craft_keymap::reserved::system(platform))
+        .with_reserved(waraq_keymap::reserved::system(platform))
         .with_overrides(overrides)
 }
 
@@ -257,7 +257,7 @@ fn build_catalog() -> (Vec<CommandDef>, HashSet<&'static str>) {
     // An engine command's own menu placement counts only where no menu row stands: a row there
     // runs a UI command in its place (File › Save is the Save dialog when needed), and two
     // commands on one path leave the importer unable to pick either.
-    let normalized = |path: &[String]| path.iter().map(|s| craft_keymap::import::normalize_label(s)).collect::<Vec<_>>();
+    let normalized = |path: &[String]| path.iter().map(|s| waraq_keymap::import::normalize_label(s)).collect::<Vec<_>>();
     let rows: HashSet<Vec<String>> = paths.values().flatten().map(|p| normalized(p)).collect();
     let app = Scope::app();
     let mut out = Vec::new();
@@ -284,7 +284,7 @@ fn build_catalog() -> (Vec<CommandDef>, HashSet<&'static str>) {
         .map(|b| b.trigger)
         .collect();
     let mut internal = HashSet::new();
-    for c in designcraft_engine::command_specs() {
+    for c in designwaraq_engine::command_specs() {
         let shortcut = c.shortcut.filter(|d| Binding::parse(d).is_ok_and(|b| !ui_keys.contains(&b.trigger)));
         if c.menu.is_empty() && shortcut.is_none() && !paths.contains_key(c.id) {
             internal.insert(c.id);
@@ -303,7 +303,7 @@ fn build_catalog() -> (Vec<CommandDef>, HashSet<&'static str>) {
         let defaults: Vec<&str> = own.into_iter().chain(twin).collect();
         add(panel(id), label, &defaults, Some(vec!["Window".into(), (*label).into()]), CommandKind::Command);
     }
-    for group in designcraft_tools::TOOL_GROUPS {
+    for group in designwaraq_tools::TOOL_GROUPS {
         let Some(first) = group.first() else { continue };
         for t in group.iter() {
             let kind = CommandKind::Tool { group: Some(first.id.to_string()) };
@@ -517,7 +517,7 @@ mod tests {
             assert_eq!(keymap_for(p, saved).bindings(&cmd), before, "{p:?}: a saved reserved chord");
         }
         // Through `window.setShortcut`, as the Keyboard Shortcuts dialog and the control channel set keys.
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let sc = os_chord(platform());
         let r = menus::run_ui(&mut app, "window.setShortcut", &json!({"id": "app.palette", "shortcut": sc, "steal": true})).unwrap();
         assert!(r.unwrap_err().ends_with("is reserved by the system"));
@@ -554,7 +554,7 @@ mod tests {
         let ctx = egui::Context::default();
         let of = |ua: &str| {
             ctx.set_os(Os::from_user_agent(ua));
-            craft_keymap::egui::platform(&ctx)
+            waraq_keymap::egui::platform(&ctx)
         };
         let mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
         let ipad = "Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1";
@@ -577,7 +577,7 @@ mod tests {
     /// An app typing in a text frame holding "Page ", with the caret at its end, and a function
     /// that runs one frame of the whole UI with `events` and `modifiers` held.
     fn typing_in_a_text_frame() -> (DesignApp, Value, impl FnMut(&mut DesignApp, egui::Modifiers, Vec<egui::Event>)) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let story = app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "Page "})).unwrap()["story"].clone();
         app.select_tool("type");
@@ -676,7 +676,7 @@ mod tests {
         assert!(!listed(internal));
         assert!(listed(find("edit.undo").unwrap()));
         assert!(catalog().iter().filter(|b| matches!(b.kind, CommandKind::Tool { .. })).all(listed));
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         let r = menus::run_ui(&mut app, "window.setShortcut", &json!({"id": "selection.set", "shortcut": "Cmd+Z"})).unwrap().unwrap();
         assert_eq!(r["conflicts"], json!(["edit.undo"]));
     }
@@ -684,7 +684,7 @@ mod tests {
     /// A panel and the command that opens it share their key without a reported conflict.
     #[test]
     fn a_panels_twin_is_not_a_conflict() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         for steal in [false, true] {
             let r = menus::run_ui(&mut app, "window.setShortcut", &json!({"id": "app.characterPanel", "shortcut": "Cmd+T", "steal": steal}))
                 .unwrap()

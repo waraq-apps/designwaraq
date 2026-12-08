@@ -1,4 +1,4 @@
-//! Properties › Appearance's Opacity row on the craft UI framework: the percent field where the opacity is typed,
+//! Properties › Appearance's Opacity row on the waraq UI framework: the percent field where the opacity is typed,
 //! the chevron beside it, and the slider popover the chevron opens, over the `object.opacity` command, so the document, the canvas and the
 //! undo history stay the engine's.
 //!
@@ -17,14 +17,14 @@ use crate::DesignApp;
 use crate::framework_transform::Artwork;
 use crate::panels::properties::sub;
 use crate::widgets::FIELD_H;
-use craft_behavior::EditEvent;
-use craft_ui_widgets::buttons::IconButton;
-use craft_ui_widgets::contract::{Bind, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft_ui_widgets::form::{SliderField, SliderFieldLayout};
-use craft_ui_widgets::popover::Popover;
-use craft_ui_widgets::primitives::IconSpec;
-use craft_ui_widgets::runtime::env::UnitKind;
-use craft_ui_widgets::text::NumberField;
+use waraq_behavior::EditEvent;
+use waraq_ui_widgets::buttons::IconButton;
+use waraq_ui_widgets::contract::{Bind, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq_ui_widgets::form::{SliderField, SliderFieldLayout};
+use waraq_ui_widgets::popover::Popover;
+use waraq_ui_widgets::primitives::IconSpec;
+use waraq_ui_widgets::runtime::env::UnitKind;
+use waraq_ui_widgets::text::NumberField;
 use egui::Rect;
 use serde_json::{Value, json};
 
@@ -71,7 +71,7 @@ fn field(app: &mut DesignApp, ui: &mut egui::Ui, at: Rect, label: &str, opacity:
     // ratio-to-percent boundary, so the field is given the whole percent it shows.
     let percent = percent_of(opacity);
     let target = crate::framework_transform::object_edit_target(app);
-    let (out, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| {
+    let (out, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| {
         NumberField::new(label.to_owned(), Bind::given(Some(percent)))
             .id(region.with("field"))
             .edit_target(target)
@@ -112,7 +112,7 @@ fn field(app: &mut DesignApp, ui: &mut egui::Ui, at: Rect, label: &str, opacity:
 fn slider(ui: &mut egui::Ui, label: &str, opacity: f64) -> (Option<Gesture>, Option<Rect>, bool) {
     let region = ui.scope_id().with("framework-opacity-slider");
     let percent = percent_of(opacity);
-    let (out, recorded) = craft_ui_widgets::runtime::inspect::record(ui, region, |ui| {
+    let (out, recorded) = waraq_ui_widgets::runtime::inspect::record(ui, region, |ui| {
         SliderField::new(label.to_owned(), Bind::given(percent), 0.0..=100.0)
             .id(region.with("slider"))
             .layout(SliderFieldLayout::Inline)

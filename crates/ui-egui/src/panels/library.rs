@@ -18,11 +18,11 @@ enum LibraryAction {
 
 /// A framework button of a panel, a Tab stop identified by `salt`.
 fn framework_action(ui: &mut egui::Ui, salt: impl std::hash::Hash + std::fmt::Debug, label: &str, enabled: bool, small: bool) -> bool {
-    use craft_ui_widgets::contract::{Props as _, Show as _};
-    craft_ui_widgets::buttons::Button::new(label.to_owned())
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
+    waraq_ui_widgets::buttons::Button::new(label.to_owned())
         .id_salt(salt)
         .enabled(enabled)
-        .size(if small { craft_theme::ControlSize::Sm } else { craft_theme::ControlSize::Md })
+        .size(if small { waraq_theme::ControlSize::Sm } else { waraq_theme::ControlSize::Md })
         .show(ui)
         .clicked()
 }
@@ -34,10 +34,10 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 }
 
 fn library_body(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::style::TypeRole;
 
     let lang = app.ui.language.clone();
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
@@ -165,9 +165,9 @@ fn load_script(app: &mut DesignApp, path: &str, sel_id: egui::Id) {
 
 /// Book faces keep their painted captions while exposing the complete action and chapter identity.
 fn book_sdk_button(ui: &mut egui::Ui, id: egui::Id, label: &str, painted: &str, small: bool, selected: Option<bool>) -> bool {
-    use craft_theme::ControlSize;
-    use craft_ui_widgets::contract::{Props as _, Show as _};
-    let mut button = craft_ui_widgets::buttons::Button::new(label.to_owned()).painted(painted.to_owned()).id(id).tooltip(label.to_owned());
+    use waraq_theme::ControlSize;
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
+    let mut button = waraq_ui_widgets::buttons::Button::new(label.to_owned()).painted(painted.to_owned()).id(id).tooltip(label.to_owned());
     if small {
         button = button.size(ControlSize::Sm);
     }
@@ -190,7 +190,7 @@ fn book_row_name(language: &str, action: &str, path: &str, index: usize) -> Stri
 /// Book panel: the open book's documents with their page ranges; numbering, synchronising and
 /// exporting the whole book.
 pub fn book(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::runtime::env::{Direction, with_env};
+    use waraq_ui_widgets::runtime::env::{Direction, with_env};
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     with_env(ui, |scope| scope.direction = Some(direction), |ui| book_framework(app, ui));
     super::interactive::bottom_inset(ui);
@@ -211,10 +211,10 @@ enum BookAction {
 
 /// The Book panel: New and Open, a row for each document, and the book-wide actions.
 fn book_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::style::TypeRole;
+    use waraq_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::style::TypeRole;
 
     let lang = app.ui.language.clone();
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
@@ -329,20 +329,20 @@ fn book_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
 
 /// Script actions retain the actual current script and document/selection identity, not an ordinal alone.
 fn scripts_action(ui: &mut egui::Ui, id: egui::Id, label: &str, enabled: bool) -> bool {
-    use craft_ui_widgets::contract::{Props as _, Show as _};
-    craft_ui_widgets::buttons::Button::new(label.to_owned()).id(id).enabled(enabled).size(craft_theme::ControlSize::Sm).show(ui).clicked()
+    use waraq_ui_widgets::contract::{Props as _, Show as _};
+    waraq_ui_widgets::buttons::Button::new(label.to_owned()).id(id).enabled(enabled).size(waraq_theme::ControlSize::Sm).show(ui).clicked()
 }
 
 /// Plain, unbounded write-through editors: the persisted UI strings remain the only model.
 fn scripts_sdk_editors(ui: &mut egui::Ui, id: egui::Id, name: &mut String, text: &mut String, labels: (&str, &str)) {
-    use craft_ui_widgets::contract::{Bind, Props as _, Show as _, Sizing};
-    craft_ui_widgets::text::TextField::new(labels.0.to_owned(), Bind::bound(name))
+    use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, Sizing};
+    waraq_ui_widgets::text::TextField::new(labels.0.to_owned(), Bind::bound(name))
         .id(id.with("name"))
         .limit(None)
         .keeps_on_escape()
         .sizing(Sizing::FillWidth)
         .show(ui);
-    craft_ui_widgets::text::TextField::new(labels.1.to_owned(), Bind::bound(text))
+    waraq_ui_widgets::text::TextField::new(labels.1.to_owned(), Bind::bound(text))
         .id(id.with("text"))
         .limit(None)
         .lines(8)
@@ -362,12 +362,12 @@ pub fn scripts(app: &mut DesignApp, ui: &mut egui::Ui) {
 }
 
 fn scripts_body(app: &mut DesignApp, ui: &mut egui::Ui) {
-    use craft_ui_widgets::buttons::Button;
-    use craft_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
-    use craft_ui_widgets::display::{Divider, Shade, Text};
-    use craft_ui_widgets::layout_components::{Row, Stack};
-    use craft_ui_widgets::primitives::HAlign;
-    use craft_ui_widgets::style::{TypeRole, Variant};
+    use waraq_ui_widgets::buttons::Button;
+    use waraq_ui_widgets::contract::{Props as _, Show as _, ShowContainer as _, Sizing};
+    use waraq_ui_widgets::display::{Divider, Shade, Text};
+    use waraq_ui_widgets::layout_components::{Row, Stack};
+    use waraq_ui_widgets::primitives::HAlign;
+    use waraq_ui_widgets::style::{TypeRole, Variant};
 
     let lang = app.ui.language.clone();
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
@@ -454,8 +454,8 @@ fn scripts_body(app: &mut DesignApp, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod framework_action_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::ItemId;
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use designwaraq_doc::ItemId;
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder, vec2};
     use egui_kittest::Harness;
     use std::collections::HashSet;
@@ -563,7 +563,7 @@ mod framework_action_tests {
     }
 
     fn fixture() -> (Harness<'static, Window>, ItemId) {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("library.new", json!({})).unwrap();
         let mut first = None;
@@ -619,7 +619,7 @@ mod framework_action_tests {
     #[test]
     fn installed_add_selection_disabled_rules_and_natural_keyboard_actions_are_preserved() {
         for document in [false, true] {
-            let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
             app.run("library.new", json!({})).unwrap();
             if document {
                 app.run("file.new", json!({})).unwrap();
@@ -694,7 +694,7 @@ mod framework_action_tests {
         assert_eq!(h.state().app.session.journal.len(), journal, "canceled choosers never execute their library command");
         assert_eq!(h.state_mut().app.session.execute("library.json", &json!({})).unwrap(), original_library);
         assert_eq!(h.state().app.session.active().unwrap().doc.as_ref(), before.as_ref());
-        h.state_mut().app.answer_dialogs(|_| craft_dialogs::Answer::Unavailable("fixture unavailable".to_owned()));
+        h.state_mut().app.answer_dialogs(|_| waraq_dialogs::Answer::Unavailable("fixture unavailable".to_owned()));
         let open = only(&h, "Open…");
         click(&mut h, &open);
         h.state_mut().app.settle_dialogs();
@@ -710,7 +710,7 @@ mod framework_action_tests {
 mod book_workflow_tests {
     use super::*;
     use crate::app::file_dialogs::testing::answer_with;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder, vec2};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::{collections::HashSet, sync::Arc};
@@ -817,12 +817,12 @@ mod book_workflow_tests {
     }
     fn fixture(duplicate_path: bool) -> (Fixture, DesignApp) {
         let dir = tempfile::tempdir().unwrap();
-        let mut session = designcraft_engine::Session::new();
+        let mut session = designwaraq_engine::Session::new();
         let mut chapters = Vec::new();
         for (folder, pages, style) in [("one & α", 1, "Book source"), ("two", 2, "Other source")] {
             let parent = dir.path().join(folder);
             std::fs::create_dir(&parent).unwrap();
-            let path = parent.join("Chapter.designcraft").to_string_lossy().into_owned();
+            let path = parent.join("Chapter.designwaraq").to_string_lossy().into_owned();
             session.execute("file.new", &json!({"pages":pages})).unwrap();
             session.execute("style.paragraph.create", &json!({"name":style,"chars":{"size":20}})).unwrap();
             session.execute("file.saveAs", &json!({"path":path})).unwrap();
@@ -843,7 +843,7 @@ mod book_workflow_tests {
             session.execute("frame.create", &json!({"rect":rect})).unwrap();
         }
         session.execute("edit.undo", &json!({})).unwrap();
-        session.execute("file.saveAs", &json!({"path":dir.path().join("Unrelated.designcraft")})).unwrap();
+        session.execute("file.saveAs", &json!({"path":dir.path().join("Unrelated.designwaraq")})).unwrap();
         let active = session.active().unwrap();
         assert_eq!((active.history.undo.len(), active.history.redo.len()), (1, 1));
         let mut app = DesignApp::new_for_panel_tests(session, crate::Services::default());
@@ -853,7 +853,7 @@ mod book_workflow_tests {
     fn row(h: &Harness<'_, Rig>, action: &str, path: &str, index: usize) -> String {
         book_row_name(&h.state().app.ui.language, action, path, index)
     }
-    fn mark(h: &Harness<'_, Rig>) -> (Arc<designcraft_doc::Document>, String, (usize, usize)) {
+    fn mark(h: &Harness<'_, Rig>) -> (Arc<designwaraq_doc::Document>, String, (usize, usize)) {
         let st = h.state().app.session.active().unwrap();
         (
             st.doc.clone(),
@@ -861,7 +861,7 @@ mod book_workflow_tests {
             (st.history.undo.len(), st.history.redo.len()),
         )
     }
-    fn unchanged(h: &Harness<'_, Rig>, before: &(Arc<designcraft_doc::Document>, String, (usize, usize))) {
+    fn unchanged(h: &Harness<'_, Rig>, before: &(Arc<designwaraq_doc::Document>, String, (usize, usize))) {
         let now = mark(h);
         assert!(Arc::ptr_eq(&now.0, &before.0));
         assert_eq!((now.1, now.2), (before.1.clone(), before.2));
@@ -869,8 +869,8 @@ mod book_workflow_tests {
     fn disk_book(path: &str) -> serde_json::Value {
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
     }
-    fn chapter(path: &str) -> Arc<designcraft_doc::Document> {
-        let mut session = designcraft_engine::Session::new();
+    fn chapter(path: &str) -> Arc<designwaraq_doc::Document> {
+        let mut session = designwaraq_engine::Session::new();
         session.execute("file.open", &json!({"path":path})).unwrap();
         session.active().unwrap().doc.clone()
     }
@@ -960,7 +960,7 @@ mod book_workflow_tests {
             idle(&mut h, 2);
         }
         assert_eq!(h.state().app.session.journal.len(), start);
-        h.state_mut().app.answer_dialogs(|_| craft_dialogs::Answer::Unavailable("Book fixture unavailable".to_owned()));
+        h.state_mut().app.answer_dialogs(|_| waraq_dialogs::Answer::Unavailable("Book fixture unavailable".to_owned()));
         click(&mut h, "Export PDF…");
         h.state_mut().app.settle_dialogs();
         assert!(h.state().app.ui.status.contains("Book fixture unavailable"));
@@ -1026,7 +1026,7 @@ mod book_workflow_tests {
         h.state_mut().app.settle_dialogs();
         let bytes = std::fs::read(&pdf).unwrap();
         assert!(bytes.starts_with(b"%PDF-"));
-        assert_eq!(designcraft_render::pdf_page_count(&bytes), Some(3));
+        assert_eq!(designwaraq_render::pdf_page_count(&bytes), Some(3));
         assert_eq!(
             &h.state().app.session.journal[start..],
             &[("book.paginate".to_owned(), json!({})), ("book.syncStyles".to_owned(), json!({})), ("book.exportPdf".to_owned(), json!({"path":pdf}))]
@@ -1110,7 +1110,7 @@ mod book_workflow_tests {
     fn installed_book_held_remove_cannot_cross_books_with_identical_chapter_paths() {
         let (f, app) = fixture(false);
         let alternate = f._dir.path().join("Other.dcbook").to_string_lossy().into_owned();
-        let mut other = designcraft_engine::Session::new();
+        let mut other = designwaraq_engine::Session::new();
         other.execute("book.new", &json!({"path":alternate})).unwrap();
         for path in &f.chapters {
             other.execute("book.add", &json!({"path":path})).unwrap();
@@ -1162,7 +1162,7 @@ mod book_workflow_tests {
 #[cfg(test)]
 mod scripts_shelf_workflow_tests {
     use super::*;
-    use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
+    use waraq_ui_widgets::runtime::inspect::{Element, Recorded, record};
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder, vec2};
     use egui_kittest::{
         Harness,
@@ -1371,7 +1371,7 @@ mod scripts_shelf_workflow_tests {
             }
             OriginalScriptGlyphs::LocalizedNames => {
                 texts.push("नाम & وصف".into());
-                texts.push("Script & نص.designcraft".into());
+                texts.push("Script & نص.designwaraq".into());
             }
         }
         texts
@@ -1390,7 +1390,7 @@ mod scripts_shelf_workflow_tests {
         let regular = "Regular";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let regular = "Book";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the genuine existing {family} is required; no skipped Unicode or tofu");
         let face = db.face(family, regular);
         assert!(face.family.eq_ignore_ascii_case(family), "the actual fixture must resolve exactly to {family}, not {}", face.family);
@@ -1401,7 +1401,7 @@ mod scripts_shelf_workflow_tests {
             assert!(face.covers(c), "{family} requires the real U+{:04X} witness", u32::from(c));
         }
         for text in texts {
-            for c in text.chars().filter(|c| designcraft_fonts::is_rtl(*c)) {
+            for c in text.chars().filter(|c| designwaraq_fonts::is_rtl(*c)) {
                 assert!(face.covers(c), "{family} lacks U+{:04X} in the complete original {text}", u32::from(c));
             }
         }
@@ -1418,21 +1418,21 @@ mod scripts_shelf_workflow_tests {
         );
     }
 
-    /// Whether this build has the interface's Devanagari, Arabic and CJK faces. They come from craft-fonts,
+    /// Whether this build has the interface's Devanagari, Arabic and CJK faces. They come from waraq-fonts,
     /// an optional build input: without it the glyph check is skipped and missing glyphs draw as boxes, so
-    /// the rest of the shelf test still runs. `CRAFT_FONTS_REQUIRED=1` (set where CI provides the fonts)
+    /// the rest of the shelf test still runs. `WARAQ_FONTS_REQUIRED=1` (set where CI provides the fonts)
     /// turns the skip into a failure.
     fn script_glyph_fonts_embedded() -> bool {
-        if !designcraft_fonts::CRAFT_FONTS.is_empty() {
+        if !designwaraq_fonts::WARAQ_FONTS.is_empty() {
             return true;
         }
-        match std::env::var("CRAFT_FONTS_REQUIRED").as_deref() {
+        match std::env::var("WARAQ_FONTS_REQUIRED").as_deref() {
             Err(_) | Ok("") => {
-                eprintln!("skipped (craft-fonts): the script glyph check needs the Devanagari, Arabic and CJK interface faces");
+                eprintln!("skipped (waraq-fonts): the script glyph check needs the Devanagari, Arabic and CJK interface faces");
                 false
             }
-            Ok("1") => panic!("CRAFT_FONTS_REQUIRED=1, but this build embeds no craft-fonts (set CRAFT_FONTS_DIR)"),
-            Ok(other) => panic!("CRAFT_FONTS_REQUIRED is {other:?}; the accepted value is 1"),
+            Ok("1") => panic!("WARAQ_FONTS_REQUIRED=1, but this build embeds no waraq-fonts (set WARAQ_FONTS_DIR)"),
+            Ok(other) => panic!("WARAQ_FONTS_REQUIRED is {other:?}; the accepted value is 1"),
         }
     }
 
@@ -1547,7 +1547,7 @@ mod scripts_shelf_workflow_tests {
         h
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.ui.scripts = vec![("Duplicate".into(), one()), ("Duplicate".into(), two())];
         app
@@ -1558,7 +1558,7 @@ mod scripts_shelf_workflow_tests {
     fn two() -> String {
         format!("{}\nframe.create {{\"rect\":[60,10,90,40]}}", one())
     }
-    type Mark = (Arc<designcraft_doc::Document>, String, (usize, usize));
+    type Mark = (Arc<designwaraq_doc::Document>, String, (usize, usize));
     fn mark(h: &Harness<'_, Window>) -> Mark {
         let st = h.state().app.session.active().unwrap();
         (
@@ -1740,7 +1740,7 @@ mod scripts_shelf_workflow_tests {
             let mut a = app();
             a.services.read = Some(Box::new(move |_| if mode == 3 { Ok(vec![0xff]) } else { Err("reader unavailable".into()) }));
             if mode == 1 {
-                a.answer_dialogs(|_| craft_dialogs::Answer::Unavailable("picker unavailable".into()));
+                a.answer_dialogs(|_| waraq_dialogs::Answer::Unavailable("picker unavailable".into()));
             } else {
                 a.answer_dialogs(answer_with((mode != 0).then(|| "Unavailable.script".to_owned())));
             }
@@ -1850,7 +1850,7 @@ mod scripts_shelf_workflow_tests {
         let doc = h.state().app.session.active().unwrap().doc.as_ref().clone();
         event(&mut h, Event::PointerMoved(e.rect.center()));
         pointer(&mut h, e.rect.center(), true);
-        let mut replacement = designcraft_engine::DocState::new(doc, None);
+        let mut replacement = designwaraq_engine::DocState::new(doc, None);
         assert_ne!(replacement.identity_epoch, epoch);
         replacement.uid = uid;
         *h.state_mut().app.session.active_mut().unwrap() = replacement;
@@ -1884,7 +1884,7 @@ mod scripts_shelf_workflow_tests {
             key(&mut h, Key::Escape);
             let shelf = h.state().app.ui.scripts.clone();
             let dir = tempfile::tempdir().unwrap();
-            let path = dir.path().join("Script & نص.designcraft");
+            let path = dir.path().join("Script & نص.designwaraq");
             let expected = mark(&h).0;
             h.state_mut().app.run("file.saveAs", json!({"path":path})).unwrap();
             h.state_mut().app.run("file.open", json!({"path":path})).unwrap();

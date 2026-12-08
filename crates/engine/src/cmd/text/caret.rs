@@ -27,7 +27,7 @@ pub(crate) enum StoryTarget {
 ///
 /// Ids come from callers and are hostile, and a target the document doesn't have is an error
 /// rather than a quiet fall back to the selection, which read or edited another story (#1809).
-fn explicit_story(doc: &designcraft_doc::Document, p: &Value, cmd: &str) -> Result<Option<StoryId>> {
+fn explicit_story(doc: &designwaraq_doc::Document, p: &Value, cmd: &str) -> Result<Option<StoryId>> {
     let Some(value) = p.get("story").filter(|v| !v.is_null()) else { return Ok(None) };
     let id = value.as_u64().ok_or_else(|| bad(cmd, "`story` must be an unsigned integer"))?;
     let sid = StoryId(id);
@@ -39,7 +39,7 @@ fn explicit_story(doc: &designcraft_doc::Document, p: &Value, cmd: &str) -> Resu
 
 /// The `frame` id `p` gives `cmd`, checked the same way, and what it holds: the story of a frame
 /// that has text, or the frame itself when it has none.
-fn explicit_frame(doc: &designcraft_doc::Document, p: &Value, cmd: &str) -> Result<Option<StoryTarget>> {
+fn explicit_frame(doc: &designwaraq_doc::Document, p: &Value, cmd: &str) -> Result<Option<StoryTarget>> {
     let Some(value) = p.get("frame").filter(|v| !v.is_null()) else { return Ok(None) };
     let id = value.as_u64().ok_or_else(|| bad(cmd, "`frame` must be an unsigned integer"))?;
     let item = doc.item(ItemId(id)).ok_or_else(|| bad(cmd, format!("no such frame {id}")))?;
@@ -124,7 +124,7 @@ pub(super) fn select_at(s: &mut Session, p: &Value, unit: &str) -> Result<Value>
 /// with `cell`), as the multiple clicks select it.
 fn unit_at(s: &Session, sid: StoryId, cell: Option<CellAddr>, b: usize, unit: &str, cmd: &str) -> Result<(usize, usize)> {
     let st = s.doc()?;
-    let story = st.doc.text_story(sid, cell).ok_or(designcraft_doc::DocError::NoStory(sid))?;
+    let story = st.doc.text_story(sid, cell).ok_or(designwaraq_doc::DocError::NoStory(sid))?;
     let text = story.text.as_str();
     let b = floor_char_boundary(text, b);
     Ok(match unit {
@@ -241,8 +241,8 @@ pub(super) fn place(s: &mut Session, p: &Value, extend: bool) -> Result<Value> {
         && a.table == c.table
         && (a.row, a.col) != (c.row, c.col)
     {
-        let range = designcraft_doc::CellRange::new(a.row, a.col, c.row, c.col);
-        st.selection.cells = Some(designcraft_doc::TableSel { story: sid, table: c.table, range });
+        let range = designwaraq_doc::CellRange::new(a.row, a.col, c.row, c.col);
+        st.selection.cells = Some(designwaraq_doc::TableSel { story: sid, table: c.table, range });
         st.bump_revision();
         return Ok(json!({"story": sid.0, "cells": range}));
     }
@@ -275,7 +275,7 @@ pub(super) fn release(s: &mut Session, p: &Value) -> Result<Value> {
     }
     s.edit(|d, sel| {
         let (piece_len, at, r) = {
-            let st = d.text_story_mut(sid, cell).ok_or(designcraft_doc::DocError::NoStory(sid))?;
+            let st = d.text_story_mut(sid, cell).ok_or(designwaraq_doc::DocError::NoStory(sid))?;
             let piece = st.extract(r.clone());
             let mut at = b;
             if !copy {
@@ -402,7 +402,7 @@ pub(super) fn move_caret(s: &mut Session, p: &Value) -> Result<Value> {
     let word = bool_or(p, "word", false);
     let st = s.doc()?;
     let t = st.selection.text.ok_or_else(|| bad("text.move", "no caret"))?;
-    let story = st.doc.text_story(t.story, t.cell).ok_or(designcraft_doc::DocError::NoStory(t.story))?;
+    let story = st.doc.text_story(t.story, t.cell).ok_or(designwaraq_doc::DocError::NoStory(t.story))?;
     let text = story.text.clone();
     // In a cell, lines come from the cell's own composition.
     let cs = text_composition(s.cache.get(&st.doc, t.story, None), t.cell);
@@ -490,7 +490,7 @@ mod multi_click_tests {
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [72, 72, 500, 200], "content": "text", "text": "Hello world"})).unwrap();
         let (fid, sid) = (r["id"].as_u64().unwrap(), r["story"].as_u64().unwrap());
-        let size_at = |s: &Session, b: usize| s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().char_format_at(b).over.size;
+        let size_at = |s: &Session, b: usize| s.doc().unwrap().doc.story(designwaraq_doc::StoryId(sid)).unwrap().char_format_at(b).over.size;
         let pending = |s: &mut Session| {
             s.execute("text.select", &json!({"story": sid, "anchor": 5})).unwrap();
             s.execute("type.char", &json!({"attrs": {"size": 30}})).unwrap();
@@ -567,7 +567,7 @@ mod multi_click_tests {
         let (fid, sid) = (r["id"].as_u64().unwrap(), r["story"].as_u64().unwrap());
         let at = |s: &Session, b: usize| {
             let d = &s.doc().unwrap().doc;
-            let cs = designcraft_compose::compose_story(d, designcraft_doc::StoryId(sid), &Default::default());
+            let cs = designwaraq_compose::compose_story(d, designwaraq_doc::StoryId(sid), &Default::default());
             let (l, g) = cs.frames[0].lines.iter().find_map(|l| l.glyphs.iter().find(|g| g.byte == b && g.len > 0).map(|g| (l, g))).unwrap();
             json!([g.x + g.adv * 0.75, l.baseline - 3.0])
         };
@@ -611,7 +611,7 @@ mod multi_click_tests {
         // Spread point over the right half of the glyph at byte `b`.
         let at = |s: &Session, b: usize| {
             let d = &s.doc().unwrap().doc;
-            let cs = designcraft_compose::compose_story(d, designcraft_doc::StoryId(sid), &Default::default());
+            let cs = designwaraq_compose::compose_story(d, designwaraq_doc::StoryId(sid), &Default::default());
             let (l, g) = cs.frames[0].lines.iter().find_map(|l| l.glyphs.iter().find(|g| g.byte == b && g.len > 0).map(|g| (l, g))).unwrap();
             json!([g.x + g.adv * 0.75, l.baseline - 3.0])
         };
@@ -656,13 +656,13 @@ mod multi_click_tests {
         let r = s.execute("frame.create", &json!({"rect": [72, 72, 500, 300], "content": "text", "text": text})).unwrap();
         let (fid, sid) = (r["id"].as_u64().unwrap(), r["story"].as_u64().unwrap());
         let line_pt = |s: &Session, idx: usize| {
-            let cs = s.cache.get(&s.doc().unwrap().doc, designcraft_doc::StoryId(sid), None);
+            let cs = s.cache.get(&s.doc().unwrap().doc, designwaraq_doc::StoryId(sid), None);
             let l = &cs.frames[0].lines[idx];
             json!([l.x0 + 4.0, l.baseline - l.ascent * 0.5])
         };
         let sel = |s: &Session| s.doc().unwrap().selection.text.map(|t| (t.anchor, t.focus)).unwrap();
         let baselines = |s: &Session| -> Vec<f64> {
-            let cs = s.cache.get(&s.doc().unwrap().doc, designcraft_doc::StoryId(sid), None);
+            let cs = s.cache.get(&s.doc().unwrap().doc, designwaraq_doc::StoryId(sid), None);
             cs.frames[0].lines.iter().map(|l| l.baseline).collect()
         };
 
@@ -682,7 +682,7 @@ mod multi_click_tests {
 
         // The selected paragraph return produces a visible highlight quad on the empty line.
         {
-            let cs = s.cache.get(&s.doc().unwrap().doc, designcraft_doc::StoryId(sid), None);
+            let cs = s.cache.get(&s.doc().unwrap().doc, designwaraq_doc::StoryId(sid), None);
             let l = &cs.frames[0].lines[1];
             let range = s.doc().unwrap().selection.text.unwrap().range();
             let (a, e) = (range.start.max(l.range.start), range.end.min(l.range.end));
@@ -750,14 +750,14 @@ mod drag_text_tests {
         // Spread point of the glyph at byte `b`.
         let at = |s: &Session, b: usize| {
             let d = &s.doc().unwrap().doc;
-            let cs = designcraft_compose::compose_story(d, designcraft_doc::StoryId(sid), &Default::default());
+            let cs = designwaraq_compose::compose_story(d, designwaraq_doc::StoryId(sid), &Default::default());
             let l = &cs.frames[0].lines[0];
             let g = l.glyphs.iter().find(|g| g.byte == b).unwrap();
             json!([g.x + g.adv * 0.25, l.baseline - 3.0])
         };
         let end = |s: &Session| {
             let d = &s.doc().unwrap().doc;
-            let cs = designcraft_compose::compose_story(d, designcraft_doc::StoryId(sid), &Default::default());
+            let cs = designwaraq_compose::compose_story(d, designwaraq_doc::StoryId(sid), &Default::default());
             let l = &cs.frames[0].lines[0];
             json!([l.end_x + 2.0, l.baseline - 3.0])
         };
@@ -766,7 +766,7 @@ mod drag_text_tests {
         assert_eq!(r["dragging"], true);
         s.execute("text.extendTo", &json!({"frame": fid, "point": end(&s)})).unwrap();
         s.execute("text.release", &json!({"frame": fid, "point": end(&s), "moved": true})).unwrap();
-        let text = |s: &Session| s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text.clone();
+        let text = |s: &Session| s.doc().unwrap().doc.story(designwaraq_doc::StoryId(sid)).unwrap().text.clone();
         assert_eq!(text(&s), "Hello worldbrave ");
         // Alt-drag copies (the moved text is still selected).
         s.execute("text.placeCaret", &json!({"frame": fid, "point": at(&s, 12)})).unwrap();
@@ -807,7 +807,7 @@ mod bidi_caret_tests {
 
 #[cfg(test)]
 mod vertical_caret_tests {
-    use designcraft_doc::StoryId;
+    use designwaraq_doc::StoryId;
     use serde_json::json;
 
     use crate::Session;

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use craft_image_codecs::{ChannelLayout, CodecError, InkSet, Limits, SampleType, TiffBands};
+use waraq_image_codecs::{ChannelLayout, CodecError, InkSet, Limits, SampleType, TiffBands};
 use image::RgbaImage;
 
 use crate::CmykRaster;
@@ -103,7 +103,7 @@ fn photoshop_payload_bytes(bytes: &[u8], le: bool, big: bool, ifd_offset: u64) -
 /// its payloads are read from that directory. The probe walks only header bytes and allocates
 /// nothing.
 fn retained_meta_bytes(bytes: &[u8]) -> Option<usize> {
-    let info = craft_image_codecs::tiff_info(bytes).ok()?;
+    let info = waraq_image_codecs::tiff_info(bytes).ok()?;
     let page = info.default_page().and_then(|i| info.pages.get(i))?;
     Some(photoshop_payload_bytes(bytes, info.little_endian, info.big_tiff, page.ifd_offset))
 }

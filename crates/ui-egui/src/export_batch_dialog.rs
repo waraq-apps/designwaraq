@@ -2,7 +2,7 @@
 //! settings, written to a folder of its own) and the file names, see the files it will write,
 //! and keep the setup as a preset.
 
-use designcraft_engine::cmd::export_batch::{ExportFormat, ExportJob, ExportPreset, ExportVersion, builtin_presets, version_templates};
+use designwaraq_engine::cmd::export_batch::{ExportFormat, ExportJob, ExportPreset, ExportVersion, builtin_presets, version_templates};
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -66,8 +66,8 @@ fn pdf_kind(v: &ExportVersion) -> &'static str {
 }
 
 fn set_pdf_kind(v: &mut ExportVersion, kind: &str) {
-    let marks = designcraft_engine::cmd::export_batch::VersionMarks { crop: true, bleed: true, page_info: true };
-    let none = designcraft_engine::cmd::export_batch::VersionMarks::default();
+    let marks = designwaraq_engine::cmd::export_batch::VersionMarks { crop: true, bleed: true, page_info: true };
+    let none = designwaraq_engine::cmd::export_batch::VersionMarks::default();
     (v.bleed, v.marks, v.compress_images, v.standard, v.spreads) = match kind {
         "print" => (true, marks, false, "none".into(), false),
         "bleed" => (true, none, false, "none".into(), false),
@@ -103,10 +103,10 @@ impl ExportControls {
         wrap: bool,
         add: impl FnOnce(&mut egui::Ui) -> R,
     ) -> Option<R> {
-        use craft_ui_widgets::contract::{Props as _, ShowContainer as _};
+        use waraq_ui_widgets::contract::{Props as _, ShowContainer as _};
         let mut add = Some(add);
         let mut out = None;
-        craft_ui_widgets::layout_components::Row::new().id_salt(scope).wrap(wrap).show(ui, |ui, _| {
+        waraq_ui_widgets::layout_components::Row::new().id_salt(scope).wrap(wrap).show(ui, |ui, _| {
             if let Some(add) = add.take() {
                 out = Some(add(ui));
             }
@@ -121,12 +121,12 @@ impl ExportControls {
         &self,
         ui: &mut egui::Ui,
         scope: impl std::hash::Hash + std::fmt::Debug,
-        columns: &'static [craft_behavior::ColumnWidth],
+        columns: &'static [waraq_behavior::ColumnWidth],
         mut add: impl FnMut(&mut egui::Ui) -> R,
     ) -> Option<R> {
-        use craft_ui_widgets::contract::{Props as _, ShowContainer as _};
+        use waraq_ui_widgets::contract::{Props as _, ShowContainer as _};
         let mut out = None;
-        craft_ui_widgets::layout_components::Grid::new(columns).id_salt(scope).show(ui, |ui, _| {
+        waraq_ui_widgets::layout_components::Grid::new(columns).id_salt(scope).show(ui, |ui, _| {
             out = Some(add(ui));
         });
         out
@@ -135,49 +135,49 @@ impl ExportControls {
     /// Ids scoped by `scope` for what `add` shows, one under another. The body runs in every run of the stack: a stack
     /// with new ids (a version added or removed) is measured before it is drawn.
     fn scope(&self, ui: &mut egui::Ui, scope: impl std::hash::Hash + std::fmt::Debug, mut add: impl FnMut(&mut egui::Ui)) {
-        use craft_ui_widgets::contract::{Props as _, ShowContainer as _};
-        craft_ui_widgets::layout_components::Stack::new().id_salt(scope).fill_width().show(ui, |ui, _| add(ui));
+        use waraq_ui_widgets::contract::{Props as _, ShowContainer as _};
+        waraq_ui_widgets::layout_components::Stack::new().id_salt(scope).fill_width().show(ui, |ui, _| add(ui));
     }
 
     /// A wrapping line of options, indented under the line they belong to.
     fn options(&self, ui: &mut egui::Ui, scope: impl std::hash::Hash + std::fmt::Debug, mut add: impl FnMut(&mut egui::Ui)) {
-        use craft_ui_widgets::contract::{Props as _, ShowContainer as _};
-        craft_ui_widgets::layout_components::Row::new().id_salt(scope).wrap(true).indent(1).show(ui, |ui, _| add(ui));
+        use waraq_ui_widgets::contract::{Props as _, ShowContainer as _};
+        waraq_ui_widgets::layout_components::Row::new().id_salt(scope).wrap(true).indent(1).show(ui, |ui, _| add(ui));
     }
 
     /// A section's title.
     fn heading(&self, ui: &mut egui::Ui, text: &str) {
-        use craft_ui_widgets::contract::Show as _;
-        craft_ui_widgets::display::Text::new(text.to_owned()).role(craft_ui_widgets::style::TypeRole::BodyStrong).show(ui);
+        use waraq_ui_widgets::contract::Show as _;
+        waraq_ui_widgets::display::Text::new(text.to_owned()).role(waraq_ui_widgets::style::TypeRole::BodyStrong).show(ui);
     }
 
     /// A line of text: a note in the muted colour, a refusal in the error colour, or a count in the strong weight.
     fn note(&self, ui: &mut egui::Ui, text: &str, kind: Note) {
-        use craft_ui_widgets::contract::Show as _;
-        use craft_ui_widgets::display::{Shade, Text};
+        use waraq_ui_widgets::contract::Show as _;
+        use waraq_ui_widgets::display::{Shade, Text};
         let line = Text::new(text.to_owned());
         match kind {
             Note::Plain => line,
             Note::Muted => line.shade(Shade::Muted),
-            Note::Error => line.tone(craft_theme::variant::Tone::Bad),
-            Note::Strong => line.role(craft_ui_widgets::style::TypeRole::BodyStrong),
+            Note::Error => line.tone(waraq_theme::variant::Tone::Bad),
+            Note::Strong => line.role(waraq_ui_widgets::style::TypeRole::BodyStrong),
         }
         .show(ui);
     }
 
     /// The files the export will write, at most [`PREVIEW_ROWS`] of them, in a list that scrolls.
     fn files(&self, ui: &mut egui::Ui, files: &[String]) {
-        use craft_ui_widgets::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
-        use craft_ui_widgets::display::{Shade, Text};
+        use waraq_ui_widgets::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
+        use waraq_ui_widgets::display::{Shade, Text};
         let more = (files.len() > PREVIEW_ROWS).then(|| format!("… {}", files.len() - PREVIEW_ROWS));
-        craft_ui_widgets::layout_components::Stack::new()
+        waraq_ui_widgets::layout_components::Stack::new()
             .id_salt("export_batch_preview")
             .fill_width()
             .scroll(Scroll::vertical())
             .room_height(PREVIEW_ROOM)
             .show(ui, |ui, _| {
                 for f in files.iter().take(PREVIEW_ROWS) {
-                    Text::new(f.clone()).role(craft_ui_widgets::style::TypeRole::Mono).shade(Shade::Muted).show(ui);
+                    Text::new(f.clone()).role(waraq_ui_widgets::style::TypeRole::Mono).shade(Shade::Muted).show(ui);
                 }
                 if let Some(more) = &more {
                     Text::new(more.clone()).show(ui);
@@ -186,26 +186,26 @@ impl ExportControls {
     }
 
     fn button(&self, ui: &mut egui::Ui, label: &str, enabled: bool) -> ExportButton {
-        use craft_ui_widgets::contract::{Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Props as _, Show as _};
         let id = self.id(ui, "button", label);
-        let out = craft_ui_widgets::buttons::Button::new(label.to_owned()).id(id).enabled(enabled).show(ui);
+        let out = waraq_ui_widgets::buttons::Button::new(label.to_owned()).id(id).enabled(enabled).show(ui);
         let clicked = out.clicked();
         ExportButton { response: out.response, clicked }
     }
 
     /// A small button with the tooltip `tip`.
     fn small_button(&self, ui: &mut egui::Ui, label: &str, tip: &str) -> ExportButton {
-        use craft_ui_widgets::contract::{Props as _, Show as _};
-        let out = craft_ui_widgets::buttons::Button::new(label.to_owned()).id(self.id(ui, "button", label)).tooltip(tip.to_owned()).show(ui);
+        use waraq_ui_widgets::contract::{Props as _, Show as _};
+        let out = waraq_ui_widgets::buttons::Button::new(label.to_owned()).id(self.id(ui, "button", label)).tooltip(tip.to_owned()).show(ui);
         let clicked = out.clicked();
         ExportButton { response: out.response, clicked }
     }
 
     fn remove_button(&self, ui: &mut egui::Ui, label: &str) -> ExportButton {
-        use craft_ui_widgets::contract::{Props as _, Show as _};
-        use craft_ui_widgets::primitives::IconSpec;
+        use waraq_ui_widgets::contract::{Props as _, Show as _};
+        use waraq_ui_widgets::primitives::IconSpec;
         let id = self.id(ui, "remove", label);
-        let out = craft_ui_widgets::buttons::IconButton::new(IconSpec::svg(std::borrow::Cow::Borrowed("trash").into()))
+        let out = waraq_ui_widgets::buttons::IconButton::new(IconSpec::svg(std::borrow::Cow::Borrowed("trash").into()))
             .id(id)
             .label(label.to_owned())
             .show(ui);
@@ -214,9 +214,9 @@ impl ExportControls {
     }
 
     fn text(&self, ui: &mut egui::Ui, label: &str, value: &mut String, hint: bool) -> bool {
-        use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
         let id = self.id(ui, "text", label);
-        let field = craft_ui_widgets::text::TextField::new(label.to_owned(), Bind::given(value.clone())).id(id).limit(None);
+        let field = waraq_ui_widgets::text::TextField::new(label.to_owned(), Bind::given(value.clone())).id(id).limit(None);
         let out = if hint { field.placeholder(label.to_owned()).show(ui) } else { field.show(ui) };
         if let Some(next) = out.value().filter(|next| next.as_str() != value.as_str()) {
             *value = next.clone();
@@ -226,20 +226,20 @@ impl ExportControls {
     }
 
     fn check(&self, ui: &mut egui::Ui, label: &str, value: &mut bool) -> bool {
-        use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
         let id = self.id(ui, "check", label);
         let before = *value;
-        craft_ui_widgets::choice::Checkbox::new(Bind::bound(value)).id(id).label(label.to_owned()).show(ui);
+        waraq_ui_widgets::choice::Checkbox::new(Bind::bound(value)).id(id).label(label.to_owned()).show(ui);
         *value != before
     }
 
     /// Only a Commit/Set changes the job: dropdown previews and Escape cannot replace a
     /// preset, apply PDF quick settings or append a version.
     fn choice(&self, ui: &mut egui::Ui, label: &str, current: usize, entries: &[String], placeholder: &str) -> Option<usize> {
-        use craft_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Bind, Entry, Props as _, Show as _};
         let id = self.id(ui, "choice", label);
         let choices: Vec<_> = entries.iter().enumerate().map(|(i, name)| Entry::new(i, name.clone())).collect();
-        let out = craft_ui_widgets::pickers::Select::new(label.to_owned(), Bind::given(current), &choices)
+        let out = waraq_ui_widgets::pickers::Select::new(label.to_owned(), Bind::given(current), &choices)
             .id(id)
             .placeholder(placeholder.to_owned())
             .show(ui);
@@ -247,12 +247,12 @@ impl ExportControls {
     }
 
     fn combine(&self, ui: &mut egui::Ui, value: &mut bool, label: &str, per_layout: &str, all_layouts: &str) {
-        use craft_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+        use waraq_ui_widgets::contract::{Bind, Props as _, Show as _, ShowContainer as _};
         let out =
-            craft_ui_widgets::choice::RadioGroup::new(label.to_owned(), Bind::given(*value)).id(self.id(ui, "radio", label)).show(ui, |ui, _| {
-                craft_ui_widgets::layout_components::Row::new().show(ui, |ui, _| {
-                    craft_ui_widgets::choice::Radio::new(false).label(per_layout.to_owned()).show(ui);
-                    craft_ui_widgets::choice::Radio::new(true).label(all_layouts.to_owned()).show(ui);
+            waraq_ui_widgets::choice::RadioGroup::new(label.to_owned(), Bind::given(*value)).id(self.id(ui, "radio", label)).show(ui, |ui, _| {
+                waraq_ui_widgets::layout_components::Row::new().show(ui, |ui, _| {
+                    waraq_ui_widgets::choice::Radio::new(false).label(per_layout.to_owned()).show(ui);
+                    waraq_ui_widgets::choice::Radio::new(true).label(all_layouts.to_owned()).show(ui);
                 });
             });
         if let Some(next) = out.output.events.committed() {
@@ -261,16 +261,16 @@ impl ExportControls {
     }
 
     fn number(&self, ui: &mut egui::Ui, label: &str, value: &mut f64, range: std::ops::RangeInclusive<f64>, integer: bool) -> bool {
-        use craft_ui_widgets::contract::{Bind, Props as _, Show as _};
+        use waraq_ui_widgets::contract::{Bind, Props as _, Show as _};
         let id = self.id(ui, "number", label);
         if integer {
-            craft_ui_widgets::display::Text::new(label.to_owned()).show(ui);
+            waraq_ui_widgets::display::Text::new(label.to_owned()).show(ui);
         }
-        let field = craft_ui_widgets::text::NumberField::new(label.to_owned(), Bind::given(Some(*value)))
+        let field = waraq_ui_widgets::text::NumberField::new(label.to_owned(), Bind::given(Some(*value)))
             .id(id)
             .range(range.clone())
             .step(1.0)
-            .step_arrows(craft_ui_widgets::text::StepArrows::Leading);
+            .step_arrows(waraq_ui_widgets::text::StepArrows::Leading);
         let out = if integer { field.snap_typed(true).fixed_decimals(0).commit_decimals(0).show(ui) } else { field.unit("ppi").show(ui) };
         if let Some(Some(next)) = out.edit.events.landed().filter(|next| next.is_some_and(f64::is_finite)) {
             let next = next.clamp(*range.start(), *range.end());
@@ -283,11 +283,11 @@ impl ExportControls {
     }
 
     fn add_version(&self, ui: &mut egui::Ui, label: &str) -> Option<ExportVersion> {
-        use craft_ui_widgets::contract::{Entry, Props as _, Trigger};
+        use waraq_ui_widgets::contract::{Entry, Props as _, Trigger};
         let add = self.button(ui, label, true);
         let versions = version_templates();
         let entries: Vec<_> = versions.iter().enumerate().map(|(i, version)| Entry::new(i, version.name.clone())).collect();
-        let picked = craft_ui_widgets::menu::Menu::new(label.to_owned())
+        let picked = waraq_ui_widgets::menu::Menu::new(label.to_owned())
             .id(self.id(ui, "menu", label))
             .opened_by(&add.response, Trigger::Click)
             .pick(ui, &entries)
@@ -298,12 +298,12 @@ impl ExportControls {
 
 /// A version's line: its folder name, the format, the PDF settings (or the resolution), Duplicate and the remove button.
 /// The format and the other cells are as wide as their content asks, so the buttons stay near the fields.
-const VERSION_COLUMNS: &[craft_behavior::ColumnWidth] = &[
-    craft_behavior::ColumnWidth::Fixed(170.0),
-    craft_behavior::ColumnWidth::Fixed(88.0),
-    craft_behavior::ColumnWidth::Content,
-    craft_behavior::ColumnWidth::Content,
-    craft_behavior::ColumnWidth::Content,
+const VERSION_COLUMNS: &[waraq_behavior::ColumnWidth] = &[
+    waraq_behavior::ColumnWidth::Fixed(170.0),
+    waraq_behavior::ColumnWidth::Fixed(88.0),
+    waraq_behavior::ColumnWidth::Content,
+    waraq_behavior::ColumnWidth::Content,
+    waraq_behavior::ColumnWidth::Content,
 ];
 
 /// Export Layouts and Versions on the framework's dialog host.
@@ -316,9 +316,9 @@ fn form(app: &mut DesignApp, ui: &mut egui::Ui, d: &mut Dialog) -> Option<bool> 
 
 /// The dialog's body.
 pub fn show(app: &mut DesignApp, ui: &mut egui::Ui, d: &mut Dialog) {
-    use craft_ui_widgets::contract::{Props as _, ShowContainer as _};
-    let _ = craft_ui_widgets::runtime::inspect::record(ui, workflow_region(), |ui| {
-        craft_ui_widgets::layout_components::Stack::new().id_salt("export_batch_body").fill_width().show(ui, |ui, _| show_body(app, ui, d));
+    use waraq_ui_widgets::contract::{Props as _, ShowContainer as _};
+    let _ = waraq_ui_widgets::runtime::inspect::record(ui, workflow_region(), |ui| {
+        waraq_ui_widgets::layout_components::Stack::new().id_salt("export_batch_body").fill_width().show(ui, |ui, _| show_body(app, ui, d));
     });
 }
 
@@ -603,7 +603,7 @@ fn export_files(app: &mut DesignApp, d: &Dialog, job: ExportJob, dir: Option<Str
         let download = app.services.download.as_mut().ok_or("no download")?;
         for f in &files {
             let (Some(path), Some(b64)) = (f["path"].as_str(), f["base64"].as_str()) else { continue };
-            download(&path.replace('/', " - "), &designcraft_engine::cmd::base64_decode(b64))?;
+            download(&path.replace('/', " - "), &designwaraq_engine::cmd::base64_decode(b64))?;
         }
     }
     app.ui.status = crate::i18n::tr(&app.ui.language, "Exported {n} files").replace("{n}", &files.len().to_string());
@@ -620,7 +620,7 @@ mod tests {
     use super::*;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 2, "facingPages": false, "width": 300, "height": 400, "title": "Mag"})).unwrap();
         app.run("layout.createAlternate", json!({"name": "Tablet H", "width": 400, "height": 300, "fromName": "Print"})).unwrap();
         app
@@ -765,7 +765,7 @@ mod ui223_export_batch_workflow_tests {
     use egui_kittest::{Harness, kittest::Queryable};
 
     fn app_with(pages: usize, alternate: &str) -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": pages, "facingPages": false, "width": 300, "height": 400, "title": "Mag"})).unwrap();
         app.run("layout.createAlternate", json!({"name": alternate, "width": 400, "height": 300, "fromName": "Print"})).unwrap();
         open(&mut app, None);
@@ -828,8 +828,8 @@ mod ui223_export_batch_workflow_tests {
     fn last_payload(h: &Harness<'_, DesignApp>, command: &str) -> Value {
         h.state().session.journal.iter().rev().find(|(id, _)| id == command).unwrap().1.clone()
     }
-    fn sdk_element(h: &Harness<'_, DesignApp>, component: &str, label: &str, at: usize) -> craft_ui_widgets::runtime::inspect::Element {
-        craft_ui_widgets::runtime::inspect::recorded(&h.ctx, workflow_region())
+    fn sdk_element(h: &Harness<'_, DesignApp>, component: &str, label: &str, at: usize) -> waraq_ui_widgets::runtime::inspect::Element {
+        waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, workflow_region())
             .unwrap()
             .elements
             .iter()
@@ -840,7 +840,7 @@ mod ui223_export_batch_workflow_tests {
     }
     fn sdk_click(h: &mut Harness<'_, DesignApp>, component: &str, label: &str, at: usize) {
         let element = sdk_element(h, component, label, at);
-        let recorded = craft_ui_widgets::runtime::inspect::recorded(&h.ctx, workflow_region()).unwrap();
+        let recorded = waraq_ui_widgets::runtime::inspect::recorded(&h.ctx, workflow_region()).unwrap();
         assert!(
             recorded.hits.iter().any(|hit| hit.owner == element.id && hit.rect.intersects(element.rect)),
             "the actual component must own a hit area"
@@ -880,7 +880,7 @@ mod ui223_export_batch_workflow_tests {
     }
     /// A real installed Arabic face is an explicit native fixture precondition, not an OS
     /// package install or a synthetic glyph map. The app's current SYSTEM_UI_FONTS list lacks
-    /// Arab without optional CRAFT_FONTS; retain all its current definitions and add this face
+    /// Arab without optional WARAQ_FONTS; retain all its current definitions and add this face
     /// using the app's existing FontDb and baseline-aware fallback API.
     fn install_arabic_fixture(ctx: &egui::Context, language: &str) {
         #[cfg(target_os = "macos")]
@@ -889,7 +889,7 @@ mod ui223_export_batch_workflow_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = designwaraq_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -932,11 +932,11 @@ mod ui223_export_batch_workflow_tests {
             "مخطط الهاتف",
             "نسخة Café–α",
         ] {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| designwaraq_fonts::is_rtl(*c) && c.is_alphabetic()) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
-        for c in "مخطط الهاتف نسخة Café–α".chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+        for c in "مخطط الهاتف نسخة Café–α".chars().filter(|c| designwaraq_fonts::is_rtl(*c) && c.is_alphabetic()) {
             assert!(face.covers(c), "{family} lacks the real fixture-name glyph U+{:04X}", u32::from(c));
         }
         let mut definitions = ctx.fonts(|fonts| fonts.definitions().clone());
