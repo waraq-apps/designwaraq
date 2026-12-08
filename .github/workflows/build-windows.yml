@@ -54,15 +54,9 @@ jobs:
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
         run: >
-          cargo nextest run --no-fail-fast
+          cargo nextest run --locked --no-fail-fast
           -p designwaraq-ui-egui -p designwaraq-engine -p designwaraq-compose -p designwaraq-fonts
           -p designwaraq-pdf -p designwaraq-color -p designwaraq-mcp -p designwaraq-cli
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: cargo-lock
-          path: Cargo.lock
-          retention-days: 1
 
   build:
     name: Windows x64 portable
@@ -104,7 +98,7 @@ jobs:
           # No build machine paths in the program.
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
-          cargo build --release -p designwaraq -p designwaraq-cli --target x86_64-pc-windows-msvc
+          cargo build --release --locked -p designwaraq -p designwaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: Package portable zip
         id: pack
