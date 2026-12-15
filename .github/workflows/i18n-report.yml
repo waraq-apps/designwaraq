@@ -1,0 +1,44 @@
+# Manual: lists the interface strings each language still shows in English.
+name: Translation report
+
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  WARAQ_FONTS_REQUIRED: "1"
+
+jobs:
+  report:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: waraq-fonts
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: tests
+          cache-on-failure: true
+      - name: Report
+        shell: bash
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+        run: |
+          cargo test --locked -p designwaraq-ui-egui --lib missing_translations_report -- --ignored --nocapture > report.txt 2>&1 || true
+          grep -a "^i18n report\|missing$\|^ar (" report.txt | cut -c1-200000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: report.txt
+          retention-days: 1
