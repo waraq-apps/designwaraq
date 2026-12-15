@@ -197,6 +197,8 @@ pub(crate) fn second_window_viewport() -> egui::ViewportId {
 #[serde(default, rename_all = "camelCase")]
 pub struct UiState {
     pub brightness: theme::Brightness,
+    /// Auto: the interface follows the system's light or dark setting, and `brightness` is set from it.
+    pub follow_system_theme: bool,
     pub screen_mode: ScreenMode,
     /// The screen mode leaving Presentation returns to: the one it was entered from.
     pub presentation_return: ScreenMode,
@@ -424,10 +426,18 @@ pub struct UiState {
     pub stroke_front: bool,
 }
 
+impl UiState {
+    /// The Color Theme as Preferences and `window.brightness` name it: "auto" or a brightness id.
+    pub fn theme_id(&self) -> &'static str {
+        if self.follow_system_theme { "auto" } else { self.brightness.id() }
+    }
+}
+
 impl Default for UiState {
     fn default() -> Self {
         UiState {
             brightness: theme::Brightness::MediumDark,
+            follow_system_theme: false,
             screen_mode: ScreenMode::Normal,
             presentation_return: ScreenMode::Normal,
             presentation_view: None,

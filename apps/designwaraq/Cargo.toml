@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 waraq-nightly = { workspace = true }
+waraq-licence = { workspace = true }
 designwaraq-engine = { workspace = true }
 designwaraq-ui-egui = { workspace = true }
 # The agent settings file and the folders agent requests run under (`designwaraq_mcp::agents`).

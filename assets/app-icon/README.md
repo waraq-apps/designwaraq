@@ -35,12 +35,12 @@ The owner drew the cat in Waraq. `designwaraq.svg` is traced from the drawing at
 | `designwaraq-macos-512.png` | Runtime Dock icon on macOS (embedded by `apps/designwaraq`) |
 | `designwaraq.icns` | macOS bundle icon (`CFBundleIconFile`) |
 | `designwaraq.ico` | Windows exe icon, 16–256 px (embedded by `apps/designwaraq/build.rs`) |
-| `hicolor/<size>/apps/ai.storyteller.designwaraq.png` | Linux icon theme, 16–512 px; the 256 px one is also the runtime window icon on Windows and Linux |
-| `hicolor/scalable/apps/ai.storyteller.designwaraq.svg` | Linux scalable icon |
+| `hicolor/<size>/apps/com.waraqapps.designwaraq.png` | Linux icon theme, 16–512 px; the 256 px one is also the runtime window icon on Windows and Linux |
+| `hicolor/scalable/apps/com.waraqapps.designwaraq.svg` | Linux scalable icon |
 | `LICENSE.txt` | MIT OR Apache-2.0 |
 
-The app ID is `ai.storyteller.designwaraq`. It's used for the hicolor icon names, the Wayland app ID and
-`packaging/linux/ai.storyteller.designwaraq.desktop`.
+The app ID is `com.waraqapps.designwaraq`. It's used for the hicolor icon names, the Wayland app ID and
+`packaging/linux/com.waraqapps.designwaraq.desktop`.
 
 ## Regenerate
 

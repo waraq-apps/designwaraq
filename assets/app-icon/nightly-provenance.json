@@ -5,7 +5,7 @@
   "source_commit": null,
   "inputs": [
     {
-      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.designwaraq.png",
+      "path": "assets/app-icon/hicolor/256x256/apps/com.waraqapps.designwaraq.png",
       "sha256": "b8407dae4f43d6f0503ec6c1df619cca34b358d8bb230c6b0d18c992aa5a7f61",
       "purpose": "Windows/Linux native256 master"
     },

@@ -155,6 +155,8 @@ impl DesignApp {
             recovery_writing: false,
             egui_ctx: None,
             in_control: false,
+            licence_read_only: false,
+            licence_requested: false,
             object_clip_text: None,
             object_clip_change: None,
             ime_marked: None,

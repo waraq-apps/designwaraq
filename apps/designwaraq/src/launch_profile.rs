@@ -52,7 +52,7 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>) -> Vec<Pat
     {
         let mut roots = vec![PathBuf::from("/usr/bin/designwaraq"), PathBuf::from("/usr/local/bin/designwaraq"), PathBuf::from("/opt/designwaraq")];
         if let Some(home) = abs_env(&env, "HOME") {
-            roots.push(home.join(".var/app/ai.storyteller.designwaraq"));
+            roots.push(home.join(".var/app/com.waraqapps.designwaraq"));
         }
         roots
     }
@@ -63,8 +63,8 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>) -> Vec<Pat
         if let Some(home) = abs_env(&env, "HOME") {
             let library = home.join("Library");
             roots.push(library.join("Preferences/DesignWaraq.plist"));
-            roots.push(library.join("Preferences/ai.storyteller.designwaraq.plist"));
-            roots.push(library.join("Saved Application State/ai.storyteller.designwaraq.savedState"));
+            roots.push(library.join("Preferences/com.waraqapps.designwaraq.plist"));
+            roots.push(library.join("Saved Application State/com.waraqapps.designwaraq.savedState"));
             roots.push(home.join("Applications/DesignWaraq.app"));
         }
         roots

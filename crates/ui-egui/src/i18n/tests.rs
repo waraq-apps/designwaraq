@@ -666,6 +666,19 @@ fn interface_strings() -> HashSet<&'static str> {
     keys
 }
 
+/// The Arabic interface is complete: every interface string has an Arabic row, except key names, codes and brands.
+#[test]
+fn arabic_translates_every_interface_string() {
+    const SAME: [&str; 26] = [
+        "+Bin", "−Bin", "+LOC", "ΔLOC", "−LOC", "/1000 em", "180°", "Alt", "Caps Lock", "Cmd", "Ctrl", "DesignWaraq Updates", "DesignWaraq page",
+        "EffectWaraq", "H", "IT", "PDF/X-1a:2003", "Pdf", "PhotoWaraq", "Q", "Shift", "VA", "Win", "Y:", "W:", "H:",
+    ];
+    let table: HashSet<_> = ar::TABLE.iter().map(|(key, _)| *key).collect();
+    let mut missing: Vec<_> = interface_strings().into_iter().filter(|key| !table.contains(key) && !SAME.contains(key)).collect();
+    missing.sort_unstable();
+    assert!(missing.is_empty(), "{} interface strings have no Arabic row: {missing:?}", missing.len());
+}
+
 #[test]
 fn czech_counts_use_the_plural_form_for_the_number() {
     for (noun, [one, few, other]) in cs::PLURALS {

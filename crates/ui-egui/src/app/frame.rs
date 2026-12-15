@@ -86,6 +86,18 @@ impl DesignApp {
             // The font scan runs in the background: look again shortly.
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
+        if self.ui.follow_system_theme
+            && let Some(system) = ctx.system_theme()
+        {
+            let wanted = match system {
+                egui::Theme::Dark => theme::Brightness::MediumDark,
+                egui::Theme::Light => theme::Brightness::Light,
+            };
+            if self.ui.brightness != wanted {
+                self.ui.brightness = wanted;
+                self.restyle = true;
+            }
+        }
         if self.restyle {
             theme::apply(ctx, &theme::Tokens::for_brightness(self.ui.brightness));
             self.restyle = false;

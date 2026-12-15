@@ -11,12 +11,12 @@
 # `appstreamcli compose`; the freedesktop runtime and SDK named in the manifest are
 # installed per-user from Flathub. Unless --no-test, the bundle is then installed per-user and
 # `designwaraq-cli --version` is run inside the sandbox as a smoke test.
-# Manifest: packaging/linux/flatpak/ai.storyteller.designwaraq.bundle.yml.
+# Manifest: packaging/linux/flatpak/com.waraqapps.designwaraq.bundle.yml.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.designwaraq
+APP_ID=com.waraqapps.designwaraq
 FLATPAK_ID="$APP_ID"
 # The remote indexes both app IDs on the stable ref branch; IDs isolate installations.
 FLATPAK_BRANCH=stable
@@ -63,7 +63,7 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
   cat >"$WORK/stage/bin/designwaraq" <<'WRAPPER'
 #!/bin/sh
 # Start the compiled nightly-v1 flavor inside the sandbox. The profile is the Launcher's protocol
-# and stays in this bundle's own per-app home (ai.storyteller.designwaraq.nightly), never the
+# and stays in this bundle's own per-app home (com.waraqapps.designwaraq.nightly), never the
 # stable bundle's folder; the app refuses a DESIGNWARAQ_CONFIG_DIR override.
 set -eu
 real_bin=/app/libexec/designwaraq
@@ -84,7 +84,7 @@ WRAPPER
   chmod 755 "$WORK/stage/bin/designwaraq"
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
       -e "s|^Name=DesignWaraq$|Name=DesignWaraq Nightly|" \
-      -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.designwaraq.nightly-v1|' \
+      -e 's|^StartupWMClass=.*|StartupWMClass=com.waraqapps.designwaraq.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
@@ -102,7 +102,7 @@ WRAPPER
   rm -rf "$WORK/stage/share/icons/hicolor"
   install -Dm644 "$NIGHTLY_ICON" \
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
-  sed -e "s|ai\.storyteller\.designwaraq|$FLATPAK_ID|g" \
+  sed -e "s|com\.waraqapps\.designwaraq|$FLATPAK_ID|g" \
       -e 's|- install -Dm755 bin/designwaraq /app/bin/designwaraq|- install -Dm755 bin/designwaraq-bin /app/libexec/designwaraq\n      - install -Dm755 bin/designwaraq /app/bin/designwaraq|' \
       "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
 else

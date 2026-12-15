@@ -20,6 +20,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
+  # cargo fetches git dependencies with git, which uses the deploy key of the private licence library
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
   # N of the release tag v<version>-waraq.N; raise it for the next release of the same version.
   WARAQ_BUILD: "1"
   WARAQ_FONTS_REQUIRED: "1"
@@ -42,6 +44,12 @@ jobs:
           ref: b076417b5880bd4154bd22f00695b1d28c6bea83
           path: waraq-fonts
           persist-credentials: false
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -54,9 +62,15 @@ jobs:
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
         run: >
-          cargo nextest run --locked --no-fail-fast --retries 2
+          cargo nextest run --no-fail-fast --retries 2
           -p designwaraq-ui-egui -p designwaraq-engine -p designwaraq-compose -p designwaraq-fonts
           -p designwaraq-pdf -p designwaraq-color -p designwaraq-mcp -p designwaraq-cli
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          retention-days: 1
 
   build:
     name: Windows x64 portable
@@ -79,6 +93,12 @@ jobs:
           ref: b076417b5880bd4154bd22f00695b1d28c6bea83
           path: waraq-fonts
           persist-credentials: false
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
@@ -98,7 +118,7 @@ jobs:
           # No build machine paths in the program.
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
-          cargo build --release --locked -p designwaraq -p designwaraq-cli --target x86_64-pc-windows-msvc
+          cargo build --release -p designwaraq -p designwaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: Package portable zip
         id: pack

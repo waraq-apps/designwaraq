@@ -34,7 +34,7 @@
   <key>CFBundleExecutable</key>
   <string>DesignWaraq</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.storyteller.designwaraq</string>
+  <string>com.waraqapps.designwaraq</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundlePackageType</key>
@@ -80,7 +80,7 @@
       <key>CFBundleTypeIconFile</key>
       <string>DesignWaraq</string>
       <key>LSItemContentTypes</key>
-      <array><string>ai.storyteller.designwaraq.document</string></array>
+      <array><string>com.waraqapps.designwaraq.document</string></array>
     </dict>
     <dict>
       <key>CFBundleTypeName</key>
@@ -91,7 +91,7 @@
       <key>LSHandlerRank</key>
       <string>Alternate</string>
       <key>LSItemContentTypes</key>
-      <array><string>ai.storyteller.designwaraq.idml</string></array>
+      <array><string>com.waraqapps.designwaraq.idml</string></array>
     </dict>
     <!-- The same, by extension. When another installed app (InDesign) exports its own type for
          .idml, files get that type instead of the one imported below, so the entry above no
@@ -128,7 +128,7 @@
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.designwaraq.document</string>
+      <string>com.waraqapps.designwaraq.document</string>
       <key>UTTypeDescription</key>
       <string>DesignWaraq Document</string>
       <key>UTTypeConformsTo</key>
@@ -152,7 +152,7 @@
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.designwaraq.idml</string>
+      <string>com.waraqapps.designwaraq.idml</string>
       <key>UTTypeDescription</key>
       <string>IDML Document</string>
       <key>UTTypeConformsTo</key>

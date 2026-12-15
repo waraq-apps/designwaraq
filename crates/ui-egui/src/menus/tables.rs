@@ -653,6 +653,7 @@ pub const MENUS: &[(&str, &[&str])] = &[
             "cmd:file.newSample",
             "-",
             "ui:help.checkForUpdates",
+            "ui:help.licence",
             "ui:help.about",
         ],
     ),

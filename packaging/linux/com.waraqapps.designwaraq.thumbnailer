@@ -1,4 +1,4 @@
-# Installed as share/thumbnailers/ai.storyteller.designwaraq.thumbnailer (package.sh). File managers
+# Installed as share/thumbnailers/com.waraqapps.designwaraq.thumbnailer (package.sh). File managers
 # that read freedesktop thumbnailers (Nautilus, Thunar, Dolphin through KIO) run it for .designwaraq
 # files: %i is the file, %o the PNG to write, %s the size in pixels. It writes the first-page preview
 # saved in the file; a file without one keeps the file type's icon.

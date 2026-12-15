@@ -19,7 +19,7 @@ function Get-NightlyArchiveSpec([string] $Version, [string] $Arch) {
     UnsignedArchive = "designwaraq-$Version-windows-x86_64-nightly.unsigned.zip"
     Executables = @('designwaraq.exe')
     Channel = 'nightly-v1'
-    AppId = 'ai.storyteller.designwaraq.nightly-v1'
+    AppId = 'com.waraqapps.designwaraq.nightly-v1'
   }
 }
 

@@ -290,7 +290,7 @@ fn validate_pdf(args: &[String]) -> Result<(), String> {
 
 /// `thumbnail FILE OUT [SIZE]`: the first-page preview saved in a `.designwaraq` file, as a PNG
 /// whose longer side is at most SIZE pixels (never enlarged). It is the freedesktop thumbnailer
-/// (`packaging/linux/ai.storyteller.designwaraq.thumbnailer`), so it only reads the preview: a file
+/// (`packaging/linux/com.waraqapps.designwaraq.thumbnailer`), so it only reads the preview: a file
 /// without one fails, and the file manager keeps the file type's icon.
 fn thumbnail(args: &[String]) -> Result<(), String> {
     const USAGE: &str = "usage: designwaraq-cli thumbnail FILE.designwaraq OUT.png [SIZE]";

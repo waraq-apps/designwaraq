@@ -41,7 +41,7 @@ class NightlyMetadata(unittest.TestCase):
         for key in POLICY.ASSOCIATIONS:
             self.assertNotIn(key, rendered)
         self.assertNotEqual(rendered["CFBundleIdentifier"], stable["CFBundleIdentifier"])
-        self.assertEqual(rendered["CFBundleIdentifier"], "ai.storyteller.designwaraq.nightly")
+        self.assertEqual(rendered["CFBundleIdentifier"], "com.waraqapps.designwaraq.nightly")
         self.assertEqual(rendered["CFBundleExecutable"], "DesignWaraq")
         self.assertEqual(rendered["DesignWaraqVersion"], VERSION)
         self.assertEqual(rendered["DesignWaraqBuildCommit"], COMMIT)

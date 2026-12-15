@@ -44,7 +44,7 @@ def launchers():
 
 
 TAR_LAUNCHER = LINUX / "nightly-launch.sh"
-TAR_IDENTITY = "ai.storyteller.designwaraq.nightly"
+TAR_IDENTITY = "com.waraqapps.designwaraq.nightly"
 RECORDER = '#!/bin/sh\nfor arg in "$@"; do printf "<%s>\\n" "$arg"; done\n'
 
 
@@ -87,7 +87,7 @@ class LinuxLaunchers(unittest.TestCase):
         self.assertIn(f"StartupWMClass={app_id}", package)
         self.assertIn(f"StartupWMClass={app_id}", flatpak)
         # The stable entry keeps its own class, so the two windows never share one.
-        stable = (LINUX / "ai.storyteller.designwaraq.desktop").read_text(encoding="utf-8")
+        stable = (LINUX / "com.waraqapps.designwaraq.desktop").read_text(encoding="utf-8")
         self.assertIn(f"StartupWMClass={constant('APP_ID')}\n", stable)
 
     def test_the_flatpak_bundle_id_is_the_nightly_package_id(self):

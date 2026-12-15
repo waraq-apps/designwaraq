@@ -1837,7 +1837,7 @@ pub fn cancel(app: &mut DesignApp) {
         }
         // The Color Theme shown while choosing goes back too.
         if let Some(b) = d.fields.get("openedBrightness").and_then(Value::as_str)
-            && b != app.ui.brightness.id()
+            && b != app.ui.theme_id()
         {
             let _ = app.run("window.brightness", json!({"brightness": b}));
         }
@@ -2521,7 +2521,7 @@ fn confirm_part4(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             app.run(view, json!({}))?;
             app.run("window.richBlack", json!({"on": d.b("richBlack")}))?;
             // Interface: the theme (already showing, unless set without a click) and the Tools panel.
-            if let Some(b) = d.fields.get("brightness").and_then(Value::as_str).filter(|b| *b != app.ui.brightness.id()) {
+            if let Some(b) = d.fields.get("brightness").and_then(Value::as_str).filter(|b| *b != app.ui.theme_id()) {
                 app.run("window.brightness", json!({"brightness": b}))?;
             }
             if d.fields.contains_key("toolsColumns") {

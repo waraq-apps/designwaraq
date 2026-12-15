@@ -56,6 +56,8 @@ struct App {
     session: nightly_session::Shared,
     /// Whether this window showed the previous Nightly session's unclean-exit notice.
     unclean_notice_shown: bool,
+    /// The licence lock: sign-in, plan and read-only mode, as in every Waraq program.
+    gate: waraq_licence::ui::Gate,
 }
 
 impl eframe::App for App {
@@ -99,6 +101,16 @@ impl eframe::App for App {
                 // Noted for a start again after a graphics failure, which reopens them (`gpu::restart`).
                 self.startup.opening(apple_events::poll(&self.apple_events, &mut self.app, ui.ctx()));
             }
+        }
+        // The licence screen fills the window until the account is signed in and the plan is valid.
+        let lang = if self.app.interface_language() == "ar" { waraq_licence::ui::Lang::Ar } else { waraq_licence::ui::Lang::En };
+        if self.gate.show(ui, lang) == waraq_licence::ui::Access::Blocked {
+            self.startup.leave();
+            return;
+        }
+        self.app.set_licence_read_only(!self.gate.can_edit());
+        if self.app.take_licence_request() {
+            self.gate.open_account();
         }
         #[cfg(target_os = "macos")]
         self.app.set_input_source(selected_input_source());
@@ -317,7 +329,7 @@ fn app_icon() -> Option<egui::IconData> {
     let png: &[u8] = if designwaraq_ui_egui::channel::is_nightly() {
         include_bytes!("../../../assets/app-icon/designwaraq-nightly.png")
     } else {
-        include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.designwaraq.png")
+        include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/com.waraqapps.designwaraq.png")
     };
     eframe::icon_data::from_png_bytes(png).map_err(|e| log::warn!("app icon: {e}")).ok()
 }
@@ -721,6 +733,10 @@ fn main() -> std::process::ExitCode {
                     log_errors_after_startup: device,
                     session: app_session,
                     unclean_notice_shown,
+                    gate: waraq_licence::ui::Gate::start(
+                        waraq_licence::Config::new("design", env!("CARGO_PKG_VERSION")),
+                        waraq_licence::ui::AppName::new("DesignWaraq", "DesignWaraq"),
+                    ),
                 }))
             }),
         )

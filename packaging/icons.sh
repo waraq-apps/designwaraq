@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$ROOT/assets/app-icon"
 SVG="$DIR/designwaraq.svg"
-ID="ai.storyteller.designwaraq"
+ID="com.waraqapps.designwaraq"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

@@ -398,7 +398,12 @@ fn interface(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) {
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_owned();
     group(ui, &tr("Appearance"), |ui| {
         let current = d.s("brightness");
-        let held = crate::theme::Brightness::ALL.iter().map(|b| b.id()).find(|id| *id == current).unwrap_or(crate::theme::Brightness::default().id());
+        let held = if current == "auto" {
+            "auto"
+        } else {
+            crate::theme::Brightness::ALL.iter().map(|b| b.id()).find(|id| *id == current).unwrap_or(crate::theme::Brightness::default().id())
+        };
+        let shown = app.ui.brightness.id();
         let mut picked = None;
         Row::new().id_salt("preferences_theme_row").show(ui, |ui, _| {
             Text::new(tr("Color Theme:")).show(ui);
@@ -413,6 +418,11 @@ fn interface(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) {
                 });
             });
             picked = edited(theme.output.events, held);
+            let auto = held == "auto";
+            let out = Checkbox::new(Bind::given(auto)).label(tr("Auto (follow the system)")).id_salt("preferences_theme_auto").show(ui);
+            if let Some(next) = edited(out.events, auto) {
+                picked = Some(if next { "auto" } else { shown });
+            }
         });
         if let Some(id) = picked {
             d.fields.insert("brightness".into(), json!(id));
@@ -765,6 +775,27 @@ mod tests {
         assert!(h.state().ui.dialog.is_none());
         assert_eq!(h.state().ui.brightness, Brightness::Dark);
         assert!(h.state().ui.tools_double_column);
+    }
+
+    /// Auto follows the system's light or dark setting; Cancel goes back, a swatch switches it off.
+    #[test]
+    fn auto_theme_follows_the_system_until_a_swatch_is_picked() {
+        let mut h = open(with_preferences("interface"));
+        assert!(!h.state().ui.follow_system_theme);
+        click(&mut h, Role::CheckBox, "Auto (follow the system)");
+        assert!(h.state().ui.follow_system_theme);
+        click(&mut h, Role::Button, "Cancel");
+        assert!(!h.state().ui.follow_system_theme, "Cancel goes back to the fixed theme");
+
+        let mut h = open(with_preferences("interface"));
+        click(&mut h, Role::CheckBox, "Auto (follow the system)");
+        click(&mut h, Role::Button, "OK");
+        assert!(h.state().ui.follow_system_theme);
+        let mut app = with_preferences("interface");
+        app.run("window.brightness", json!({"brightness": "auto"})).unwrap();
+        assert_eq!(app.ui.theme_id(), "auto");
+        app.run("window.brightness", json!({"brightness": "light"})).unwrap();
+        assert!(!app.ui.follow_system_theme && app.ui.brightness == Brightness::Light, "a named theme is a fixed choice");
     }
 
     /// The framework successor of `preferences_first_setting_switches_interface_language`'s pick and Cancel, which

@@ -797,8 +797,8 @@ fn run_ui_part2(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             f["uiScale"] = json!((app.ui.ui_scale * 100.0).round());
             f["autoCollapseIconicPanels"] = json!(app.ui.dock_auto_collapse);
             // Interface: Cancel goes back to the theme Preferences opened with.
-            f["brightness"] = json!(app.ui.brightness.id());
-            f["openedBrightness"] = json!(app.ui.brightness.id());
+            f["brightness"] = json!(app.ui.theme_id());
+            f["openedBrightness"] = json!(app.ui.theme_id());
             f["toolsColumns"] = json!(if app.ui.tools_double_column { "double" } else { "single" });
             f["richBlack"] = json!(app.ui.rich_black);
             f["dynamicSpelling"] = json!(app.ui.dynamic_spelling);
@@ -1292,6 +1292,10 @@ fn run_ui_part5(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             app.ui.about = p.get("open").and_then(Value::as_bool).unwrap_or(true);
             Ok(json!(app.ui.about))
         }
+        "help.licence" => {
+            app.licence_requested = true;
+            Ok(Value::Null)
+        }
         "help.checkForUpdates" => crate::updates_ui::check(app),
         h if h.starts_with("help.") && designwaraq_engine::links::get(&h[5..]).is_some() => {
             let url = designwaraq_engine::links::get(&h[5..]).unwrap_or_default().to_string();
@@ -1402,8 +1406,13 @@ fn run_ui_part5(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             Ok(Value::Null)
         }
         "window.brightness" => {
-            let b = p.get("brightness").and_then(Value::as_str).and_then(crate::theme::Brightness::parse).unwrap_or(crate::theme::Brightness::Dark);
-            app.ui.brightness = b;
+            let name = p.get("brightness").and_then(Value::as_str);
+            if name.is_some_and(|n| n.eq_ignore_ascii_case("auto")) {
+                app.ui.follow_system_theme = true;
+            } else {
+                app.ui.follow_system_theme = false;
+                app.ui.brightness = name.and_then(crate::theme::Brightness::parse).unwrap_or(crate::theme::Brightness::Dark);
+            }
             app.restyle = true;
             Ok(Value::Null)
         }

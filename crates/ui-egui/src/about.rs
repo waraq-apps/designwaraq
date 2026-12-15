@@ -141,6 +141,8 @@ mod framework {
             }
         });
         Text::new(tr("Open source. No telemetry.")).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+        // The owner of this build, in the same words in every interface language.
+        Text::new("© 2026 عارف أبورويس — ورق").role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
     }
 }
 
