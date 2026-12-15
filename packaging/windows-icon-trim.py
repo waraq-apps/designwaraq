@@ -3,7 +3,7 @@ from PIL import Image, ImageChops, ImageFilter
 
 ROOT = sys.argv[1]
 A = ROOT + "/assets/app-icon/"
-FILL = 0.965  # the wider side of the artwork fills 96.5% of the box: a thin margin like Windows' own icons
+FILL = 0.98  # the wider side of the artwork fills 98% of the box: about a 1% margin each side (2 px at 256)
 
 src = Image.open(A + "designwaraq-1024.png").convert("RGBA")
 box = src.split()[3].point(lambda v: 255 if v > 8 else 0).getbbox()
@@ -37,6 +37,14 @@ sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 pngs = []
 for n in sizes:
     b = io.BytesIO()
+    if n == 16:
+        # The hand-tuned 16 px frame already fills its box: kept as it was.
+        d = open(A + "designwaraq.ico", "rb").read()
+        for i in range(struct.unpack_from("<H", d, 4)[0]):
+            w, h, c, r, pl, bits, sz, off = struct.unpack_from("<BBBBHHII", d, 6 + 16 * i)
+            if w == 16:
+                pngs.append(d[off:off + sz])
+        continue
     render(n).save(b, "PNG", optimize=True)
     pngs.append(b.getvalue())
 head = struct.pack("<HHH", 0, 1, len(sizes))

@@ -58,4 +58,4 @@ members are in [`nightly-provenance.json`](nightly-provenance.json); the stable 
 recoloured. `build.rs` embeds `designwaraq-nightly.ico` into a nightly `designwaraq.exe`, and the
 nightly bundle uses `designwaraq-nightly.icns`.
 
-Windows: `designwaraq.ico` (16, 20, 24, 32, 40, 48, 64, 128, 256) and `designwaraq-windows-256.png` (the runtime window icon) are the same artwork with its empty transparent margin trimmed and scaled evenly into the box (`packaging/windows-icon-trim.py`). The other platforms keep the untrimmed tile.
+Windows: `designwaraq.ico` (16, 20, 24, 32, 40, 48, 64, 128, 256) and `designwaraq-windows-256.png` (the runtime window icon) are the same artwork with its empty transparent margin trimmed (about 1% left) and scaled evenly into the box; the 16 px frame is the original hand-tuned one (`packaging/windows-icon-trim.py`). The other platforms keep the untrimmed tile.
