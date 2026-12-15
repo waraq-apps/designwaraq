@@ -2704,6 +2704,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Cancel the new shortcut", "Avbryt det nya kortkommandot"),
     ("Caps Lock", "Caps Lock"),
     ("Check for Updates…", "Sök efter uppdateringar…"),
+    ("Licence…", "Licens…"),
     ("Choose a command…", "Välj ett kommando…"),
     ("Click a key to see its shortcuts", "Klicka på en tangent för att se dess kortkommandon"),
     ("Close Other Panels in Group", "Stäng andra paneler i gruppen"),
