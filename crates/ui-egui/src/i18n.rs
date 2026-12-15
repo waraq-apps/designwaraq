@@ -52,6 +52,11 @@ pub fn picker_languages() -> Vec<(&'static str, &'static str)> {
     std::iter::once(LANGUAGES[0]).chain(rest).collect()
 }
 
+/// The program's name in the interface language: «تصميم ورق» in Arabic, DesignWaraq elsewhere.
+pub fn app_name(lang: &str) -> &'static str {
+    if is_rtl(lang) { "تصميم ورق" } else { "DesignWaraq" }
+}
+
 /// Interface direction; independent of document binding and paragraph direction.
 pub fn is_rtl(lang: &str) -> bool {
     lang == "ar"

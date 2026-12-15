@@ -216,6 +216,10 @@ fn load_prefs(app: &mut DesignApp) {
     if no_prefs() {
         return;
     }
+    // First run (no saved settings yet): Arabic. A saved choice, English included, always wins.
+    if prefs_path().is_some_and(|p| !p.exists()) {
+        app.ui.language = "ar".into();
+    }
     if let Some(p) = prefs_path()
         && let Ok(bytes) = std::fs::read(&p)
     {

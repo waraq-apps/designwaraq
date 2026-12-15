@@ -329,8 +329,8 @@ mod framework {
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
         let title = match app.session.active() {
-            Some(d) => (format!("DesignWaraq — {}", crate::rtl::isolate(&d.title())), d.is_dirty()),
-            None => ("DesignWaraq".to_string(), false),
+            Some(d) => (format!("{} — {}", crate::i18n::app_name(&lang), crate::rtl::isolate(&d.title())), d.is_dirty()),
+            None => (crate::i18n::app_name(&lang).to_string(), false),
         };
         let title = if title.1 { Title::unsaved(title.0) } else { Title::new(title.0) };
         let native_menu = app.native_menu;
@@ -360,9 +360,21 @@ mod framework {
                     }
                 },
                 |ui, _| {
-                    // Waraq Language Pattern: one button in the title bar, naming the other language.
-                    let (label, next) = if app_ref.ui.language == "ar" { ("English", "") } else { ("العربية", "ar") };
-                    if Button::new(label.to_owned()).id_salt("app_bar_language").show(ui).clicked() {
+                    // Waraq Language Pattern: «العربية | English», both always visible, the current one lit; one click switches
+                    // the whole interface at once (saved with the other settings).
+                    let entries: [waraq_ui_widgets::contract::Entry<&'static str>; 2] = [
+                        waraq_ui_widgets::contract::Entry::new("ar", "العربية".to_owned()),
+                        waraq_ui_widgets::contract::Entry::new("", "English".to_owned()),
+                    ];
+                    let current: &'static str = if app_ref.ui.language == "ar" { "ar" } else { "" };
+                    let out = waraq_ui_widgets::choice::Segmented::new("Language", waraq_ui_widgets::contract::Bind::given(current), &entries)
+                        .id_salt("app_bar_language")
+                        .show(ui);
+                    let mut next = current;
+                    for event in out.events {
+                        event.apply(&mut next);
+                    }
+                    if next != current {
                         asks.borrow_mut().push(Ask::Run("app.language", json!({"lang": next})));
                     }
                     let share = {
