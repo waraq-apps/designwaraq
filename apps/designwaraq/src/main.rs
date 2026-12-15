@@ -105,6 +105,8 @@ impl eframe::App for App {
         // The licence screen fills the window until the account is signed in and the plan is valid.
         let lang = if self.app.interface_language() == "ar" { waraq_licence::ui::Lang::Ar } else { waraq_licence::ui::Lang::En };
         if self.gate.show(ui, lang) == waraq_licence::ui::Access::Blocked {
+            // Nothing edits behind the sign-in screen: not an agent, not the control channel.
+            self.app.set_licence_read_only(true);
             self.startup.leave();
             return;
         }
@@ -673,6 +675,8 @@ fn main() -> std::process::ExitCode {
                 // The waraq UI framework's runtime, before the context's first pass (it refuses to install
                 // inside one): the whole interface is the framework's.
                 app.install_framework(&cc.egui_ctx);
+                // Read-only until the licence screen lets the program through (set again each frame).
+                app.set_licence_read_only(true);
                 if nightly {
                     // Installed and updated by the Launcher: never check the stable feed from here.
                     app.set_updates_managed(Some("the launcher"));
@@ -735,7 +739,7 @@ fn main() -> std::process::ExitCode {
                     unclean_notice_shown,
                     gate: waraq_licence::ui::Gate::start(
                         waraq_licence::Config::new("design", env!("CARGO_PKG_VERSION")),
-                        waraq_licence::ui::AppName::new("DesignWaraq", "DesignWaraq"),
+                        waraq_licence::ui::AppName::new("DesignWaraq", "تصميم ورق"),
                     ),
                 }))
             }),

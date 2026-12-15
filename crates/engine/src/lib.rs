@@ -470,11 +470,22 @@ impl Default for Prefs {
     }
 }
 
+/// Whether a read-only licence refuses command `id`: saving, exporting, packaging, printing, serializing, undo and redo, and every command that changes a document.
+pub fn blocked_when_read_only(id: &str) -> bool {
+    let file_out = ["file.save", "file.export", "file.package", "file.print", "file.serialize", "book.export", "book.syncStyles", "book.paginate", "export.", "edit.undo", "edit.redo"];
+    if id.contains("Preset") {
+        return false;
+    }
+    file_out.iter().any(|p| id.starts_with(p)) || find_command(id).is_some_and(|spec| spec.undoable)
+}
+
 pub struct Session {
     docs: Vec<DocState>,
     active: Option<usize>,
     /// An undoable command is running: the commands it runs are part of its undo step.
     in_undo_step: bool,
+    /// The licence has ended: commands that edit, save or export are refused, whoever asks (menus, gestures, agents).
+    pub read_only: bool,
     /// Scripts running one inside another, and the steps the outermost may still run
     /// ([`script::MAX_SCRIPT_DEPTH`], [`script::MAX_SCRIPT_STEPS`]).
     pub(crate) script_depth: usize,
@@ -563,6 +574,7 @@ impl Session {
             docs: vec![],
             active: None,
             in_undo_step: false,
+            read_only: false,
             script_depth: 0,
             script_steps: 0,
             prefs: Prefs::default(),
@@ -728,6 +740,7 @@ impl Session {
     /// Run command `id`. A panic inside it becomes [`EngineError::Internal`] and leaves the
     /// document as it was (see [`guard`]).
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
+        self.refuse_when_read_only(id)?;
         let spec = find_command(id);
         if let Some(spec) = spec
             && let cmd::SuccessPasses::IfDocumentChanged(unchanged) = spec.success_passes
@@ -763,6 +776,14 @@ impl Session {
             self.end_composition()?;
         }
         self.guarded(id, |s| s.execute_unguarded(id, params, spec))
+    }
+
+    /// Refuses a command that edits, saves or exports while the licence is read-only.
+    pub(crate) fn refuse_when_read_only(&self, id: &str) -> Result<()> {
+        if self.read_only && blocked_when_read_only(id) {
+            return Err(EngineError::Other("The licence has ended: DesignWaraq is read-only. Open Help › Licence.".into()));
+        }
+        Ok(())
     }
 
     fn execute_unguarded(&mut self, id: &str, params: &Value, spec: Option<&CommandSpec>) -> Result<Value> {

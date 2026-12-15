@@ -1,18 +1,10 @@
 use super::{DesignApp, UiRequest, Value, canvas, dialogs, json, menus};
 
-/// Commands a read-only licence refuses: saving, exporting, packaging, printing, and every command that changes a document.
-fn licence_blocks(id: &str) -> bool {
-    const FILES: [&str; 4] = ["file.save", "file.export", "file.package", "file.print"];
-    FILES.iter().any(|p| id.starts_with(p))
-        || id.starts_with("export.")
-        || designwaraq_engine::command_specs().iter().any(|spec| spec.id == id && spec.undoable)
-}
-
 impl DesignApp {
     /// THE entry point for every action (menus, shortcuts, palette, panels, control channel).
     /// The host sets this each frame from the licence: while it is on, commands that edit, save or export are refused.
     pub fn set_licence_read_only(&mut self, on: bool) {
-        self.licence_read_only = on;
+        self.session.read_only = on;
     }
 
     /// Whether Help › Licence was chosen since the last call.
@@ -26,7 +18,7 @@ impl DesignApp {
     }
 
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
-        if self.licence_read_only && licence_blocks(id) {
+        if self.session.read_only && designwaraq_engine::blocked_when_read_only(id) {
             let message = crate::i18n::tr(&self.ui.language, "The licence has ended: DesignWaraq is read-only. Open Help › Licence.").to_owned();
             self.status(message.clone());
             return Err(message);

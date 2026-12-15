@@ -316,8 +316,6 @@ pub struct DesignApp {
     /// A control-channel request is being handled: commands it runs never read or write the
     /// user's system clipboard (a control client must not see or replace it).
     pub(crate) in_control: bool,
-    /// The licence has ended: documents open and show, nothing is edited, saved or exported (set each frame by the host).
-    licence_read_only: bool,
     /// Help › Licence was chosen; the host opens its account window and clears this.
     licence_requested: bool,
     /// The system clipboard's text that stands for the last object copy: what that copy put there

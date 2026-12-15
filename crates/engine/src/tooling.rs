@@ -312,6 +312,9 @@ impl Session {
     /// interaction is open (a dialog's preview) the gesture is refused, and its previews, commit and
     /// cancel are dropped.
     fn begin_gesture(&mut self, label: &str) -> Result<()> {
+        if self.read_only {
+            return Err(EngineError::Other("The licence has ended: DesignWaraq is read-only. Open Help › Licence.".into()));
+        }
         if self.active().is_some_and(|st| st.interaction.as_ref().is_some_and(|it| it.tool)) {
             self.commit_interaction()?;
         }
@@ -339,6 +342,7 @@ impl Session {
 
     /// Apply `cmd` on top of the interaction's snapshot (replacing the previous preview).
     pub fn preview(&mut self, cmd: &str, params: Value) -> Result<()> {
+        self.refuse_when_read_only(cmd)?;
         let st = self.doc_mut()?;
         let Some(it) = st.interaction.clone() else { return Err(EngineError::Other("no interaction".into())) };
         st.doc = it.doc.clone();
