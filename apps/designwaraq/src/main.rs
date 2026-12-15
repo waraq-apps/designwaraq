@@ -330,6 +330,10 @@ fn app_icon() -> Option<egui::IconData> {
     #[cfg(not(target_os = "macos"))]
     let png: &[u8] = if designwaraq_ui_egui::channel::is_nightly() {
         include_bytes!("../../../assets/app-icon/designwaraq-nightly.png")
+    } else if cfg!(windows) {
+        // The same artwork with its empty margin trimmed (`packaging/windows-icon-trim.py`), so the
+        // taskbar and Alt-Tab icon is as big as the other programs' icons.
+        include_bytes!("../../../assets/app-icon/designwaraq-windows-256.png")
     } else {
         include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/com.waraqapps.designwaraq.png")
     };
