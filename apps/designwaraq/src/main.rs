@@ -56,6 +56,8 @@ struct App {
     session: nightly_session::Shared,
     /// Whether this window showed the previous Nightly session's unclean-exit notice.
     unclean_notice_shown: bool,
+    /// The OS window title last set, so a language switch updates it.
+    window_title: &'static str,
     /// The licence lock: sign-in, plan and read-only mode, as in every Waraq program.
     gate: waraq_licence::ui::Gate,
 }
@@ -101,6 +103,12 @@ impl eframe::App for App {
                 // Noted for a start again after a graphics failure, which reopens them (`gpu::restart`).
                 self.startup.opening(apple_events::poll(&self.apple_events, &mut self.app, ui.ctx()));
             }
+        }
+        // The OS window and taskbar title follow the interface language.
+        let title = window_title(self.app.interface_language());
+        if title != self.window_title {
+            self.window_title = title;
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Title(title.to_owned()));
         }
         // The licence screen fills the window until the account is signed in and the plan is valid.
         let lang = if self.app.interface_language() == "ar" { waraq_licence::ui::Lang::Ar } else { waraq_licence::ui::Lang::En };
@@ -181,6 +189,20 @@ fn preserve_documents_on_exit(app: &mut DesignApp) -> Result<(), String> {
 /// `DESIGNWARAQ_NO_PREFS`: read and write nothing in the settings directory (tests, demos).
 fn no_prefs() -> bool {
     std::env::var_os("DESIGNWARAQ_NO_PREFS").is_some()
+}
+
+/// The interface language saved in `ui.json`; Arabic when nothing is saved yet (the first run).
+fn saved_language() -> String {
+    if no_prefs() {
+        return "ar".into();
+    }
+    let Some(bytes) = prefs_path().and_then(|p| std::fs::read(p).ok()) else { return "ar".into() };
+    serde_json::from_slice::<serde_json::Value>(&bytes).ok().and_then(|v| v.get("language").and_then(|l| l.as_str().map(str::to_owned))).unwrap_or_default()
+}
+
+/// The OS window and taskbar title: «تصميم ورق» in Arabic; the Nightly keeps its channel name.
+fn window_title(language: &str) -> &'static str {
+    if designwaraq_ui_egui::channel::is_nightly() { designwaraq_ui_egui::channel::name() } else { designwaraq_ui_egui::i18n::app_name(language) }
 }
 
 fn prefs_path() -> Option<std::path::PathBuf> {
@@ -546,7 +568,7 @@ fn main() -> std::process::ExitCode {
     }
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(designwaraq_ui_egui::channel::name())
+            .with_title(window_title(&saved_language()))
             .with_inner_size([1440.0, 900.0])
             .with_min_inner_size([900.0, 560.0])
             .with_decorations(!cfg!(target_os = "windows"))
@@ -745,6 +767,7 @@ fn main() -> std::process::ExitCode {
                     log_errors_after_startup: device,
                     session: app_session,
                     unclean_notice_shown,
+                    window_title: window_title(&saved_language()),
                     gate: waraq_licence::ui::Gate::start(
                         waraq_licence::Config::new("design", env!("CARGO_PKG_VERSION")),
                         waraq_licence::ui::AppName::new("DesignWaraq", "تصميم ورق"),
