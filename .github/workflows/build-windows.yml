@@ -65,6 +65,16 @@ jobs:
           cargo nextest run --locked --no-fail-fast --retries 2
           -p designwaraq-ui-egui -p designwaraq-engine -p designwaraq-compose -p designwaraq-fonts
           -p designwaraq-pdf -p designwaraq-color -p designwaraq-mcp -p designwaraq-cli
+      # Shared Arabic rendering check of the Waraq family, against the egui revision in Cargo.toml.
+      - uses: actions/checkout@v4
+        with:
+          repository: waraq-apps/waraq-libs
+          ref: arabic-check-v1
+          path: .waraq-libs
+          persist-credentials: false
+      - name: Arabic rendering check
+        shell: bash
+        run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
 
   build:
     name: Windows x64 portable
