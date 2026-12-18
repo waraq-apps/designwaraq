@@ -175,7 +175,6 @@ pub(crate) fn form(id: &str) -> Option<Form> {
     match id {
         // Ported dialogs: one arm each, `"id" => Some(module::FORM),`.
         "alert" => Some(simple_forms::ALERT),
-        "closeDocument" => Some(simple_forms::CLOSE_DOCUMENT),
         "deletePages" => Some(simple_forms::DELETE_PAGES),
         "idmlLoss" => Some(simple_forms::IDML_LOSS),
         "updateLink" => Some(simple_forms::UPDATE_LINK),

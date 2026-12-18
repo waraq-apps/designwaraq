@@ -1,4 +1,12 @@
 use super::{DesignApp, ImportRequest, ImportedFile, Value, canvas, dialogs, file_dialogs, json, shortcut_import};
+/// What two names of one file share: the full path with links resolved, without case on Windows.
+fn file_key(path: &std::path::Path) -> String {
+    #[cfg(not(target_arch = "wasm32"))]
+    return waraq_single_instance::key(path);
+    #[cfg(target_arch = "wasm32")]
+    path.to_string_lossy().into_owned()
+}
+
 #[cfg(test)]
 use super::{Services, Session};
 #[cfg(test)]
@@ -40,6 +48,9 @@ impl DesignApp {
     /// as the panel's Open… does, rather than being read as a document (#2727); anything else opens
     /// as a new document ([`Self::open_document`]).
     pub(crate) fn open_path(&mut self, path: &str) -> Result<Value, String> {
+        if self.focus_open_file(path) {
+            return Ok(Value::Null);
+        }
         if !designwaraq_engine::cmd::book::is_book_file(path) {
             return self.open_document(path.to_string());
         }
@@ -48,6 +59,35 @@ impl DesignApp {
             log::warn!("{path}: {e}");
         }
         Ok(opened)
+    }
+
+    /// Shows the document that already holds the file at `path`: a file is open once. `true` also while it is
+    /// still being read.
+    fn focus_open_file(&mut self, path: &str) -> bool {
+        let wanted = std::path::Path::new(path);
+        let open = self.session.documents().iter().position(|document| {
+            document.path.as_deref().is_some_and(|held| file_key(std::path::Path::new(held)) == file_key(wanted))
+        });
+        if let Some(index) = open {
+            if let Err(e) = self.run("file.activate", json!({"index": index})) {
+                log::warn!("{path}: {e}");
+            }
+            return true;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.opening.iter().any(|opening| file_key(std::path::Path::new(&opening.path)) == file_key(wanted)) {
+            return true;
+        }
+        false
+    }
+
+    /// A file the system hands over (the command line, or a later launch of the program): opened now, or shown if
+    /// it is open already.
+    pub fn open_from_system(&mut self, path: &str) -> Result<Value, String> {
+        if self.focus_open_file(path) {
+            return Ok(Value::Null);
+        }
+        self.open_file("file.open", json!({"path": path}))
     }
 
     /// [`Self::open_path`] for the control channel's `app.open`: a book file opens in the Book

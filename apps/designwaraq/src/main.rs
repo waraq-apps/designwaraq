@@ -58,8 +58,64 @@ struct App {
     unclean_notice_shown: bool,
     /// The OS window title last set, so a language switch updates it.
     window_title: &'static str,
+    /// The one running copy: later launches hand it their files.
+    instance: Option<waraq_single_instance::Instance>,
     /// The licence lock: sign-in, plan and read-only mode, as in every Waraq program.
     gate: waraq_licence::ui::Gate,
+}
+
+impl App {
+    /// Files of later launches: each is opened, or shown if it is open, and the window comes to the front.
+    fn take_launches(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        let Some(instance) = &self.instance else { return };
+        for files in instance.poll() {
+            for file in files {
+                if let Err(e) = self.app.open_from_system(&file.to_string_lossy()) {
+                    log::warn!("{}: {e}", file.display());
+                }
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            if let Some(hwnd) = window_handle(frame) {
+                waraq_single_instance::bring_to_front(hwnd);
+            }
+            ctx.request_repaint();
+        }
+    }
+
+    /// «Restart now»: the lock is let go first, so the new version does not hand itself back to this one.
+    fn restart_into_update(&mut self, ctx: &egui::Context) {
+        if !self.app.take_update_restart() {
+            return;
+        }
+        let held = self.instance.take().is_some();
+        if self.app.restart_to_update() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else if held && let waraq_single_instance::Launch::Primary(instance) = waraq_single_instance::claim("design", &[]) {
+            wake_with(&instance, ctx);
+            self.instance = Some(instance);
+        }
+    }
+}
+
+/// An idle window polls when a launch arrives.
+fn wake_with(instance: &waraq_single_instance::Instance, ctx: &egui::Context) {
+    let ctx = ctx.clone();
+    instance.set_waker(move || ctx.request_repaint());
+}
+
+#[cfg(windows)]
+fn window_handle(frame: &eframe::Frame) -> Option<isize> {
+    use eframe::wgpu::rwh::{HasWindowHandle, RawWindowHandle};
+    match frame.window_handle().ok()?.as_raw() {
+        RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
+        _ => None,
+    }
+}
+
+#[cfg(not(windows))]
+fn window_handle(_frame: &eframe::Frame) -> Option<isize> {
+    None
 }
 
 impl eframe::App for App {
@@ -67,7 +123,9 @@ impl eframe::App for App {
         self.startup.enter();
         // Queue/deadline work only. A hidden `run_logic` tick also reports pass index zero, so
         // startup counters and native-menu polling must not live here.
+        self.take_launches(ctx, _frame);
         self.app.logic(ctx);
+        self.restart_into_update(ctx);
         self.startup.leave();
     }
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
@@ -144,6 +202,7 @@ impl eframe::App for App {
             eprintln!("designwaraq: couldn't preserve documents on exit: {e}");
         }
         save_prefs(&self.app);
+        self.app.close_updates();
     }
 }
 
@@ -528,14 +587,6 @@ fn app_command(args: impl IntoIterator<Item = std::ffi::OsString>, nightly: bool
 
 fn main() -> std::process::ExitCode {
     let Some(launch) = prepare_launch() else { return std::process::ExitCode::SUCCESS };
-    // Windows: the update helper is a copy of this program started with `--finish-update`. A
-    // Nightly copy is installed and updated by the Launcher, so it never runs the updater.
-    #[cfg(windows)]
-    if !launch.nightly
-        && let Some(result) = waraq_update::self_update::finish(&designwaraq_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>())
-    {
-        std::process::exit(i32::from(result.is_err()));
-    }
     // First, so every start-up record (and the engine's panic hook, installed with the first
     // Session) is captured; see `logging`.
     let logger = logging::install();
@@ -545,6 +596,16 @@ fn main() -> std::process::ExitCode {
     if command.version {
         println!("{}", build_flavor::version_line(build_flavor::COMPILED, build_flavor::STABLE_VERSION_LINE, build_flavor::VERSION));
         return std::process::ExitCode::SUCCESS;
+    }
+    // One running copy: it takes the files of later launches. A Nightly is the Launcher's to start.
+    let mut instance = None;
+    if !launch.nightly {
+        let paths: Vec<std::path::PathBuf> = command.files.iter().map(std::path::PathBuf::from).collect();
+        match waraq_single_instance::claim("design", &paths) {
+            waraq_single_instance::Launch::Forwarded => return std::process::ExitCode::SUCCESS,
+            waraq_single_instance::Launch::Primary(primary) => instance = Some(primary),
+            waraq_single_instance::Launch::Alone => {}
+        }
     }
     // A Nightly start never takes the Stable control channel, even from the environment.
     let control_port = command.control_port.or_else(|| {
@@ -711,7 +772,9 @@ fn main() -> std::process::ExitCode {
                     // Installed and updated by the Launcher: never check the stable feed from here.
                     app.set_updates_managed(Some("the launcher"));
                 } else {
-                    app.set_startup_update_check(true);
+                    // The published version, with its -waraq.N.
+                    let version = format!("{}-waraq.{}", env!("CARGO_PKG_VERSION"), option_env!("WARAQ_BUILD").unwrap_or("1"));
+                    app.start_updates(&cc.egui_ctx, &version);
                 }
                 if let Some(line) = restarted.or_else(|| created.status_line()) {
                     app.status(line);
@@ -750,9 +813,12 @@ fn main() -> std::process::ExitCode {
                     let _ = app.run("file.newSample", serde_json::json!({}));
                 }
                 for f in files {
-                    if let Err(e) = app.open_file("file.open", serde_json::json!({"path": f})) {
+                    if let Err(e) = app.open_from_system(&f) {
                         log::warn!("{f}: {e}");
                     }
+                }
+                if let Some(instance) = &instance {
+                    wake_with(instance, &cc.egui_ctx);
                 }
                 // The first frame is due from now (`gpu::watch_first_frame`).
                 created.ready();
@@ -768,6 +834,7 @@ fn main() -> std::process::ExitCode {
                     session: app_session,
                     unclean_notice_shown,
                     window_title: window_title(&saved_language()),
+                    instance,
                     gate: waraq_licence::ui::Gate::start(
                         waraq_licence::Config::new("design", env!("CARGO_PKG_VERSION")),
                         waraq_licence::ui::AppName::new("DesignWaraq", "تصميم ورق"),

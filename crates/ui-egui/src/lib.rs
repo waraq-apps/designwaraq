@@ -6,18 +6,6 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
-/// DesignWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
-#[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: waraq_update::app::App = waraq_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.designwaraq.png")),
-    accent: Some([0x7b, 0xb5, 0x1c]),
-    name: "DesignWaraq",
-    repo: "waraq-apps/designwaraq",
-    developer: "Waraq",
-    ..waraq_update::suite::DESIGNWARAQ
-};
-
 pub mod about;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod agents;
@@ -56,6 +44,7 @@ pub mod story_editor;
 pub mod taskbar;
 pub mod theme;
 pub mod toolbar;
+mod save_prompt;
 pub mod updates_ui;
 pub mod widgets;
 
@@ -380,6 +369,7 @@ pub struct DesignApp {
     /// the geometry a test needs to say whether the keyboard landed on the component or beside it.
     pub(crate) framework_opacity_component_stops: Vec<(usize, egui::Rect)>,
     pub(crate) updates_rt: updates_ui::Runtime,
+    pub(crate) save_prompt: save_prompt::State,
 }
 
 /// The preview a panel opened with `edit.preview`: it stays open while a panel holds it each frame.

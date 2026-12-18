@@ -3239,6 +3239,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Update Data Source", "تحديث مصدر البيانات"),
     ("Update check is not supported in the web browser.", "التحقق من التحديثات غير مدعوم في متصفح الويب."),
     ("Updates are managed by {who}.", "تتم إدارة التحديثات بواسطة {who}."),
+    ("Save your documents, then restart to update.", "احفظ مستنداتك، ثم أعد التشغيل للتحديث."),
     ("Url", "عنوان URL"),
     ("Use", "استخدام"),
     ("Use Custom Baseline Grid", "استخدام شبكة خطوط أساس مخصصة"),

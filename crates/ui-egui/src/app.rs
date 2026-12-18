@@ -179,6 +179,7 @@ impl DesignApp {
             cursors: cursors::Images::default(),
             live_preview: LivePreview::default(),
             updates_rt: updates_ui::Runtime::default(),
+            save_prompt: Default::default(),
         }
     }
 
@@ -291,6 +292,7 @@ impl DesignApp {
         }
         if !presenting {
             chrome::app_bar(self, ui);
+                updates_ui::show(self, ui);
             if dbg {
                 eprintln!("after app bar {:?}", ui.available_rect_before_wrap());
             }
@@ -363,7 +365,6 @@ impl DesignApp {
         story_editor::show(self, &ctx);
         dialogs::show_in(self, &ctx, ui.is_enabled());
         about::show(self, &ctx);
-        updates_ui::show(self, ui);
         menus::palette(self, &ctx);
         // Nothing else holds egui focus: the canvas does, so the runtime leaves Escape, Tab and the clipboard to the app.
         canvas::take_key_focus(self, &ctx);

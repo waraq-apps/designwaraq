@@ -1,6 +1,6 @@
 #[cfg(not(target_arch = "wasm32"))]
 use super::json;
-use super::{DesignApp, canvas, chrome, new_document, now_ms, theme, updates_ui};
+use super::{DesignApp, canvas, chrome, new_document, now_ms, theme};
 
 impl DesignApp {
     /// Install the UI fonts on the first frame, and again when the language or the system fonts change.
@@ -26,7 +26,6 @@ impl DesignApp {
     pub(super) fn logic_tick(&mut self, ctx: &egui::Context) {
         self.update_screenshot_epoch(ctx);
         self.drain_control(ctx);
-        updates_ui::tick(self, ctx);
         #[cfg(not(target_arch = "wasm32"))]
         let _ = self.dialog_wake.set(ctx.clone());
         // Host-ordered work (an injected batch, a native menu action) holds the deliveries back for the rest of the frame

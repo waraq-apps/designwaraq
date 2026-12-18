@@ -65,11 +65,14 @@ designwaraq-engine = { workspace = true, features = ["testing"] }
 serde_json = { workspace = true }
 toml = "1"
 
+waraq-save-prompt = { workspace = true }
+
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Platform services the browser build has its own paths for, or goes without: updates, and file and message dialogs that
 # never block the frame.
-waraq-update = { workspace = true }
+waraq-site-update = { workspace = true }
 waraq-dialogs = { workspace = true }
+waraq-single-instance = { workspace = true }
 raw-window-handle = { workspace = true }
 # Agents in the open window: the Waraq Hub's switch, the link host (control server, token,
 # connection file) and the Agents page of Preferences.

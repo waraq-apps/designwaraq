@@ -1602,6 +1602,10 @@ pub fn show_in(app: &mut DesignApp, ctx: &egui::Context, enabled: bool) {
             return;
         }
     }
+    if app.ui.dialog.as_ref().is_some_and(|d| d.id == "closeDocument") {
+        crate::save_prompt::show(app, ctx, enabled);
+        return;
+    }
     if app.ui.dialog.as_ref().is_some_and(|d| d.id == "numberingSection") {
         crate::section_options::show_framework(app, ctx);
         return;

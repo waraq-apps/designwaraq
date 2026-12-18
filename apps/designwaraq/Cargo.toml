@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 waraq-nightly = { workspace = true }
 waraq-licence = { workspace = true }
+waraq-single-instance = { workspace = true }
 designwaraq-engine = { workspace = true }
 designwaraq-ui-egui = { workspace = true }
 # The agent settings file and the folders agent requests run under (`designwaraq_mcp::agents`).
@@ -43,7 +44,6 @@ arboard = { workspace = true, features = ["image-data"] }
 winit = { version = "0.30", default-features = false, features = ["x11"] }
 
 [target.'cfg(windows)'.dependencies]
-waraq-update = { workspace = true }
 # EnumDisplayDevices (src/gpu.rs): which GPU drives the display, so the window draws on the GPU
 # that shows it; drawing on a GPU without a monitor reset the display driver. Safe wrappers over
 # Win32 (MIT); the `user` feature is User32.dll only. Also the window frame for the custom title

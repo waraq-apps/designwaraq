@@ -13,7 +13,7 @@ use super::{DesignApp, Value, json};
 
 /// A document file being read on a worker thread.
 pub(crate) struct Opening {
-    path: String,
+    pub(super) path: String,
     /// The file name, for the status line and the alert.
     name: String,
     cancel: Arc<AtomicBool>,
