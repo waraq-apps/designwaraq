@@ -77,6 +77,7 @@ jobs:
         run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
       # Pictures of the dialogs (headless render) for the design gate: Arabic and English, light and dark.
       - name: Dialog pictures
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
@@ -88,6 +89,7 @@ jobs:
           python -m pip install --quiet pillow
           python -c "import glob; from PIL import Image; [Image.open(f).convert('RGB').resize((1440, 900), Image.LANCZOS).save(f, optimize=True) for f in glob.glob('dialog-shots/*.png')]"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: dialog-shots
           path: dialog-shots
