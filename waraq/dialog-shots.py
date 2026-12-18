@@ -22,6 +22,7 @@ DIALOGS = [
     ("pdfExport", {}),
     ("print", {}),
     ("preferences", {}),
+    ("closeDocument", {"title": "Untitled-1"}),
 ]
 
 out = pathlib.Path(sys.argv[1]).resolve()
@@ -30,6 +31,9 @@ lines = []
 
 
 def call(method, **params):
+    # Commands go through the engine entry point; only `ui.*` are control-channel methods.
+    if not method.startswith("ui."):
+        method, params = "engine.execute", {"command": method, "params": params}
     lines.append({"method": method, "params": params})
 
 
