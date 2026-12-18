@@ -1,0 +1,52 @@
+"""Writes the ui_shot script that pictures the dialogs in Arabic and English, light and dark.
+
+usage: dialog-shots.py OUT_DIR SCRIPT.jsonl
+"""
+import json
+import pathlib
+import sys
+
+DIALOGS = [
+    ("alert", {"title": "DesignWaraq", "message": "The file could not be opened."}),
+    ("newDocument", {}),
+    ("documentSetup", {}),
+    ("marginsAndColumns", {}),
+    ("insertPages", {}),
+    ("goToPage", {}),
+    ("textFrameOptions", {}),
+    ("paragraphStyleOptions", {}),
+    ("findChange", {}),
+    ("colorPicker", {}),
+    ("swatchOptions", {}),
+    ("insertTable", {}),
+    ("pdfExport", {}),
+    ("print", {}),
+    ("preferences", {}),
+]
+
+out = pathlib.Path(sys.argv[1]).resolve()
+out.mkdir(parents=True, exist_ok=True)
+lines = []
+
+
+def call(method, **params):
+    lines.append({"method": method, "params": params})
+
+
+for lang, code in (("ar", "ar"), ("en", "")):
+    for theme in ("light", "dark"):
+        call("app.language", lang=code)
+        call("window.brightness", brightness=theme)
+        for dialog, fields in DIALOGS:
+            call("ui.dialog.open", id=dialog, fields=fields)
+            lines.append({"steps": 8})
+            lines.append({"shot": str(out / f"{dialog}-{lang}-{theme}.png")})
+            call("ui.dialog.cancel")
+            lines.append({"steps": 3})
+        call("help.about")
+        lines.append({"steps": 8})
+        lines.append({"shot": str(out / f"about-{lang}-{theme}.png")})
+        lines.append({"method": "ui.key", "params": {"key": "Escape"}})
+        lines.append({"steps": 3})
+
+pathlib.Path(sys.argv[2]).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")

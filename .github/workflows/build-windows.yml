@@ -75,6 +75,24 @@ jobs:
       - name: Arabic rendering check
         shell: bash
         run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
+      # Pictures of the dialogs (headless render) for the design gate: Arabic and English, light and dark.
+      - name: Dialog pictures
+        shell: bash
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+          PYTHONUTF8: "1"
+        run: |
+          set -euo pipefail
+          python waraq/dialog-shots.py dialog-shots dialog-shots.jsonl
+          cargo run --locked -p designwaraq-ui-egui --example ui_shot -- dialog-shots.jsonl
+          python -m pip install --quiet pillow
+          python -c "import glob; from PIL import Image; [Image.open(f).convert('RGB').resize((1440, 900), Image.LANCZOS).save(f, optimize=True) for f in glob.glob('dialog-shots/*.png')]"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dialog-shots
+          path: dialog-shots
+          if-no-files-found: error
+          retention-days: 3
 
   build:
     name: Windows x64 portable
