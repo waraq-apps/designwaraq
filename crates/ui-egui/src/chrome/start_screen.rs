@@ -223,8 +223,7 @@ mod framework {
                                 .sizing(Sizing::FillWidth)
                                 .show(ui);
                             Row::new().id_salt("start_links").wrap(true).show(ui, |ui, _| {
-                                for (text, id) in [("waraqapps.com", "help.website"), ("GitHub", "help.github")]
-                                {
+                                for (text, id) in [("waraqapps.com", "help.website")] {
                                     let url = designwaraq_engine::links::get(&id[5..]).unwrap_or_default();
                                     if Link::new(text).url(url.to_string()).id_salt(id).show(ui).clicked() {
                                         asks.push(Ask::Run(id, json!({})));

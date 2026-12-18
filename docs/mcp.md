@@ -361,4 +361,4 @@ key        {"key": "Escape"}
 
 ## Community links
 
-`app.links` returns the Waraq Discord (https://waraqapps.com), the website (https://waraqapps.com), DesignWaraq's app page (https://waraqapps.com/apps/designwaraq), its GitHub repository (https://github.com/waraq-apps/designwaraq) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.github`, `help.issues`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.
+`app.links` returns the Waraq Discord (https://waraqapps.com), the website (https://waraqapps.com), DesignWaraq's app page (https://waraqapps.com/apps/designwaraq), its GitHub repository (https://github.com/waraq-apps/designwaraq) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.

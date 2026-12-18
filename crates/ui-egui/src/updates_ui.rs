@@ -25,6 +25,14 @@ impl DesignApp {
         }
     }
 
+    /// The update bar as it looks once `version` is ready, for pictures: nothing is asked or downloaded.
+    #[doc(hidden)]
+    pub fn preview_update_bar(&mut self, ctx: &egui::Context, version: &str) {
+        let cfg = waraq_site_update::Config::new("design", version);
+        let ready = waraq_site_update::ui::Status::Ready { version: version.to_owned(), package: None };
+        self.updates_rt.updater = Some(waraq_site_update::ui::Updater::with_status(cfg, ctx, ready));
+    }
+
     /// This copy's updates are installed by `who`: nothing is asked or offered.
     pub fn set_updates_managed(&mut self, who: Option<&'static str>) {
         self.updates_rt.managed = who;

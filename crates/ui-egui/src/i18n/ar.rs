@@ -2243,6 +2243,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Waraq Website…", "موقع ورق…"),
     ("Waraq Website", "موقع ورق"),
     ("Waraq PDF", "وثائق ورق"),
+    ("PhotoWaraq", "صور ورق"),
+    ("EffectWaraq", "مؤثرات ورق"),
     ("Waraq Write", "مستندات ورق"),
     ("Waraq Sheets", "جداول ورق"),
     ("Waraq Slides", "عروض ورق"),

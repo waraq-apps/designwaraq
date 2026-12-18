@@ -88,7 +88,7 @@ fn main() {
     res.set_icon(build_channel::windows_icon_path(nightly))
         .set("ProductName", if nightly { "DesignWaraq Nightly" } else { "DesignWaraq" })
         .set("FileDescription", if nightly { "DesignWaraq Nightly page layout" } else { "DesignWaraq page layout" })
-        .set("CompanyName", "Waraq")
+        .set("CompanyName", "Waraq Software")
         .set("LegalCopyright", "MIT OR Apache-2.0. See the licence files.")
         .set("OriginalFilename", "DesignWaraq.exe")
         .set("InternalName", "DesignWaraq");

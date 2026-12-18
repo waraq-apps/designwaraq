@@ -107,15 +107,16 @@ mod framework {
             crate::channel::Channel::NightlyV1 => channel.name().to_string(),
         };
         Text::new(app_name).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
-        let version = format!("{} {}", tr("Version"), crate::channel::version());
+        let full = crate::channel::full_version();
+        let version = format!("{} {}", tr("Version"), full);
         Row::new().id_salt("about_version_row").wrap(true).show(ui, |ui, _| {
             SelectableText::spans(tr("Version"), vec![Span::new(version.as_str()).muted()]).id_salt("about_version").multiline().show(ui);
             if Button::new(tr("Copy Version")).id_salt("about_copy_version").show(ui).clicked() {
-                ui.ctx().copy_text(crate::channel::version().to_owned());
+                ui.ctx().copy_text(full.clone());
                 announce(ui.ctx(), tr("Version copied"), Politeness::Polite);
             }
         });
-        // A nightly build says which commit it was made from; the links below include Report an issue.
+        // A nightly build says which commit it was made from; so it can be named in a report.
         if let Some(commit) = crate::channel::commit() {
             let short = commit.get(..12).unwrap_or(commit);
             Text::new(format!("nightly-v1 · {short}")).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
@@ -123,8 +124,7 @@ mod framework {
         Text::new(tr("Page layout for print and screen — fast, open and scriptable.")).sizing(Sizing::FillWidth).show(ui);
         Text::new(tr("Part of the Waraq family.")).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
         Row::new().id_salt("about_links").wrap(true).show(ui, |ui, _| {
-            for (text, key) in [("waraqapps.com", "website"), ("GitHub", "github"), ("Report an issue", "issues")]
-            {
+            for (text, key) in [("waraqapps.com", "website")] {
                 if Link::new(tr(text)).url(links::get(key).unwrap_or_default().to_string()).id_salt(key).show(ui).clicked() {
                     *open = Some(key);
                 }
@@ -141,8 +141,7 @@ mod framework {
             }
         });
         Text::new(tr("Open source. No telemetry.")).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
-        // The owner of this build, in the same words in every interface language.
-        Text::new("© 2026 عارف أبورويس — ورق").role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+        Text::new(if lang == "ar" { "© 2026 ورق للبرمجيات" } else { "© 2026 Waraq Software" }).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
     }
 }
 
@@ -202,7 +201,7 @@ mod tests {
         app.run("edit.deselectAll", json!({})).unwrap();
         app.run("help.about", json!({})).unwrap();
 
-        let expected = format!("Version {}", crate::channel::version());
+        let expected = format!("Version {}", crate::channel::full_version());
         let mut out = run_frame(&mut app, &ctx, vec![], None);
         for _ in 0..5 {
             out = run_frame(&mut app, &ctx, vec![], None);
@@ -263,7 +262,7 @@ mod tests {
         app.run("help.about", json!({})).unwrap();
         let mut h = crate::test_window::open(app, vec2(1280.0, 900.0));
 
-        let expected = format!("Version {}", crate::channel::version());
+        let expected = format!("Version {}", crate::channel::full_version());
         let version = h.get_by(|n| n.role() == egui::accesskit::Role::Label && n.value().as_deref() == Some(expected.as_str()));
         assert_eq!(version.accesskit_node().label().as_deref(), Some("Version"));
         assert!(version.rect().width() > 0.0 && version.rect().height() > 0.0);
@@ -351,7 +350,7 @@ mod tests {
         );
         let settled = run_frame(&mut app, &ctx, vec![], None);
         let copied: Vec<String> = copied_texts(&pressed).into_iter().chain(copied_texts(&settled)).collect();
-        assert_eq!(copied, vec![crate::channel::version().to_owned()]);
+        assert_eq!(copied, vec![crate::channel::full_version()]);
         assert!(
             status_texts(&pressed).iter().chain(status_texts(&settled).iter()).any(|s| s.contains("Version copied")),
             "Copy Version announces spoken confirmation in the live status region"

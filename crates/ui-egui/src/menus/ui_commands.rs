@@ -438,8 +438,6 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
         "{on?: bool, at?: [x, y] (points from the canvas's top-left)} — the Contextual Task Bar stays where it is (or at `at`) instead of following the selection; with neither, toggles",
     ),
     ("window.taskBarReset", "Reset Bar Position", None, "{} — the Contextual Task Bar follows the selection again, under it"),
-    ("help.github", "DesignWaraq on GitHub…", None, "{} — opens https://github.com/waraq-apps/designwaraq"),
-    ("help.issues", "Report an Issue…", None, "{} — opens the GitHub issue tracker"),
     ("help.website", "Waraq Website…", None, "{} — opens https://waraqapps.com"),
     (
         "help.about",

@@ -1697,6 +1697,7 @@ dependencies = [
  "waraq-host",
  "waraq-i18n",
  "waraq-keymap",
+ "waraq-licence",
  "waraq-menu",
  "waraq-prepress",
  "waraq-save-prompt",

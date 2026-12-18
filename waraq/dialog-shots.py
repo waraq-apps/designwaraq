@@ -9,7 +9,7 @@ import sys
 DIALOGS = [
     ("alert", {"title": "DesignWaraq", "message": "The file could not be opened."}),
     ("newDocument", {}),
-    ("documentSetup", {}),
+    ("documentSetup", None),  # opened as the menu opens it, so it holds the document's own values
     ("marginsAndColumns", {}),
     ("insertPages", {}),
     ("goToPage", {}),
@@ -42,7 +42,10 @@ for lang, code in (("ar", "ar"), ("en", "")):
         call("app.language", lang=code)
         call("window.brightness", brightness=theme)
         for dialog, fields in DIALOGS:
-            call("ui.dialog.open", id=dialog, fields=fields)
+            if fields is None:
+                call("ui.menu.invoke", command="layout.documentSetup")
+            else:
+                call("ui.dialog.open", id=dialog, fields=fields)
             lines.append({"steps": 8})
             lines.append({"shot": str(out / f"{dialog}-{lang}-{theme}.png")})
             call("ui.dialog.cancel")
@@ -57,7 +60,7 @@ for lang, code in (("ar", "ar"), ("en", "")):
 # the points are its Page Size list, its Intent list, the Facing Pages check box and Cancel.
 call("app.language", lang="ar")
 call("window.brightness", brightness="light")
-call("ui.dialog.open", id="documentSetup", fields={})
+call("ui.menu.invoke", command="layout.documentSetup")
 lines.append({"steps": 8})
 
 
@@ -79,5 +82,50 @@ call("ui.dialog.cancel")
 lines.append({"steps": 5})
 click(62, 452, "popup-6-panel-page-list-open")
 click(62, 183, "popup-7-one-press-only-page-size-open")
+
+
+
+def picture(name):
+    lines.append({"steps": 8})
+    lines.append({"shot": str(out / f"{name}.png")})
+
+
+# The home screen, the update bar and the licence (account) screen.
+call("ui.key", key="Escape")
+call("file.close")
+for lang, code in (("ar", "ar"), ("en", "")):
+    for theme in ("light", "dark"):
+        call("app.language", lang=code)
+        call("window.brightness", brightness=theme)
+        picture(f"home-{lang}-{theme}")
+call("file.newSample")
+for lang, code in (("ar", "ar"), ("en", "")):
+    call("app.language", lang=code)
+    call("window.brightness", brightness="light")
+    lines.append({"updateBar": "0.22.1-waraq.4"})
+    picture(f"update-bar-{lang}")
+
+# 150% scale on a 1920 x 1080 screen: 1280 x 720 points.
+lines.append({"screen": [1280, 720], "ppp": 1.5})
+for lang, code in (("ar", "ar"), ("en", "")):
+    call("app.language", lang=code)
+    picture(f"scale150-window-{lang}")
+    for dialog in ("newDocument", "preferences"):
+        call("ui.dialog.open", id=dialog, fields={})
+        picture(f"scale150-{dialog}-{lang}")
+        call("ui.dialog.cancel")
+    call("ui.menu.invoke", command="layout.documentSetup")
+    picture(f"scale150-documentSetup-{lang}")
+    call("ui.dialog.cancel")
+    call("help.about")
+    picture(f"scale150-about-{lang}")
+    call("ui.key", key="Escape")
+    lines.append({"steps": 3})
+lines.append({"screen": [1440, 900], "ppp": 2})
+
+for lang, code in (("ar", "ar"), ("en", "")):
+    call("app.language", lang=code)
+    lines.append({"account": True})
+    picture(f"account-{lang}")
 
 pathlib.Path(sys.argv[2]).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")

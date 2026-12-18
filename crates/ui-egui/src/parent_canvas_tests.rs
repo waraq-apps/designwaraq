@@ -1,6 +1,9 @@
 use super::{CanvasLayout, Color32, DesignApp, Point, Pos2, Rect, View, Xf, json, render_texture, vec2};
 
 fn app_with_document_object() -> DesignApp {
+    // The installed fonts are cataloged in the background, and the canvas renders everything again when that ends
+    // (`display_key`): wait for it, or a repaint these tests expect to be partial turns out full.
+    designwaraq_fonts::FontDb::global().load_system_fonts();
     let mut app = DesignApp::new(designwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64, "pages": 1, "facingPages": true, "margins": 4})).unwrap();
     app.run("frame.create", json!({"rect": [24, 24, 40, 40], "content": "unassigned"})).unwrap();

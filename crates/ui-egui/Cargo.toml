@@ -60,6 +60,7 @@ zip = { workspace = true }
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }
 egui-wgpu = { version = "0.37", default-features = false }
 pollster = "1.0"
+waraq-licence = { workspace = true }
 designwaraq-fonts = { workspace = true, features = ["testing"] }
 designwaraq-engine = { workspace = true, features = ["testing"] }
 

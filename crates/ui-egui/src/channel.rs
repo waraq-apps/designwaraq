@@ -76,6 +76,11 @@ pub fn version() -> &'static str {
     IDENTITY.get().map_or(env!("CARGO_PKG_VERSION"), |(version, _)| *version)
 }
 
+/// The version as the Waraq family writes it: a stable build adds its `-waraq.N` (the build's `WARAQ_BUILD`).
+pub fn full_version() -> String {
+    if is_nightly() { version().to_owned() } else { format!("{}-waraq.{}", version(), option_env!("WARAQ_BUILD").unwrap_or("1")) }
+}
+
 /// The 40-hex source commit of a nightly build, if the build was given one.
 pub fn commit() -> Option<&'static str> {
     IDENTITY.get().and_then(|(_, commit)| *commit)
