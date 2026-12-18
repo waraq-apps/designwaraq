@@ -839,12 +839,13 @@ fn wheel_into_view_over(
             None => panic!("{what} is not shown"),
         };
         last = delta;
+        // (30 points in: past the dialog card's padding, which scrolls nothing.)
         // The pointer rests over a text field the column shows, or just inside the column's end edge, past the details'
         // two columns, over the column itself.
         let field =
             over_field.then(|| h.query_all_by_role(Role::TextInput).map(|node| node.rect()).find(|rect| shown.contains_rect(*rect))).flatten();
         let over =
-            field.map_or_else(|| egui::pos2(if rtl { shown.left() + 12.0 } else { shown.right() - 12.0 }, shown.center().y), |rect| rect.center());
+            field.map_or_else(|| egui::pos2(if rtl { shown.left() + 30.0 } else { shown.right() - 30.0 }, shown.center().y), |rect| rect.center());
         trail.push((find(h), over, h.query_all_by_role(Role::TextInput).next().map(|node| node.rect().top())));
         kit::event(h, egui::Event::PointerMoved(over));
         kit::event(
@@ -870,9 +871,7 @@ fn new_document_form_vertical_scroll_reaches_every_field_and_preset() {
     let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("app.newDocumentDialog", json!({})).unwrap();
-    // The family's dialog card is padded more than the old frame: the shortest window here is a little taller for it
-    // (the program's own least window is 900 x 560).
-    let mut h = kit::harness_sized(app, vec2(420.0, 340.0));
+    let mut h = kit::harness_sized(app, vec2(392.0, 271.0));
     for expected in ["New Document", "Create", "Close"] {
         assert!(kit::in_view(&h, expected), "{expected} is in the window; {}", fit_report(&h, "New Document"));
     }
@@ -904,7 +903,7 @@ fn new_document_form_vertical_scroll_reaches_every_field_and_preset() {
 /// the New Document fields are reached by scrolling, numeric fields accept edits and checkboxes stay clickable.
 #[test]
 fn new_document_form_arabic_fields_remain_reachable_and_editable() {
-    for size in [vec2(420.0, 340.0), vec2(400.0, 340.0), vec2(1178.0, 814.0)] {
+    for size in [vec2(392.0, 271.0), vec2(360.0, 280.0), vec2(1178.0, 814.0)] {
         let mut app = DesignApp::new_for_panel_tests(designwaraq_engine::Session::new(), crate::Services::default());
         app.ui.language = "ar".into();
         app.run("app.newDocumentDialog", json!({})).unwrap();

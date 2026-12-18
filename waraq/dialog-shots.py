@@ -54,7 +54,7 @@ for lang, code in (("ar", "ar"), ("en", "")):
         lines.append({"steps": 3})
 
 # Popups (the family's rule): one open at a time, and a press outside only closes. Document Setup in Arabic, light;
-# the points are its Page Size list, its Intent list and the Facing Pages check box.
+# the points are its Page Size list, its Intent list, the Facing Pages check box and Cancel.
 call("app.language", lang="ar")
 call("window.brightness", brightness="light")
 call("ui.dialog.open", id="documentSetup", fields={})
@@ -68,11 +68,16 @@ def click(x, y, shot):
 
 
 click(769, 378, "popup-1-page-size-open")
-click(785, 202, "popup-2-another-list-pressed")
-click(785, 202, "popup-3-only-intent-open")
-call("ui.key", key="Escape")
-lines.append({"steps": 3})
+click(785, 202, "popup-2-one-press-only-intent-open")
+click(875, 314, "popup-3-press-outside-closed-box-unchanged")
 click(769, 378, "popup-4-page-size-open")
-click(875, 314, "popup-5-press-outside-closed-box-unchanged")
+click(516, 738, "popup-5-press-on-cancel-only-closed-the-list")
+
+# The same rule on the program's own panel, with no dialog: one press on a second list closes the first and opens the
+# second. The points are the Properties panel's Page list, then its Page Size list above it.
+call("ui.dialog.cancel")
+lines.append({"steps": 5})
+click(62, 452, "popup-6-panel-page-list-open")
+click(62, 183, "popup-7-one-press-only-page-size-open")
 
 pathlib.Path(sys.argv[2]).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")

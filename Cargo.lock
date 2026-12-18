@@ -2984,7 +2984,7 @@ dependencies = [
 [[package]]
 name = "hayro"
 version = "0.7.1"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "bytemuck",
  "hayro-interpret",
@@ -3004,7 +3004,7 @@ checksum = "9f4d0e94ddd48749f06bbe4e5389fb9799a0c45bcaf00495042076ef05e3241a"
 [[package]]
 name = "hayro-cmap"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "brotli",
  "hayro-postscript",
@@ -3013,7 +3013,7 @@ dependencies = [
 [[package]]
 name = "hayro-interpret"
 version = "0.7.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "bitflags 2.13.2",
  "hayro-cmap",
@@ -3031,7 +3031,7 @@ dependencies = [
 [[package]]
 name = "hayro-jbig2"
 version = "0.3.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "fearless_simd",
  "hayro-ccitt",
@@ -3049,12 +3049,12 @@ dependencies = [
 [[package]]
 name = "hayro-postscript"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 
 [[package]]
 name = "hayro-syntax"
 version = "0.7.2"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "flate2",
  "hayro-ccitt",
@@ -3792,7 +3792,7 @@ dependencies = [
 [[package]]
 name = "krilla"
 version = "0.8.2"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "base64 0.22.1",
  "bumpalo",
@@ -3949,7 +3949,7 @@ checksum = "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4"
 [[package]]
 name = "linesweeper"
 version = "0.5.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "arrayvec",
  "kurbo",
@@ -7453,7 +7453,7 @@ dependencies = [
 [[package]]
 name = "vello_common"
 version = "0.0.8"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "bytemuck",
  "fearless_simd",
@@ -7502,7 +7502,7 @@ dependencies = [
 [[package]]
 name = "vello_cpu"
 version = "0.0.8"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "bytemuck",
  "glifo 0.1.1",
@@ -7571,7 +7571,7 @@ dependencies = [
 [[package]]
 name = "waraq-ai-agents"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "dirs",
  "serde",
@@ -7581,7 +7581,7 @@ dependencies = [
 [[package]]
 name = "waraq-appkit"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "block2 0.6.2",
  "objc2 0.6.5",
@@ -7592,7 +7592,7 @@ dependencies = [
 [[package]]
 name = "waraq-atomic"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "rustix 1.1.6",
 ]
@@ -7600,7 +7600,7 @@ dependencies = [
 [[package]]
 name = "waraq-automation"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "base64 0.23.1",
  "egui",
@@ -7625,7 +7625,7 @@ dependencies = [
 [[package]]
 name = "waraq-behavior"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "accesskit",
  "bitflags 2.13.2",
@@ -7643,12 +7643,12 @@ dependencies = [
 [[package]]
 name = "waraq-cfb"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 
 [[package]]
 name = "waraq-cloud-ui"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
 ]
@@ -7656,7 +7656,7 @@ dependencies = [
 [[package]]
 name = "waraq-cms"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "md-5",
  "rayon",
@@ -7665,12 +7665,12 @@ dependencies = [
 [[package]]
 name = "waraq-codepage"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 
 [[package]]
 name = "waraq-color-ui"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "serde",
@@ -7690,7 +7690,7 @@ dependencies = [
 [[package]]
 name = "waraq-control"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "dirs",
  "log",
@@ -7706,7 +7706,7 @@ dependencies = [
 [[package]]
 name = "waraq-control-protocol"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "getrandom 0.3.4",
  "serde_json",
@@ -7716,7 +7716,7 @@ dependencies = [
 [[package]]
 name = "waraq-csv"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -7724,7 +7724,7 @@ dependencies = [
 [[package]]
 name = "waraq-dds"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "rayon",
 ]
@@ -7732,7 +7732,7 @@ dependencies = [
 [[package]]
 name = "waraq-designwaraq-format"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "serde",
  "serde_json",
@@ -7744,7 +7744,7 @@ dependencies = [
 [[package]]
 name = "waraq-dialogs"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "block2 0.6.2",
  "futures-lite",
@@ -7765,7 +7765,7 @@ dependencies = [
 [[package]]
 name = "waraq-docpath"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "serde",
 ]
@@ -7773,7 +7773,7 @@ dependencies = [
 [[package]]
 name = "waraq-document-bundle"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "serde_json",
  "thiserror 2.0.21",
@@ -7784,7 +7784,7 @@ dependencies = [
 [[package]]
 name = "waraq-docx"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -7804,7 +7804,7 @@ dependencies = [
 [[package]]
 name = "waraq-drawingml"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "chrono",
  "kurbo",
@@ -7836,12 +7836,12 @@ dependencies = [
 [[package]]
 name = "waraq-eps"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 
 [[package]]
 name = "waraq-epub"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "thiserror 2.0.21",
  "waraq-xml",
@@ -7851,7 +7851,7 @@ dependencies = [
 [[package]]
 name = "waraq-file-formats"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "serde",
  "serde_json",
@@ -7864,7 +7864,7 @@ dependencies = [
 [[package]]
 name = "waraq-flags"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "dirs",
  "toml_edit",
@@ -7874,7 +7874,7 @@ dependencies = [
 [[package]]
 name = "waraq-font-catalog"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "harfrust 0.13.3",
  "kurbo",
@@ -7888,12 +7888,12 @@ dependencies = [
 [[package]]
 name = "waraq-fonts-build"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 
 [[package]]
 name = "waraq-host"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "bitflags 2.13.2",
  "egui",
@@ -7906,7 +7906,7 @@ dependencies = [
 [[package]]
 name = "waraq-i18n"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "chrono",
  "fixed_decimal",
@@ -7934,7 +7934,7 @@ dependencies = [
 [[package]]
 name = "waraq-idml"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "thiserror 2.0.21",
  "waraq-xml",
@@ -7944,7 +7944,7 @@ dependencies = [
 [[package]]
 name = "waraq-image-codecs"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "crc32fast",
  "exr",
@@ -7971,7 +7971,7 @@ dependencies = [
 [[package]]
 name = "waraq-indd"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "indd",
 ]
@@ -7979,7 +7979,7 @@ dependencies = [
 [[package]]
 name = "waraq-jpeg"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -7987,7 +7987,7 @@ dependencies = [
 [[package]]
 name = "waraq-keymap"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "serde",
@@ -8020,7 +8020,7 @@ dependencies = [
 [[package]]
 name = "waraq-math"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "roxmltree 0.21.2",
  "serde",
@@ -8030,7 +8030,7 @@ dependencies = [
 [[package]]
 name = "waraq-mcp-server"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "serde_json",
 ]
@@ -8038,7 +8038,7 @@ dependencies = [
 [[package]]
 name = "waraq-menu"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "serde",
@@ -8056,7 +8056,7 @@ dependencies = [
 [[package]]
 name = "waraq-metadata"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "brotli-decompressor 6.3.1",
  "chrono",
@@ -8068,7 +8068,7 @@ dependencies = [
 [[package]]
 name = "waraq-mime"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "chrono",
  "encoding_rs",
@@ -8078,7 +8078,7 @@ dependencies = [
 [[package]]
 name = "waraq-nightly"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "uds_windows",
  "winsafe",
@@ -8087,7 +8087,7 @@ dependencies = [
 [[package]]
 name = "waraq-offcrypto"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "aes",
  "base64 0.23.1",
@@ -8104,7 +8104,7 @@ dependencies = [
 [[package]]
 name = "waraq-opc"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "log",
  "thiserror 2.0.21",
@@ -8115,7 +8115,7 @@ dependencies = [
 [[package]]
 name = "waraq-pdf"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "bytemuck",
  "hayro",
@@ -8132,7 +8132,7 @@ dependencies = [
 [[package]]
 name = "waraq-platform"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "async-channel",
  "async-io",
@@ -8163,7 +8163,7 @@ dependencies = [
 [[package]]
 name = "waraq-pptx"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "kurbo",
  "log",
@@ -8178,7 +8178,7 @@ dependencies = [
 [[package]]
 name = "waraq-prepress"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "kurbo",
  "linesweeper",
@@ -8191,7 +8191,7 @@ dependencies = [
 [[package]]
 name = "waraq-print"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "js-sys",
  "log",
@@ -8211,7 +8211,7 @@ dependencies = [
 [[package]]
 name = "waraq-ps"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "kurbo",
  "miniz_oxide 0.8.9",
@@ -8224,7 +8224,7 @@ dependencies = [
 [[package]]
 name = "waraq-psd"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "encoding_rs",
  "flate2",
@@ -8235,7 +8235,7 @@ dependencies = [
 [[package]]
 name = "waraq-quit"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "dispatch2",
  "egui",
@@ -8248,7 +8248,7 @@ dependencies = [
 [[package]]
 name = "waraq-rtf"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "encoding_rs",
  "waraq-codepage",
@@ -8267,7 +8267,7 @@ dependencies = [
 [[package]]
 name = "waraq-settings"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "dirs",
  "log",
@@ -8284,7 +8284,7 @@ dependencies = [
 [[package]]
 name = "waraq-sheet"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 
 [[package]]
 name = "waraq-single-instance"
@@ -8314,7 +8314,7 @@ dependencies = [
 [[package]]
 name = "waraq-svg"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "data-url",
  "flate2",
@@ -8335,7 +8335,7 @@ dependencies = [
 [[package]]
 name = "waraq-theme"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "bitflags 2.13.2",
  "ecolor",
@@ -8350,7 +8350,7 @@ dependencies = [
 [[package]]
 name = "waraq-tiff"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -8360,12 +8360,12 @@ dependencies = [
 [[package]]
 name = "waraq-tracked"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 
 [[package]]
 name = "waraq-ui"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "waraq-cloud-ui",
  "waraq-ui-canvas",
@@ -8379,7 +8379,7 @@ dependencies = [
 [[package]]
 name = "waraq-ui-canvas"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "serde",
@@ -8395,7 +8395,7 @@ dependencies = [
 [[package]]
 name = "waraq-ui-contract"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "accesskit",
  "egui",
@@ -8433,7 +8433,7 @@ dependencies = [
 [[package]]
 name = "waraq-ui-macros"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -8444,7 +8444,7 @@ dependencies = [
 [[package]]
 name = "waraq-ui-panels"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "serde",
@@ -8462,7 +8462,7 @@ dependencies = [
 [[package]]
 name = "waraq-ui-patterns"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "serde",
@@ -8483,7 +8483,7 @@ dependencies = [
 [[package]]
 name = "waraq-ui-shell"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "raw-window-handle",
@@ -8503,7 +8503,7 @@ dependencies = [
 [[package]]
 name = "waraq-ui-widgets"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "log",
@@ -8531,7 +8531,7 @@ dependencies = [
 [[package]]
 name = "waraq-vector-geom"
 version = "0.18.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "kurbo",
  "serde",
@@ -8541,7 +8541,7 @@ dependencies = [
 [[package]]
 name = "waraq-vector-pathops"
 version = "0.18.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "kurbo",
  "linesweeper",
@@ -8552,7 +8552,7 @@ dependencies = [
 [[package]]
 name = "waraq-win32"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "winsafe",
 ]
@@ -8560,7 +8560,7 @@ dependencies = [
 [[package]]
 name = "waraq-window"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "egui",
  "muda",
@@ -8584,7 +8584,7 @@ dependencies = [
 [[package]]
 name = "waraq-winprint-gdi"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "windows-sys 0.61.2",
 ]
@@ -8592,7 +8592,7 @@ dependencies = [
 [[package]]
 name = "waraq-wordmodel"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "base64 0.23.1",
  "log",
@@ -8606,7 +8606,7 @@ dependencies = [
 [[package]]
 name = "waraq-xlsx"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "thiserror 2.0.21",
  "waraq-drawingml",
@@ -8618,7 +8618,7 @@ dependencies = [
 [[package]]
 name = "waraq-xml"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "quick-xml",
  "serde",
@@ -8628,7 +8628,7 @@ dependencies = [
 [[package]]
 name = "waraq-zip"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-designwaraq#7407abd3885f2a03e52d20c3f19cb4c59112c7ce"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-designwaraq#fdb0626f16af5ba1359de3a665033f35e28556bb"
 dependencies = [
  "flate2",
  "thiserror 2.0.21",
