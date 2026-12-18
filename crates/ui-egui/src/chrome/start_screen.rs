@@ -279,13 +279,10 @@ mod framework {
                                 egui::vec2(p.width as f32 * k, p.height as f32 * k),
                             );
                             painter.rect_filled(page, 0.0, egui::Color32::from_gray(245));
-                            painter.text(
-                                egui::pos2(cr.center().x, cr.max.y - 26.0),
-                                egui::Align2::CENTER_CENTER,
-                                p.name,
-                                crate::theme::semibold(12.0),
-                                t.text_strong,
-                            );
+                            // A long preset name ends in an ellipsis instead of being cut off at both sides.
+                            let name = crate::rtl::truncated(painter.ctx(), p.name, crate::theme::semibold(12.0), t.text_strong, cr.width() - 12.0);
+                            let at = egui::pos2(cr.center().x, cr.max.y - 26.0);
+                            painter.galley(egui::Align2::CENTER_CENTER.anchor_size(at, name.size()).min, name, t.text_strong);
                             let size = format!(
                                 "{} × {}",
                                 designwaraq_geom::format_measure(p.width, p.units),

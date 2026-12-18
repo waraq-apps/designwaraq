@@ -108,7 +108,8 @@ mod framework {
         };
         Text::new(app_name).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
         let full = crate::channel::full_version();
-        let version = format!("{} {}", tr("Version"), full);
+        // Isolated in Arabic: right-to-left text would otherwise turn `0.22.1-waraq.3` around.
+        let version = if lang == "ar" { format!("{} \u{2066}{full}\u{2069}", tr("Version")) } else { format!("{} {full}", tr("Version")) };
         Row::new().id_salt("about_version_row").wrap(true).show(ui, |ui, _| {
             SelectableText::spans(tr("Version"), vec![Span::new(version.as_str()).muted()]).id_salt("about_version").multiline().show(ui);
             if Button::new(tr("Copy Version")).id_salt("about_copy_version").show(ui).clicked() {
