@@ -53,4 +53,26 @@ for lang, code in (("ar", "ar"), ("en", "")):
         lines.append({"method": "ui.key", "params": {"key": "Escape"}})
         lines.append({"steps": 3})
 
+# Popups (the family's rule): one open at a time, and a press outside only closes. Document Setup in Arabic, light;
+# the points are its Page Size list, its Intent list and the Facing Pages check box.
+call("app.language", lang="ar")
+call("window.brightness", brightness="light")
+call("ui.dialog.open", id="documentSetup", fields={})
+lines.append({"steps": 8})
+
+
+def click(x, y, shot):
+    call("ui.click", x=x, y=y)
+    lines.append({"steps": 8})
+    lines.append({"shot": str(out / f"{shot}.png")})
+
+
+click(769, 378, "popup-1-page-size-open")
+click(785, 202, "popup-2-another-list-pressed")
+click(785, 202, "popup-3-only-intent-open")
+call("ui.key", key="Escape")
+lines.append({"steps": 3})
+click(769, 378, "popup-4-page-size-open")
+click(875, 314, "popup-5-press-outside-closed-box-unchanged")
+
 pathlib.Path(sys.argv[2]).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")

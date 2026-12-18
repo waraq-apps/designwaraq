@@ -852,7 +852,7 @@ fn extensionless_documents_open_by_content() {
     app.open_documents_later([p.clone()]);
     assert_eq!(app.session.documents().len(), 2, "queued until the window is ready");
     app.open_os_documents();
-    assert_eq!(app.session.documents().len(), 3);
+    assert_eq!(app.session.documents().len(), 2, "already open: focused, not opened twice");
     assert_eq!(app.session.active().and_then(|d| d.path.clone()), Some(p));
     let _ = std::fs::remove_file(&path);
     let notes = unreadable_file("notes");

@@ -589,6 +589,17 @@ pub(crate) fn font_definitions(waraq: &'static [designwaraq_fonts::WaraqFont], l
             stack.push("mono".into());
         }
     }
+    // The family's "Save changes?" card (`waraq-save-prompt`) asks for its kit's family names; a family egui doesn't
+    // know panics. They are the interface's own stacks, Arabic first in Arabic.
+    let (text, strong) = if lang == "ar" {
+        (FontFamily::Name("arabic".into()), FontFamily::Name("arabic-semibold".into()))
+    } else {
+        (FontFamily::Proportional, FontFamily::Name("semibold".into()))
+    };
+    for (name, from) in [("wq-regular", &text), ("wq-medium", &text), ("wq-semibold", &strong), ("wq-bold", &strong)] {
+        let stack = fonts.families.get(from).cloned().unwrap_or_default();
+        fonts.families.insert(FontFamily::Name(name.into()), stack);
+    }
     fonts
 }
 

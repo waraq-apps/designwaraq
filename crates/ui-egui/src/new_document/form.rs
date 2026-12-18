@@ -46,7 +46,7 @@ const LEAST_COLUMN_ROOM: f32 = 48.0;
 /// The least room the panes keep in a short window, which scrolls the dialog's body instead.
 const LEAST_PANE_ROOM: f32 = 120.0;
 /// The dialog's title bar, footer and padding: what the panes' room leaves of the height the window gives a dialog.
-const DIALOG_CHROME_H: f32 = 160.0;
+const DIALOG_CHROME_H: f32 = 172.0;
 /// The share of the window's height a framework dialog may take before its body scrolls (`Overlay::dialog`'s cap).
 const DIALOG_HEIGHT_SHARE: f32 = 0.9;
 /// The dialog's padding on its two sides (`Pad::Regular` each side).

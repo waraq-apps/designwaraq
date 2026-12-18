@@ -62,7 +62,7 @@ jobs:
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
         run: >
-          cargo nextest run --no-fail-fast --retries 2
+          cargo nextest run --locked --no-fail-fast --retries 2
           -p designwaraq-ui-egui -p designwaraq-engine -p designwaraq-compose -p designwaraq-fonts
           -p designwaraq-pdf -p designwaraq-color -p designwaraq-mcp -p designwaraq-cli
       # Shared Arabic rendering check of the Waraq family, against the egui revision in Cargo.toml.
@@ -75,12 +75,6 @@ jobs:
       - name: Arabic rendering check
         shell: bash
         run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: cargo-lock
-          path: Cargo.lock
-          retention-days: 1
       # Pictures of the dialogs (headless render) for the design gate: Arabic and English, light and dark.
       - name: Dialog pictures
         if: ${{ !cancelled() }}
@@ -91,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           python waraq/dialog-shots.py dialog-shots dialog-shots.jsonl
-          cargo run -p designwaraq-ui-egui --example ui_shot -- dialog-shots.jsonl
+          cargo run --locked -p designwaraq-ui-egui --example ui_shot -- dialog-shots.jsonl
           python -m pip install --quiet pillow
           python -c "import glob; from PIL import Image; [Image.open(f).convert('RGB').resize((1440, 900), Image.LANCZOS).save(f, optimize=True) for f in glob.glob('dialog-shots/*.png')]"
       - uses: actions/upload-artifact@v4
@@ -148,8 +142,8 @@ jobs:
           # No build machine paths in the program.
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
-          cargo build --release -p designwaraq -p designwaraq-cli --target x86_64-pc-windows-msvc
-          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+          cargo build --locked --release -p designwaraq -p designwaraq-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build --locked failed" }
       - name: Package portable zip
         id: pack
         shell: pwsh
