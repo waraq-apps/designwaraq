@@ -12,45 +12,45 @@ repository = "https://github.com/waraq-apps/designwaraq"
 
 [workspace.dependencies]
 # Shared RFC 4648 encoding; document decoding policies remain local.
-waraq-mime = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-mime = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 # Shared JSON-RPC 2.0 / MCP server framing and lifecycle.
-waraq-mcp-server = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
+waraq-mcp-server = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
 # Shared reader and writer; publish the immutable revision before this consumer.
-waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0", default-features = false }
-waraq-designwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-eps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-ps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0", features = ["read"] }
-waraq-epub = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-idml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-indd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0", features = ["tree-render", "tree-text"] }
-waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-rtf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-xlsx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-docx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-wordmodel = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-csv = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-file-formats = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0", default-features = false }
+waraq-designwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-eps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-ps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0", features = ["read"] }
+waraq-epub = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-idml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-indd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0", features = ["tree-render", "tree-text"] }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-rtf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-xlsx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-docx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-wordmodel = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-csv = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-file-formats = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
 # Shared keyboard bindings: chords, overrides, conflicts, key matching. On the next pin, so the framework's Keyboard
 # Shortcuts dialog (waraq-menu) edits the same `Keymap` type the app dispatches from.
-waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0", features = ["egui"] }
-waraq-menu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0", features = ["egui"] }
+waraq-menu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 # Separations, ink coverage and the ink manager; same revision as waraq-pdf and the krilla patch.
-waraq-prepress = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0", features = ["flatten"] }
+waraq-prepress = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0", features = ["flatten"] }
 # Updates from waraqapps.com or through the Waraq Hub.
 # The family's "save changes?" card.
-waraq-save-prompt = { git = "https://github.com/waraq-apps/waraq-libs", tag = "design-v1.0.5" }
+waraq-save-prompt = { git = "https://github.com/waraq-apps/waraq-libs", tag = "design-v1.0.6" }
 # One running copy: a later launch hands its files to the first.
 waraq-single-instance = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-singleinstancewaraq" }
-waraq-site-update = { git = "https://github.com/waraq-apps/waraq-libs", tag = "site-update-v1.0.0" }
+waraq-site-update = { git = "https://github.com/waraq-apps/waraq-libs", tag = "site-update-v1.0.1" }
 # Shared nightly-v1 profile isolation, launch protocol, and security fence (waraq-libs).
 waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.0" }
-waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.7-designwaraq" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.8-designwaraq" }
 # internal
 designwaraq-geom = { path = "crates/geom" }
 designwaraq-color = { path = "crates/color" }
@@ -109,38 +109,38 @@ qrcodegen = "1.8"
 quick-xml = "0.41"
 zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"] }
 # Which paths stored in documents may be followed (waraq-libs).
-waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 # Atomic file replacement for saves and exports (waraq-libs).
-waraq-atomic = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-atomic = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 # File › Print through the system print spooler (waraq-libs).
-waraq-print = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-print = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 
 # ICC colour management: working spaces, transforms, black point compensation (waraq-libs).
-waraq-cms = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-cms = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 
 # ui
 # The waraq UI framework, the whole interface on every target, from the SDK crates the components name rather than
 # the `waraq` facade: the facade's `ui` feature pulls `waraq-ui-patterns`, which depends on waraq-pdf at that rev and
 # so resolves a second `waraq-pdf` beside the app's pinned one (xtask's pdf-deps gate allows exactly one). These
 # crates pull none of that.
-waraq-ui-widgets = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
-waraq-ui-panels = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-ui-widgets = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
+waraq-ui-panels = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 # The shell's title bar, which draws the application bar's frame and moves the window by it.
-waraq-ui-shell = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-ui-shell = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 # The framework's colour components: the Color Picker, colour wells and their popover.
-waraq-color-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", features = ["ui"] }
-waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", default-features = false }
-waraq-behavior = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
-waraq-host = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
-waraq-window-sdk = { package = "waraq-window", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", features = ["ui", "appkit"] }
+waraq-color-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", features = ["ui"] }
+waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", default-features = false }
+waraq-behavior = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
+waraq-host = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
+waraq-window-sdk = { package = "waraq-window", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", features = ["ui", "appkit"] }
 # Shared frontend components; keep this dependency above the engine boundary.
 # The waraq UI framework umbrella (contract, widgets, panels, patterns, shell).
-waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 # Agents in the open window through the Waraq Hub's switch: the link host and the Agents
 # page (`waraq-automation`), and the CLI's live client and agent settings (`waraq-control`).
-waraq-automation = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
-waraq-control = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
-waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-automation = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
+waraq-control = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 egui = "0.37"
 # Resizable table columns (About ▸ Contributors / Models); no image loaders.
 egui_extras = { version = "0.37", default-features = false }
@@ -150,7 +150,7 @@ egui_kittest = "0.37"
 web-time = "1"
 rfd = "0.17"
 # Native file and message dialogs that never block the event loop (waraq-libs).
-waraq-dialogs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+waraq-dialogs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 raw-window-handle = "0.6"
 arboard = { version = "3.6", default-features = false }
 
@@ -188,19 +188,19 @@ strip = true
 
 # Opt-in cancelable macOS termination on the pinned winit 0.30 line.
 [patch.crates-io]
-krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.8.2" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.8.2" }
 winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
 # The hayro crates from waraq-libs' vendor/ directory (pdfwaraq's, plus the plate mode and decode
 # limits waraq-pdf and waraq-prepress need); same revision as waraq-pdf.
-hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.7.1" }
-hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.7.0" }
-hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.7.2" }
-hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.3.0" }
-hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq", version = "=0.1.0" }
-linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
-vello_common = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
-vello_cpu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.7-designwaraq" }
+hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.7.1" }
+hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.7.0" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.7.2" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.3.0" }
+hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
+vello_common = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
+vello_cpu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }

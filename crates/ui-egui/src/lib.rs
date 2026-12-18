@@ -62,6 +62,8 @@ pub use prefs::ReadPreferences;
 mod app;
 mod clock;
 mod framework_host;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod dialog_list_tests;
 #[cfg(test)]
 mod framework_keys_tests;
 mod framework_opacity;
