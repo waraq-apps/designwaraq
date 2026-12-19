@@ -3866,7 +3866,9 @@ fn start_screen_offers_every_print_preset_including_a6() {
     // ("Letter" over "- Half"), so the painted text runs no longer hold whole names.
     let texts = start_screen_buttons(&mut app);
     for p in designwaraq_doc::build::PRESETS.iter().filter(|p| p.intent == designwaraq_doc::Intent::Print) {
-        assert!(texts.iter().any(|t| t == p.name), "start screen lacks the {} card: {texts:?}", p.name);
+        // A card drops the bracketed size, which is written under its name.
+        let name = p.name.split('(').next().unwrap_or(p.name).trim_end();
+        assert!(texts.iter().any(|t| t == name), "start screen lacks the {} card: {texts:?}", p.name);
     }
     assert!(texts.iter().any(|t| t == "A6"), "{texts:?}");
     let a6 = designwaraq_doc::build::PRESETS.iter().find(|p| p.name == "A6").unwrap();
