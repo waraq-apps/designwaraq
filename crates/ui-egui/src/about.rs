@@ -12,12 +12,12 @@ const MARK_RGBA: &[u8] = include_bytes!("../../../assets/app-icon/designwaraq-25
 /// The other Waraq apps (key, name, what it is). Names reach `tr`, so the Arabic interface shows the
 /// approved Arabic names; apps without one keep their English name.
 pub const SIBLINGS: &[(&str, &str, &str)] = &[
-    ("pdf", "Waraq PDF", "reading, organizing and protecting PDFs"),
-    ("write", "Waraq Write", "documents"),
-    ("sheets", "Waraq Sheets", "spreadsheets"),
-    ("slides", "Waraq Slides", "presentations"),
-    ("mail", "Waraq Mail", "mail and calendar"),
-    ("meet", "Waraq Meet", "meetings and chat"),
+    ("pdf", "PDFWaraq", "reading, organizing and protecting PDFs"),
+    ("write", "WriteWaraq", "documents"),
+    ("sheets", "SheetsWaraq", "spreadsheets"),
+    ("slides", "SlidesWaraq", "presentations"),
+    ("mail", "MailWaraq", "mail and calendar"),
+    ("meet", "MeetWaraq", "meetings and chat"),
     ("photo", "PhotoWaraq", "image editing"),
     ("effect", "EffectWaraq", "motion graphics and visual effects"),
 ];
@@ -72,7 +72,7 @@ mod framework {
             FrameworkDialog::new(tr("About DesignWaraq"))
                 .id_salt("about_dialog")
                 .opened(Bind::bound(&mut opened))
-                .backdrop(Backdrop::None)
+                .backdrop(Backdrop::Scrim)
                 .closable(false)
                 .outer_gesture(false)
                 .close_on_enter(false)

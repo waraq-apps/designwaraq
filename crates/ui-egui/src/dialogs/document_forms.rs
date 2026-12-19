@@ -149,7 +149,6 @@ fn document_setup(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
     let units = super::setup_units(d);
     let intents = captioned(&lang, &[("print", "Print"), ("web", "Web"), ("mobile", "Mobile")]);
-    let show_binding = crate::show_rtl_control(app, app.session.active().is_some_and(|s| s.doc.settings.right_to_left_binding));
     let (width, height) = (super::setup_measure(d, "width").unwrap_or(612.0), super::setup_measure(d, "height").unwrap_or(792.0));
     let presets: Vec<(String, String)> = designwaraq_doc::build::PRESETS.iter().map(|p| (p.name.to_owned(), tr(p.name))).collect();
     let current_preset = designwaraq_doc::build::PRESETS
@@ -175,16 +174,14 @@ fn document_setup(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bo
             field(ui, &tr("Start Page #:"), "start_page", |ui| {
                 text(ui, d, "startPage", &tr("Start Page #:"), true);
             });
-            if show_binding {
-                field(ui, &tr("Binding:"), "binding", |ui| {
-                    let right_to_left = d.s("binding") == "rightToLeft";
-                    let entries = [Entry::new(false, tr("Left to Right")), Entry::new(true, tr("Right to Left"))];
-                    let out = Segmented::new(tr("Binding:"), Bind::given(right_to_left), &entries).id_salt("document_setup_binding").show(ui);
-                    if let Some(next) = out.events.committed().filter(|next| **next != right_to_left) {
-                        d.fields.insert("binding".into(), json!(if *next { "rightToLeft" } else { "leftToRight" }));
-                    }
-                });
-            }
+            field(ui, &tr("Binding:"), "binding", |ui| {
+                let right_to_left = d.s("binding") == "rightToLeft";
+                let entries = [Entry::new(false, tr("Left to Right")), Entry::new(true, tr("Right to Left"))];
+                let out = Segmented::new(tr("Binding:"), Bind::given(right_to_left), &entries).id_salt("document_setup_binding").show(ui);
+                if let Some(next) = out.events.committed().filter(|next| **next != right_to_left) {
+                    d.fields.insert("binding".into(), json!(if *next { "rightToLeft" } else { "leftToRight" }));
+                }
+            });
             // A check box named by its own label sits straight in the group, in the control column: inside a `Field` the
             // field's label names it and its own text is not drawn.
             check(ui, d, "facingPages", &tr("Facing Pages"), true);

@@ -285,8 +285,8 @@ pub(crate) fn show(app: &mut DesignApp, ctx: &egui::Context, form: Form, enabled
             .id_salt(("framework_dialog", dialog_id.clone(), opening))
             .opened(Bind::bound(&mut opened))
             .enabled(enabled)
-            // No dimmed backdrop: the page behind a dialog is what its settings and colours are judged against.
-            .backdrop(Backdrop::None)
+            // Every dialog dims the window behind it.
+            .backdrop(Backdrop::Scrim)
             // As the old app's dialogs: a dragged dialog may go past the window's edges, keeping its title strip inside.
             .drag_bounds(waraq_ui::contract::overlay::DragBounds::TitleVisible)
             .closable(false)

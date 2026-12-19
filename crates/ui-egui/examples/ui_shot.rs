@@ -6,16 +6,19 @@
 //! The script is JSON lines. Each line is a control-channel request (`{"method": …, "params": …}`,
 //! see `docs/control-protocol.md`), or `{"shot": "/abs/out.png"}` to save the window as PNG, or
 //! `{"steps": n}` to run extra frames, `{"screen": [w, h], "ppp": n}` for another screen and scale,
-//! `{"updateBar": version}` for the update bar and `{"account": true}` for the licence screen. The window is 1440×900 pt at 2× and opens `file.newSample`
+//! `{"updateBar": version}` for the update bar and `{"account": "signin" | "expired" | "activated"}` for the licence screens. The window is 1440×900 pt at 2× and opens `file.newSample`
 //! (unless the first line is `{"empty": true}`).
 
 use designwaraq_engine::Session;
 use designwaraq_ui_egui::{ControlRequest, DesignApp, Services};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use p256::ecdsa::{Signature, SigningKey, signature::Signer as _};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 use waraq_licence::{
     Licence,
     net::NoNetwork,
-    ui::{Access, AppName, Gate, Lang},
+    token::{b64url, format_day},
+    ui::{Access, AppName, Gate, Lang, LicenceState},
 };
 
 static READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -40,7 +43,7 @@ fn main() {
     // The waraq UI framework's runtime goes on the context before its first pass, as the desktop shell does.
     let ctx = egui::Context::default();
     app.install_framework(&ctx);
-    // The licence screen (`{"account": true}`), shown as the program shows it, with no network and no account of
+    // The licence screen (`{"account": ...}`), shown as the program shows it, with no network and no account of
     // this computer.
     let gate: Rc<RefCell<Option<Gate>>> = Rc::default();
     let shown_gate = gate.clone();
@@ -59,13 +62,20 @@ fn main() {
                 }
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
+                let lang_of = if app.interface_language() == "ar" { Lang::Ar } else { Lang::En };
                 if let Some(gate) = shown_gate.borrow_mut().as_mut() {
-                    let lang = if app.interface_language() == "ar" { Lang::Ar } else { Lang::En };
-                    if gate.show(ui, lang) == Access::Blocked {
+                    if gate.show(ui, lang_of) == Access::Blocked {
                         return;
                     }
                 }
-                app.ui(ui);
+                match shown_gate.borrow_mut().as_mut() {
+                    Some(gate) => app.ui_with(ui, &mut |ui| {
+                        if matches!(gate.state(), LicenceState::Grace | LicenceState::ReadOnly) {
+                            egui::Panel::top("licence-notice").frame(egui::Frame::new()).show(ui, |ui| gate.notice_bar(ui, lang_of));
+                        }
+                    }),
+                    None => app.ui(ui),
+                }
             },
             app,
         );
@@ -95,13 +105,18 @@ fn main() {
             let ctx = harness.ctx.clone();
             harness.state_mut().preview_update_bar(&ctx, version);
             step_n(&mut harness, 6);
-        } else if l.get("account").is_some() {
-            let mut config = waraq_licence::Config::new("design", env!("CARGO_PKG_VERSION"));
-            config.data_dir = std::env::temp_dir().join(format!("designwaraq-shot-{}", std::process::id()));
-            let licence = Licence::with_transport(config, Arc::new(NoNetwork));
-            let mut screen = Gate::with_licence(Arc::new(licence), AppName::new("DesignWaraq", "تصميم ورق"));
-            screen.open_account();
+        } else if let Some(state) = l.get("account").and_then(|v| v.as_str()) {
+            // `signin` has no licence; `expired` and `activated` hold one signed here with a key made for pictures,
+            // ended 20 days ago or with 100 days left.
+            let screen = licence_screen(state);
             *gate.borrow_mut() = Some(screen);
+            for _ in 0..40 {
+                step_n(&mut harness, 2);
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                if gate.borrow().as_ref().is_some_and(Gate::settled) {
+                    break;
+                }
+            }
             step_n(&mut harness, 8);
         } else if let Some(n) = l.get("steps").and_then(|v| v.as_u64()) {
             step_n(&mut harness, n as usize);
@@ -142,4 +157,31 @@ fn step_n(harness: &mut egui_kittest::Harness<'_, DesignApp>, n: usize) {
     for _ in 0..n {
         step(harness);
     }
+}
+
+fn licence_screen(state: &str) -> Gate {
+    let key = SigningKey::from_slice(&[7u8; 32]).expect("a fixed test key");
+    let mut config = waraq_licence::Config::new("design", env!("CARGO_PKG_VERSION"));
+    config.data_dir = std::env::temp_dir().join(format!("designwaraq-shot-{}-{state}", std::process::id()));
+    let _ = std::fs::create_dir_all(&config.data_dir);
+    config.bypass = false;
+    config.test_key = None;
+    config.public_key = STANDARD.encode(&key.verifying_key().to_encoded_point(false).as_bytes()[1..]);
+    let licence = Licence::with_transport(config, Arc::new(NoNetwork));
+    if state != "signin" {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+        let today = now / 86_400;
+        let end = format_day(today + if state == "expired" { -20 } else { 100 });
+        let payload = serde_json::json!({ "v": 1, "sub": "name@example.com", "name": "Someone", "deviceId": licence.device_id(),
+            "products": { "design": { "plan": "1y", "start": format_day(today - 200), "end": end } },
+            "iat": now - 60, "checkBy": null });
+        let body = b64url(payload.to_string().as_bytes());
+        let signature: Signature = key.sign(body.as_bytes());
+        assert!(licence.accept(&format!("{body}.{}", b64url(&signature.to_bytes()))), "the picture's licence is accepted");
+    }
+    let mut screen = Gate::with_licence(Arc::new(licence), AppName::new("DesignWaraq", "تصميم ورق"));
+    if state != "expired" {
+        screen.open_account();
+    }
+    screen
 }

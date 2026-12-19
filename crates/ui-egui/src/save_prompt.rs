@@ -16,7 +16,7 @@ pub(crate) struct State {
 pub(crate) fn show(app: &mut DesignApp, ctx: &egui::Context, enabled: bool) {
     let Some(dialog) = app.ui.dialog.as_ref() else { return };
     let uid = dialog.fields.get("uid").and_then(serde_json::Value::as_u64).unwrap_or_default();
-    let title = dialog.s("title");
+    let title = crate::i18n::document_name(&app.ui.language, &dialog.s("title"));
     let lang = if app.ui.language == "ar" { Lang::Ar } else { Lang::En };
     if app.save_prompt.icon.is_none() {
         let png = include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.designwaraq.png");

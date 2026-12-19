@@ -53,7 +53,7 @@ mod framework {
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
         let zoom = app.view().map(|v| v.zoom).unwrap_or(1.0);
         let active = app.session.active_index();
-        let docs: Vec<(u64, String, bool)> = app.session.documents().iter().map(|d| (d.uid, d.title(), d.is_dirty())).collect();
+        let docs: Vec<(u64, String, bool)> = app.session.documents().iter().map(|d| (d.uid, crate::i18n::document_name(&app.ui.language, &d.title()), d.is_dirty())).collect();
         let preview = app.ui.screen_mode == crate::ScreenMode::Preview;
         let tabs: Vec<DocumentTab<u64>> = docs
             .iter()

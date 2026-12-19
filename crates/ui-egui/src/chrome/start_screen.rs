@@ -272,6 +272,7 @@ mod framework {
                     // A page tile: the panel colour behind a white page, the preset's name and size under it, and no
                     // control chrome (as main draws them).
                     for p in designwaraq_doc::build::PRESETS.iter().filter(|p| p.intent == designwaraq_doc::Intent::Print) {
+                        let shown = crate::i18n::tr(&lang, p.name);
                         let face = |painter: &egui::Painter, cr: egui::Rect| {
                             let k = (80.0 / p.width.max(p.height)) as f32;
                             let page = egui::Rect::from_center_size(
@@ -280,7 +281,7 @@ mod framework {
                             );
                             painter.rect_filled(page, 0.0, egui::Color32::from_gray(245));
                             // A long preset name ends in an ellipsis instead of being cut off at both sides.
-                            let name = crate::rtl::truncated(painter.ctx(), p.name, crate::theme::semibold(12.0), t.text_strong, cr.width() - 12.0);
+                            let name = crate::rtl::truncated(painter.ctx(), shown, crate::theme::semibold(12.0), t.text_strong, cr.width() - 12.0);
                             let at = egui::pos2(cr.center().x, cr.max.y - 26.0);
                             painter.galley(egui::Align2::CENTER_CENTER.anchor_size(at, name.size()).min, name, t.text_strong);
                             let size = format!(
@@ -296,7 +297,7 @@ mod framework {
                                 t.text_dim,
                             );
                         };
-                        if clicked(&Tile::new(p.name, &face).id_salt(p.name).show(ui)) {
+                        if clicked(&Tile::new(shown, &face).id_salt(p.name).show(ui)) {
                             asks.push(Ask::Preset(p.name));
                         }
                     }

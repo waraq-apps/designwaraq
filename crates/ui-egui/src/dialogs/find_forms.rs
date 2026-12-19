@@ -340,7 +340,7 @@ fn format_settings(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
         .id_salt("find_format_settings")
         .opened(Bind::bound(&mut opened))
         .enabled(ui.is_enabled())
-        .backdrop(Backdrop::None)
+        .backdrop(Backdrop::Scrim)
         .closable(false)
         .outer_gesture(false)
         .close_on_enter(true)

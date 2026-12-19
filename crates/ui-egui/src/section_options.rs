@@ -243,7 +243,7 @@ fn framework_dialog(app: &DesignApp, ui: &mut Ui, draft: &mut Dialog) -> waraq_u
         .initial_focus(initial)
         .opened(Bind::bound(&mut opened))
         .enabled(ui.is_enabled())
-        .backdrop(Backdrop::None)
+        .backdrop(Backdrop::Scrim)
         .closable(false)
         .button_place(waraq_ui_panels::dialog::ButtonPlace::Side)
         .outer_gesture(false)

@@ -44,12 +44,12 @@ waraq-menu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-d
 waraq-prepress = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.8-designwaraq", version = "=0.1.0", features = ["flatten"] }
 # Updates from waraqapps.com or through the Waraq Hub.
 # The family's "save changes?" card.
-waraq-save-prompt = { git = "https://github.com/waraq-apps/waraq-libs", tag = "design-v1.0.6" }
+waraq-save-prompt = { git = "https://github.com/waraq-apps/waraq-libs", tag = "design-v1.0.7" }
 # One running copy: a later launch hands its files to the first.
 waraq-single-instance = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-singleinstancewaraq" }
-waraq-site-update = { git = "https://github.com/waraq-apps/waraq-libs", tag = "site-update-v1.0.1" }
+waraq-site-update = { git = "https://github.com/waraq-apps/waraq-libs", tag = "site-update-v1.0.2" }
 # Shared nightly-v1 profile isolation, launch protocol, and security fence (waraq-libs).
-waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.2.2" }
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.2.3" }
 waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.8-designwaraq" }
 # internal
 designwaraq-geom = { path = "crates/geom" }

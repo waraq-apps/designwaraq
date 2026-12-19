@@ -182,7 +182,14 @@ impl eframe::App for App {
         }
         #[cfg(target_os = "macos")]
         self.app.set_input_source(selected_input_source());
-        self.app.ui(ui);
+        // The licence notice sits under the title bar, clear of the window's close button.
+        let gate = &mut self.gate;
+        self.app.ui_with(ui, &mut |ui| {
+            use waraq_licence::ui::LicenceState;
+            if matches!(gate.state(), LicenceState::Grace | LicenceState::ReadOnly) {
+                egui::Panel::top("licence-notice").frame(egui::Frame::new()).show(ui, |ui| gate.notice_bar(ui, lang));
+            }
+        });
         self.startup.leave();
         #[cfg(target_os = "macos")]
         if self.app.take_ime_discard() {

@@ -86,6 +86,14 @@ pub fn tr<'a>(lang: &str, s: &'a str) -> &'a str {
     if text.trim().is_empty() { s } else { text }
 }
 
+/// The engine names a new document `Untitled-N`; in Arabic it reads «بلا عنوان-N».
+pub(crate) fn document_name(lang: &str, title: &str) -> String {
+    match title.strip_prefix("Untitled-") {
+        Some(n) if lang == "ar" && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => format!("بلا عنوان-{n}"),
+        _ => title.to_owned(),
+    }
+}
+
 include!(concat!(env!("OUT_DIR"), "/waraq_i18n.rs"));
 
 /// Effective Swedish catalog combining optional `waraq-i18n` catalogs (`WARAQ_I18N_DIR`) with

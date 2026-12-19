@@ -329,7 +329,7 @@ mod framework {
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
         let title = match app.session.active() {
-            Some(d) => (format!("{} — {}", crate::i18n::app_name(&lang), crate::rtl::isolate(&d.title())), d.is_dirty()),
+            Some(d) => (format!("{} — {}", crate::i18n::app_name(&lang), crate::rtl::isolate(&crate::i18n::document_name(&lang, &d.title()))), d.is_dirty()),
             None => (crate::i18n::app_name(&lang).to_string(), false),
         };
         let title = if title.1 { Title::unsaved(title.0) } else { Title::new(title.0) };

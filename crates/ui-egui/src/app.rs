@@ -239,12 +239,17 @@ impl DesignApp {
     /// Lay out the whole window. While an agent's queued input is applied, the commands it runs
     /// (shortcuts, clicks on menus and dialogs) stay inside the agent's folders.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
+        self.ui_with(ui, &mut |_| {});
+    }
+
+    /// [`Self::ui`], with `under_title` drawing what belongs right under the title bar (the licence notice).
+    pub fn ui_with(&mut self, ui: &mut egui::Ui, under_title: &mut dyn FnMut(&mut egui::Ui)) {
         let roots = self.agent_input_roots.clone();
-        designwaraq_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
+        designwaraq_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui, under_title));
         self.release_agent_input();
     }
 
-    fn ui_pass(&mut self, ui: &mut egui::Ui) {
+    fn ui_pass(&mut self, ui: &mut egui::Ui, under_title: &mut dyn FnMut(&mut egui::Ui)) {
         #[cfg(test)]
         {
             self.input_ticks += 1;
@@ -292,6 +297,7 @@ impl DesignApp {
         }
         if !presenting {
             chrome::app_bar(self, ui);
+            under_title(ui);
                 updates_ui::show(self, ui);
             if dbg {
                 eprintln!("after app bar {:?}", ui.available_rect_before_wrap());

@@ -1666,6 +1666,7 @@ dependencies = [
 name = "designwaraq-ui-egui"
 version = "0.22.1"
 dependencies = [
+ "base64 0.22.1",
  "designwaraq-color",
  "designwaraq-compose",
  "designwaraq-doc",
@@ -1681,6 +1682,7 @@ dependencies = [
  "egui_extras",
  "egui_kittest",
  "log",
+ "p256",
  "pollster 1.0.1",
  "raw-window-handle",
  "serde",
@@ -7817,7 +7819,7 @@ dependencies = [
 [[package]]
 name = "waraq-egui-kit"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-egui-kit?rev=c8e6188be54ce12b427668b6e450d6016642507c#c8e6188be54ce12b427668b6e450d6016642507c"
+source = "git+https://github.com/waraq-apps/waraq-egui-kit?rev=00b749485be5b823c8f0beb9193ba52daf0d714f#00b749485be5b823c8f0beb9193ba52daf0d714f"
 dependencies = [
  "egui",
  "serde",
@@ -7992,8 +7994,8 @@ dependencies = [
 
 [[package]]
 name = "waraq-licence"
-version = "1.2.2"
-source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.2.2#d099b80727d5cf6187a7f76594cb3d2e4c8b708f"
+version = "1.2.3"
+source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.2.3#e30a15764831a73fa63822cb822a1117cb7766b1"
 dependencies = [
  "base64 0.22.1",
  "egui",
@@ -8248,7 +8250,7 @@ dependencies = [
 [[package]]
 name = "waraq-save-prompt"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=design-v1.0.6#fd6946d763ec1b0c628e19d26899aa00c6ac10f3"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=design-v1.0.7#254a3ee3ee53f226cfd156f69bd6bae7e1ee821c"
 dependencies = [
  "egui",
  "png 0.17.16",
@@ -8288,7 +8290,7 @@ dependencies = [
 [[package]]
 name = "waraq-site-update"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=site-update-v1.0.1#85e12097a791986e4b718ca3b24dbb2da79fd1ca"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=site-update-v1.0.2#a50856e6a78549a2a8848f60f689cd47a547e4b6"
 dependencies = [
  "base64 0.22.1",
  "egui",

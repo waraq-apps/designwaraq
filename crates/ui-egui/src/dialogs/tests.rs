@@ -285,10 +285,10 @@ fn binding_steps(h: &mut egui_kittest::Harness<'_, DesignApp>, count: usize) {
     }
 }
 
-/// Document Setup's Binding is two buttons under Orientation, under Show Right-to-Left Features;
+/// Document Setup's Binding is two buttons under Orientation, in every interface language;
 /// Right to Left binds the document right to left on OK.
 #[test]
-fn document_setup_binding_follows_show_right_to_left_features() {
+fn document_setup_binding_shows_without_right_to_left_features() {
     use egui_kittest::{
         Harness,
         kittest::{NodeT, Queryable},
@@ -319,21 +319,12 @@ fn document_setup_binding_follows_show_right_to_left_features() {
             app,
         );
     binding_steps(&mut h, 3);
-    assert!(h.query_by_label("Binding:").is_none(), "the whole binding field is hidden while the preference is off");
-    assert!(h.query_by_label("Right to Left").is_none(), "hidden while the preference is off");
-    h.state_mut().run("prefs.set", json!({"rtlFeatures": true})).unwrap();
-    binding_steps(&mut h, 3);
     assert_eq!(h.get_by_label("Left to Right").accesskit_node().toggled(), Some(egui::accesskit::Toggled::True));
     h.get_by_label("Right to Left").click();
     binding_steps(&mut h, 3);
     h.get_by_label("OK").click();
     binding_steps(&mut h, 3);
     assert!(h.state().session.active().unwrap().doc.settings.right_to_left_binding);
-    // With the preference off in an English interface, a right-to-left bound document still shows it.
-    h.state_mut().run("prefs.set", json!({"rtlFeatures": false})).unwrap();
-    crate::menus::activate(h.state_mut(), "layout.documentSetup", &Value::Null);
-    h.run_steps(3);
-    assert_eq!(h.get_by_label("Right to Left").accesskit_node().toggled(), Some(egui::accesskit::Toggled::True));
 }
 
 #[test]

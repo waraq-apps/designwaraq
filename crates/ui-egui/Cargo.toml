@@ -61,6 +61,8 @@ egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }
 egui-wgpu = { version = "0.37", default-features = false }
 pollster = "1.0"
 waraq-licence = { workspace = true }
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+base64 = "0.22"
 designwaraq-fonts = { workspace = true, features = ["testing"] }
 designwaraq-engine = { workspace = true, features = ["testing"] }
 

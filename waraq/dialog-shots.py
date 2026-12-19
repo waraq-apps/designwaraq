@@ -123,9 +123,12 @@ for lang, code in (("ar", "ar"), ("en", "")):
     lines.append({"steps": 3})
 lines.append({"screen": [1440, 900], "ppp": 2})
 
-for lang, code in (("ar", "ar"), ("en", "")):
-    call("app.language", lang=code)
-    lines.append({"account": True})
-    picture(f"account-{lang}")
+for state in ("signin", "expired", "activated"):
+    for lang, code in (("ar", "ar"), ("en", "")):
+        for theme in ("light", "dark"):
+            call("app.language", lang=code)
+            call("window.brightness", brightness=theme)
+            lines.append({"account": state})
+            picture(f"licence-{state}-{lang}-{theme}")
 
 pathlib.Path(sys.argv[2]).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
