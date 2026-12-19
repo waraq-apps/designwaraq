@@ -272,7 +272,9 @@ mod framework {
                     // A page tile: the panel colour behind a white page, the preset's name and size under it, and no
                     // control chrome (as main draws them).
                     for p in designwaraq_doc::build::PRESETS.iter().filter(|p| p.intent == designwaraq_doc::Intent::Print) {
-                        let shown = crate::i18n::tr(&lang, p.name);
+                        // The size is written under the name, so a name that repeats it in brackets drops the brackets.
+                        let full = crate::i18n::tr(&lang, p.name);
+                        let shown = full.split('(').next().unwrap_or(full).trim_end_matches([' ', '\u{2066}']);
                         let face = |painter: &egui::Painter, cr: egui::Rect| {
                             let k = (80.0 / p.width.max(p.height)) as f32;
                             let page = egui::Rect::from_center_size(
