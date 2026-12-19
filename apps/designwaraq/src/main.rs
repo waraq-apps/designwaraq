@@ -779,9 +779,7 @@ fn main() -> std::process::ExitCode {
                     // Installed and updated by the Launcher: never check the stable feed from here.
                     app.set_updates_managed(Some("the launcher"));
                 } else {
-                    // The published version, with its -waraq.N.
-                    let version = format!("{}-waraq.{}", env!("CARGO_PKG_VERSION"), option_env!("WARAQ_BUILD").unwrap_or("1"));
-                    app.start_updates(&cc.egui_ctx, &version);
+                    app.start_updates(&cc.egui_ctx, env!("CARGO_PKG_VERSION"));
                 }
                 if let Some(line) = restarted.or_else(|| created.status_line()) {
                     app.status(line);

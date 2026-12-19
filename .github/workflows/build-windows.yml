@@ -22,8 +22,6 @@ env:
   CARGO_INCREMENTAL: "0"
   # cargo fetches git dependencies with git, which uses the deploy key of the private licence library
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-  # N of the release tag v<version>-waraq.N; raise it for the next release of the same version.
-  WARAQ_BUILD: "4"
   WARAQ_FONTS_REQUIRED: "1"
 
 jobs:
@@ -155,7 +153,7 @@ jobs:
             if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
           }
           if (-not $Version) { throw 'no workspace version' }
-          $Tag = "v$Version-waraq.$env:WARAQ_BUILD"
+          $Tag = "v$Version"
           $Bin = "target\x86_64-pc-windows-msvc\release"
           function Get-PeHeader([string] $Path) {
             $bytes = [System.IO.File]::ReadAllBytes($Path)
@@ -170,11 +168,13 @@ jobs:
           $info = (Get-Item (Join-Path $Bin 'designwaraq.exe')).VersionInfo
           Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
           if ($info.ProductName -ne 'DesignWaraq') { throw "unexpected ProductName $($info.ProductName)" }
-          $Name = "DesignWaraq-$Version-waraq.$env:WARAQ_BUILD-windows-x64-portable"
+          $Name = "DesignWaraq-$Version-windows-x64-portable"
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           Copy-Item (Join-Path $Bin 'designwaraq.exe') (Join-Path $Dir 'DesignWaraq.exe')
           Copy-Item README.md $Dir
+          # The installed version, as the updater and the Hub read it.
+          Set-Content -Encoding ascii -Path (Join-Path $Dir 'waraq-package.json') -Value "{`"id`":`"design`",`"version`":`"$Version`"}"
           # Licence texts, unchanged, in their own folder.
           $Licences = Join-Path $Dir 'licenses'
           New-Item -ItemType Directory -Force -Path $Licences | Out-Null

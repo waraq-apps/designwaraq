@@ -1325,7 +1325,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "arboard",
  "designwaraq-engine",
@@ -1354,7 +1354,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-cli"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-color",
  "designwaraq-compose",
@@ -1374,7 +1374,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-color"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "kurbo",
  "log",
@@ -1387,7 +1387,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-compose"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-color",
  "designwaraq-doc",
@@ -1408,7 +1408,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-doc"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "chrono",
  "designwaraq-color",
@@ -1421,7 +1421,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-engine"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "caseless",
  "designwaraq-color",
@@ -1466,7 +1466,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-epub"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-color",
  "designwaraq-doc",
@@ -1477,7 +1477,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-fonts"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "core-text",
  "harfrust 0.13.3",
@@ -1490,7 +1490,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-format"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-doc",
  "serde_json",
@@ -1500,7 +1500,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-geom"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "flo_curves",
  "kurbo",
@@ -1513,7 +1513,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-idml"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-color",
  "designwaraq-compose",
@@ -1530,7 +1530,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-images"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-color",
  "designwaraq-fonts",
@@ -1552,7 +1552,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-mcp"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-engine",
  "designwaraq-geom",
@@ -1569,7 +1569,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-pdf"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "chrono",
  "designwaraq-color",
@@ -1596,7 +1596,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-pptx"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "chrono",
  "designwaraq-color",
@@ -1617,7 +1617,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-render"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "bytemuck",
  "designwaraq-color",
@@ -1638,7 +1638,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-textimport"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-doc",
  "waraq-docx",
@@ -1652,7 +1652,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-tools"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-color",
  "designwaraq-compose",
@@ -1664,7 +1664,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-ui-egui"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "base64 0.22.1",
  "designwaraq-color",
@@ -1717,7 +1717,7 @@ dependencies = [
 
 [[package]]
 name = "designwaraq-web"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "designwaraq-engine",
  "designwaraq-format",
@@ -9668,7 +9668,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.22.1"
+version = "0.22.3"
 dependencies = [
  "serde_json",
 ]

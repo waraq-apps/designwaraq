@@ -76,9 +76,9 @@ pub fn version() -> &'static str {
     IDENTITY.get().map_or(env!("CARGO_PKG_VERSION"), |(version, _)| *version)
 }
 
-/// The version as the Waraq family writes it: a stable build adds its `-waraq.N` (the build's `WARAQ_BUILD`).
+/// The version as the program writes it everywhere: the same number as the exe, `waraq-package.json` and the site.
 pub fn full_version() -> String {
-    if is_nightly() { version().to_owned() } else { format!("{}-waraq.{}", version(), option_env!("WARAQ_BUILD").unwrap_or("1")) }
+    version().to_owned()
 }
 
 /// The 40-hex source commit of a nightly build, if the build was given one.
@@ -89,6 +89,14 @@ pub fn commit() -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 0.22.2 is published on the site: this build is offered to it, and it is not offered to this build.
+    #[test]
+    fn the_updater_ranks_this_version_above_the_published_one() {
+        assert!(waraq_site_update::is_newer(env!("CARGO_PKG_VERSION"), "0.22.2"));
+        assert!(!waraq_site_update::is_newer("0.22.2", env!("CARGO_PKG_VERSION")));
+        assert!(!waraq_site_update::is_newer("0.22.1-waraq.3", env!("CARGO_PKG_VERSION")));
+    }
 
     /// A version and a commit must match the channel, and the errors are returned rather than
     /// stored, so a refusal leaves the selection untouched.

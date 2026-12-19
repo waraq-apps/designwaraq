@@ -102,7 +102,7 @@ call("file.newSample")
 for lang, code in (("ar", "ar"), ("en", "")):
     call("app.language", lang=code)
     call("window.brightness", brightness="light")
-    lines.append({"updateBar": "0.22.1-waraq.4"})
+    lines.append({"updateBar": "0.22.4"})
     picture(f"update-bar-{lang}")
 
 # 150% scale on a 1920 x 1080 screen: 1280 x 720 points.
