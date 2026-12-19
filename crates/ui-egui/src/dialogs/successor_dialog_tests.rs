@@ -226,10 +226,9 @@ fn color_picker_form_ok_without_edits_leaves_the_fill_alone() {
     assert_eq!(h.state().session.active().unwrap().doc.item(designwaraq_doc::ItemId(id)).unwrap().fill, before);
 }
 
-/// Successor of `dialogs_do_not_dim_the_page`: a framework dialog paints no shape over the whole window, so the page behind
-/// it is what its colours are judged against.
+/// A framework dialog dims the window behind it, like every other dialog: it paints over the whole window.
 #[test]
-fn framework_dialogs_do_not_dim_the_page() {
+fn framework_dialogs_dim_the_window() {
     let (mut h, _) = picker(json!({"target": "fill", "hex": "#ff8000"}));
     let screen = kit::screen(&h);
     let ctx = h.ctx.clone();
@@ -245,7 +244,7 @@ fn framework_dialogs_do_not_dim_the_page() {
         }
     }
     assert!(h.state().ui.dialog.is_some());
-    assert!(!output.shapes.iter().any(|s| covers(&s.shape, screen)), "nothing paints over the whole window");
+    assert!(output.shapes.iter().any(|s| covers(&s.shape, screen)), "the window behind the dialog is dimmed");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
